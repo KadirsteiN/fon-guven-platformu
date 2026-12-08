@@ -1,28 +1,27 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 import SplashScreen from "@/components/SplashScreen";
 import Footer from "@/components/Footer";
+import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 
-const ibmPlexSans = IBM_Plex_Sans({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
   variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Fon Güven & Şeffaflık Platformu | TÜBİTAK 2209-A",
+  title: "Fon Güven | TEFAS fon analizi ve şeffaflık platformu",
   description:
-    "Kişisel Finans, Yatırım Fonları, Finansal Şeffaflık ve Fonlara Güven Platformu (TÜBİTAK 2209-A Araştırma Projesi)",
+    "TEFAS yatırım fonlarını gerçek verilerle analiz edin: performans, risk, maliyet, şeffaflık puanı, resmî bültenler ve mevzuat kanıtları tek yerde.",
 };
 
 export default function RootLayout({
@@ -34,12 +33,23 @@ export default function RootLayout({
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
+      className={`${jakarta.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        {/* Tema ilk boyamadan önce uygulanır (yanıp sönmeyi önler) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}",
+          }}
+        />
+      </head>
       <body className="flex flex-col min-h-screen font-sans">
-        <SplashScreen />
-        <AppShell>{children}</AppShell>
-        <Footer />
+        <SmoothScrollProvider>
+          <SplashScreen />
+          <AppShell>{children}</AppShell>
+          <Footer />
+        </SmoothScrollProvider>
       </body>
     </html>
   );

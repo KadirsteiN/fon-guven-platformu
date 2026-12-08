@@ -448,28 +448,28 @@ export default function BulletinsPage() {
   return (
     <div className="space-y-6">
       {/* Başlık */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-1">
-        <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
-          <FileText className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1">
+        <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+          <FileText className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
           <span>Fon bültenleri ve raporlar · 7 başlıklı kaynak atıflı özet · {safeBulletins.length} belge</span>
         </div>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+        <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
           Fon bültenleri, resmi KAP/SPK duyuruları ve dönem karşılaştırma
         </h2>
-        <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
+        <p className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2]">
           Her bülten özetinde kesin resmi veriler ile kurum veya yönetici yorumları birbirinden ayrılır.
         </p>
       </div>
 
       {/* BÖLÜM 1: Dönem Karşılaştırma Motoru */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
         <div className="space-y-2.5">
           <div>
-            <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed] flex items-center gap-2">
-              <ArrowLeftRight className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+            <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0] flex items-center gap-2">
+              <ArrowLeftRight className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
               <span>Dönem raporu karşılaştırması (2026-07 · 2026-10)</span>
             </h3>
-            <p className="text-xs text-[#737373] dark:text-[#85858b] mt-0.5">
+            <p className="text-xs text-[#737373] dark:text-[#7b8696] mt-0.5">
               Önceki dönem ile güncel dönem arasındaki resmi TEFAS fiyat, portföy büyüklüğü ve yatırımcı sayısı değişimi
             </p>
           </div>
@@ -481,8 +481,8 @@ export default function BulletinsPage() {
                 onClick={() => setCompareFund(code)}
                 className={`h-8 px-3 rounded-lg text-xs font-mono font-medium transition-colors ${
                   compareFund === code
-                    ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-                    : "bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
+                    ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+                    : "bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
                 }`}
               >
                 {code}
@@ -492,11 +492,11 @@ export default function BulletinsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
-            <div className="text-xs text-[#737373] dark:text-[#85858b]">
+          <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
+            <div className="text-xs text-[#737373] dark:text-[#7b8696]">
               Birim pay fiyatı ({comparison?.old_reference_date || "2026-07-31"} &rarr; {comparison?.new_reference_date || "2026-10-16"})
             </div>
-            <div className="text-base font-medium mt-1.5 font-mono tabular-nums text-[#171717] dark:text-[#ededed]">
+            <div className="text-base font-medium mt-1.5 font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
               {formatNumberTR(Number(unitPriceCmp?.old_price_tl || 0), 6)} &rarr;{" "}
               {formatNumberTR(Number(unitPriceCmp?.new_price_tl || 0), 6)} TL
             </div>
@@ -512,11 +512,11 @@ export default function BulletinsPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
-            <div className="text-xs text-[#737373] dark:text-[#85858b]">
+          <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
+            <div className="text-xs text-[#737373] dark:text-[#7b8696]">
               Portföy büyüklüğü değişimi
             </div>
-            <div className="text-sm font-medium mt-1.5 font-mono tabular-nums text-[#171717] dark:text-[#ededed]">
+            <div className="text-sm font-medium mt-1.5 font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
               {formatCurrencyTL(Number(portfolioCmp?.old_total_value_tl || 0))} &rarr;{" "}
               {formatCurrencyTL(Number(portfolioCmp?.new_total_value_tl || 0))}
             </div>
@@ -533,11 +533,11 @@ export default function BulletinsPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
-            <div className="text-xs text-[#737373] dark:text-[#85858b]">
+          <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
+            <div className="text-xs text-[#737373] dark:text-[#7b8696]">
               Yatırımcı sayısı değişimi
             </div>
-            <div className="text-base font-medium mt-1.5 font-mono tabular-nums text-[#171717] dark:text-[#ededed]">
+            <div className="text-base font-medium mt-1.5 font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
               {Number(investorCmp?.old_investor_count || 0).toLocaleString("tr-TR")} &rarr;{" "}
               {Number(investorCmp?.new_investor_count || 0).toLocaleString("tr-TR")}
             </div>
@@ -570,8 +570,8 @@ export default function BulletinsPage() {
             onClick={() => setSelectedCategory(cat.key)}
             className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors ${
               selectedCategory === cat.key
-                ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-                : "bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
+                ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+                : "bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
             }`}
           >
             {cat.label}
@@ -580,7 +580,7 @@ export default function BulletinsPage() {
       </div>
 
       {loading ? (
-        <div className="p-6 text-sm text-[#737373] dark:text-[#85858b]">Bültenler yükleniyor</div>
+        <div className="p-6 text-sm text-[#737373] dark:text-[#7b8696]">Bültenler yükleniyor</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Sol: Bülten Listesi */}
@@ -606,22 +606,22 @@ export default function BulletinsPage() {
                   }}
                   className={`w-full text-left p-4 rounded-xl border transition-colors ${
                     active
-                      ? "bg-[#1d4ed8]/[0.06] dark:bg-[#3b82f6]/[0.12] border-[#1d4ed8] dark:border-[#3b82f6]"
-                      : "bg-white dark:bg-[#191a1e] border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20"
+                      ? "bg-[#1d4ed8]/[0.06] dark:bg-[#5b9cff]/[0.12] border-[#1d4ed8] dark:border-[#5b9cff]"
+                      : "bg-white dark:bg-[#101722] border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#737373] dark:text-[#85858b] mb-1">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#737373] dark:text-[#7b8696] mb-1">
                     <span className="truncate">
                       {b?.period_covered || "2026-10"} · {b?.fund_code || "KAP"}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6] shrink-0">
+                    <span className="px-1.5 py-0.5 rounded bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] shrink-0">
                       Resmi özet
                     </span>
                   </div>
-                  <div className="font-medium text-xs sm:text-sm leading-snug text-[#171717] dark:text-[#ededed]">
+                  <div className="font-medium text-xs sm:text-sm leading-snug text-[#171717] dark:text-[#e8ebf0]">
                     {b?.title || "Resmi Fon Bülteni"}
                   </div>
-                  <div className="mt-1.5 text-xs text-[#737373] dark:text-[#85858b]">
+                  <div className="mt-1.5 text-xs text-[#737373] dark:text-[#7b8696]">
                     {b?.source_institution || "KAP"} · {b?.publish_date || "2026-10-16"}
                   </div>
                 </button>
@@ -631,37 +631,37 @@ export default function BulletinsPage() {
 
           {/* Sağ: 7 Zorunlu Başlıklı Kaynak Atıflı Özet */}
           {activeBulletin && (
-            <div className="lg:col-span-7 p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
+            <div className="lg:col-span-7 p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
               <div className="border-b border-black/[0.08] dark:border-white/[0.08] pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <span className="text-xs font-mono text-[#1d4ed8] dark:text-[#3b82f6]">
+                  <span className="text-xs font-mono text-[#1d4ed8] dark:text-[#5b9cff]">
                     {activeBulletin?.source_institution || "KAP"} ({activeBulletin?.period_covered || "2026-10"})
                   </span>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6]">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2]">
                     Kaynak atıflı
                   </span>
                 </div>
-                <h3 className="text-lg font-medium text-[#171717] dark:text-[#ededed]">
+                <h3 className="text-lg font-medium text-[#171717] dark:text-[#e8ebf0]">
                   {activeBulletin?.title || "Resmi Fon Bülteni"}
                 </h3>
               </div>
 
               {/* 1. Belge Özeti */}
               <div>
-                <h4 className="text-xs font-medium text-[#737373] dark:text-[#85858b] mb-1">
+                <h4 className="text-xs font-medium text-[#737373] dark:text-[#7b8696] mb-1">
                   1. Bu belgede ne anlatılıyor?
                 </h4>
-                <p className="text-sm text-[#171717] dark:text-[#ededed] leading-relaxed">
+                <p className="text-sm text-[#171717] dark:text-[#e8ebf0] leading-relaxed">
                   {summary?.document_overview || activeBulletin?.summary || ""}
                 </p>
               </div>
 
               {/* 2. Önemli gelişmeler */}
               <div>
-                <h4 className="text-xs font-medium text-[#737373] dark:text-[#85858b] mb-1.5">
+                <h4 className="text-xs font-medium text-[#737373] dark:text-[#7b8696] mb-1.5">
                   2. Önemli gelişmeler
                 </h4>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] list-disc list-inside">
+                <ul className="space-y-1.5 text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2] list-disc list-inside">
                   {(Array.isArray(summary?.key_developments)
                     ? summary.key_developments
                     : []
@@ -672,18 +672,18 @@ export default function BulletinsPage() {
               </div>
 
               {/* 3. Yatırımcı açısından önemi */}
-              <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6]">
-                <h4 className="text-xs font-medium text-[#171717] dark:text-[#ededed] mb-1">
+              <div className="p-4 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#1d4ed8] dark:border-l-[#5b9cff]">
+                <h4 className="text-xs font-medium text-[#171717] dark:text-[#e8ebf0] mb-1">
                   3. Yatırımcı açısından neden önemli?
                 </h4>
-                <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
                   {summary?.investor_impact || ""}
                 </p>
               </div>
 
               {/* 4. Kullanılan Veriler ve Sayfa/Bölüm Atıfları */}
               <div>
-                <h4 className="text-xs font-medium text-[#737373] dark:text-[#85858b] mb-2">
+                <h4 className="text-xs font-medium text-[#737373] dark:text-[#7b8696] mb-2">
                   4. Kullanılan veriler ve bölüm atıfları
                 </h4>
                 <div className="space-y-2">
@@ -693,12 +693,12 @@ export default function BulletinsPage() {
                   ).map((c: any, i: number) => (
                     <div
                       key={i}
-                      className="p-3 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] text-xs flex items-start gap-2.5"
+                      className="p-3 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] text-xs flex items-start gap-2.5"
                     >
-                      <span className="px-2 py-0.5 rounded bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] text-[#1d4ed8] dark:text-[#3b82f6] font-mono shrink-0">
+                      <span className="px-2 py-0.5 rounded bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-[#1d4ed8] dark:text-[#5b9cff] font-mono shrink-0">
                         {c?.reference_section_or_page || `Bölüm ${i + 1}`}
                       </span>
-                      <span className="text-[#525252] dark:text-[#a1a1a6]">
+                      <span className="text-[#525252] dark:text-[#9aa4b2]">
                         {c?.claim || String(c || "")}
                       </span>
                     </div>
@@ -708,12 +708,12 @@ export default function BulletinsPage() {
 
               {/* 5. Kesin Resmi Bilgi vs Kurum/Piyasa Yorumu Ayrımı */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#16a34a] dark:border-l-[#4cc38a] space-y-2">
+                <div className="p-4 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#16a34a] dark:border-l-[#4cc38a] space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-[#16a34a] dark:text-[#4cc38a]">
                     <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                     <span>5A. Kesin resmi veriler</span>
                   </div>
-                  <ul className="space-y-1.5 text-xs text-[#525252] dark:text-[#a1a1a6] list-disc list-inside">
+                  <ul className="space-y-1.5 text-xs text-[#525252] dark:text-[#9aa4b2] list-disc list-inside">
                     {(Array.isArray(
                       summary?.facts_vs_interpretations?.verified_facts
                     )
@@ -725,12 +725,12 @@ export default function BulletinsPage() {
                   </ul>
                 </div>
 
-                <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6] space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
+                <div className="p-4 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#1d4ed8] dark:border-l-[#5b9cff] space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
                     <MessageSquare className="w-4 h-4" strokeWidth={1.5} />
                     <span>5B. Yönetici yorumu ve beklenti</span>
                   </div>
-                  <ul className="space-y-1.5 text-xs text-[#525252] dark:text-[#a1a1a6] list-disc list-inside">
+                  <ul className="space-y-1.5 text-xs text-[#525252] dark:text-[#9aa4b2] list-disc list-inside">
                     {(Array.isArray(
                       summary?.facts_vs_interpretations?.opinions_and_forecasts
                     )
@@ -744,8 +744,8 @@ export default function BulletinsPage() {
               </div>
 
               {/* 6. Belirsizlikler ve Eksik Noktalar */}
-              <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#d97706] text-xs text-[#525252] dark:text-[#a1a1a6]">
-                <div className="font-medium text-[#171717] dark:text-[#ededed] flex items-center gap-1.5 mb-1.5">
+              <div className="p-4 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#d97706] text-xs text-[#525252] dark:text-[#9aa4b2]">
+                <div className="font-medium text-[#171717] dark:text-[#e8ebf0] flex items-center gap-1.5 mb-1.5">
                   <AlertTriangle className="w-4 h-4 text-[#d97706]" strokeWidth={1.5} />
                   <span>6. Belirsizlikler ve belgede yer almayan noktalar</span>
                 </div>
@@ -761,7 +761,7 @@ export default function BulletinsPage() {
 
               {/* 7. Orijinal Kaynak & PDF Erişimi */}
               <div className="pt-3 border-t border-black/[0.08] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-mono text-[#737373] dark:text-[#85858b]">
+                <span className="font-mono text-[#737373] dark:text-[#7b8696]">
                   {summary?.original_source_access?.source_institution ||
                     activeBulletin?.source_institution ||
                     "KAP"}{" "}
@@ -775,7 +775,7 @@ export default function BulletinsPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenPdfOrSource(activeBulletin)}
-                      className="h-8 px-3 rounded-lg bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316] font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+                      className="h-8 px-3 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
                     >
                       <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>PDF bülteni indir</span>
@@ -784,7 +784,7 @@ export default function BulletinsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenPdfOrSource(activeBulletin)}
-                    className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#3b82f6] hover:underline"
+                    className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
                   >
                     <span>Orijinal kaynağı aç</span>
                     <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />

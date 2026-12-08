@@ -130,26 +130,26 @@ export default function ContactPage() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Üst Başlık */}
-      <div className="bg-white dark:bg-[#191a1e] rounded-xl border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6">
+      <div className="bg-white dark:bg-[#101722] rounded-xl border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
-            <GraduationCap className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+            <GraduationCap className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
             <span>TÜBİTAK 2209-A Üniversite Öğrencileri Araştırma Projeleri Destekleme Programı</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+          <h1 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
             Proje künyesi ve iletişim merkezi
           </h1>
-          <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
+          <p className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2]">
             Akademik iş birlikleri, resmi TEFAS/KAP veri doğrulama bildirimleri ve metodolojik önerileriniz için araştırma ekibimizle iletişime geçin.
           </p>
         </div>
       </div>
 
       {/* SPK Yasal Uyarısı */}
-      <div className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#d97706] bg-white dark:bg-[#191a1e] p-4 flex items-start gap-3">
+      <div className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#d97706] bg-white dark:bg-[#101722] p-4 flex items-start gap-3">
         <ShieldAlert className="w-5 h-5 text-[#d97706] shrink-0 mt-0.5" strokeWidth={1.5} />
-        <div className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
-          <span className="font-medium text-[#171717] dark:text-[#ededed] block mb-0.5">
+        <div className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
+          <span className="font-medium text-[#171717] dark:text-[#e8ebf0] block mb-0.5">
             SPK mevzuatı ve akademik iletişim uyarısı
           </span>
           Bu iletişim kanalı yalnızca akademik geri bildirim ve teknik bildirimler içindir; bu kanal üzerinden yatırım danışmanlığı veya portföy tavsiyesi verilmemektedir.
@@ -159,42 +159,42 @@ export default function ContactPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Sol Sütun: TÜBİTAK 2209-A Araştırma Projesi Künye Kartı */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="bg-white dark:bg-[#191a1e] rounded-xl border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+          <div className="bg-white dark:bg-[#101722] rounded-xl border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-              <div className="w-9 h-9 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#525252] dark:text-[#a1a1a6]">
+              <div className="w-9 h-9 rounded-lg bg-[#eeeeea] dark:bg-[#151e2c] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#525252] dark:text-[#9aa4b2]">
                 <BookOpen className="w-4 h-4" strokeWidth={1.5} />
               </div>
               <div>
-                <h2 className="font-medium text-sm text-[#171717] dark:text-[#ededed]">
+                <h2 className="font-medium text-sm text-[#171717] dark:text-[#e8ebf0]">
                   TÜBİTAK 2209-A proje künyesi
                 </h2>
-                <p className="text-xs text-[#737373] dark:text-[#85858b]">
+                <p className="text-xs text-[#737373] dark:text-[#7b8696]">
                   Akademik ve metodolojik kimlik kartı
                 </p>
               </div>
             </div>
 
             <div className="space-y-3 text-xs leading-relaxed">
-              <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
-                <div className="text-[#737373] dark:text-[#85858b] font-mono text-[11px]">
+              <div className="p-3.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
+                <div className="text-[#737373] dark:text-[#7b8696] font-mono text-[11px]">
                   Proje başlığı
                 </div>
-                <div className="mt-1 font-medium text-[#171717] dark:text-[#ededed] text-sm">
+                <div className="mt-1 font-medium text-[#171717] dark:text-[#e8ebf0] text-sm">
                   Bireysel Yatırımcılar İçin Kanıta Dayalı Yatırım Fonu Şeffaflık, Performans Analizi ve Finansal Okuryazarlık Platformu
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
-                  <div className="text-[#737373] dark:text-[#85858b] font-mono text-[11px]">
+                <div className="p-3.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
+                  <div className="text-[#737373] dark:text-[#7b8696] font-mono text-[11px]">
                     Destek programı
                   </div>
-                  <div className="mt-1 font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
+                  <div className="mt-1 font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
                     TÜBİTAK BİDEB 2209-A
                   </div>
                 </div>
-                <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
-                  <div className="text-[#737373] dark:text-[#85858b] font-mono text-[11px]">
+                <div className="p-3.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
+                  <div className="text-[#737373] dark:text-[#7b8696] font-mono text-[11px]">
                     Veri standardı
                   </div>
                   <div className="mt-1 font-medium text-[#16a34a] dark:text-[#4cc38a]">
@@ -203,12 +203,12 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-1.5">
-                <div className="font-medium text-[#171717] dark:text-[#ededed] flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+              <div className="p-3.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] space-y-1.5">
+                <div className="font-medium text-[#171717] dark:text-[#e8ebf0] flex items-center gap-1.5">
+                  <Scale className="w-3.5 h-3.5 text-[#737373] dark:text-[#7b8696]" strokeWidth={1.5} />
                   <span>Hukuki ve bilimsel dayanak çerçevesi</span>
                 </div>
-                <ul className="list-disc list-inside text-[#525252] dark:text-[#a1a1a6] space-y-1">
+                <ul className="list-disc list-inside text-[#525252] dark:text-[#9aa4b2] space-y-1">
                   <li>6362 sayılı Sermaye Piyasası Kanunu (Md. 52-56 Varlık Ayrılığı)</li>
                   <li>SPK III-52.1 Yatırım Fonlarına İlişkin Esaslar Tebliği</li>
                   <li>SPK III-56.1 Portföy Saklama Hizmetine İlişkin Tebliğ (Takasbank)</li>
@@ -216,12 +216,12 @@ export default function ContactPage() {
                 </ul>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6]">
-                <div className="font-medium text-[#171717] dark:text-[#ededed] flex items-center gap-1.5 mb-1">
-                  <FileCheck2 className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+              <div className="p-3.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#1d4ed8] dark:border-l-[#5b9cff]">
+                <div className="font-medium text-[#171717] dark:text-[#e8ebf0] flex items-center gap-1.5 mb-1">
+                  <FileCheck2 className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
                   <span>Neden geri bildirim topluyoruz?</span>
                 </div>
-                <p className="text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+                <p className="text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
                   Platformdaki 100 bazlı normalizasyon grafiklerinin, şeffaflık matrisinin ve resmi kanıt kartlarının yatırımcı güveni üzerindeki etkisini ölçmek amacıyla akademisyen ve kullanıcı görüşleri kayıt altına alınmaktadır.
                 </p>
               </div>
@@ -231,14 +231,14 @@ export default function ContactPage() {
 
         {/* Sağ Sütun: İletişim & Geri Bildirim Formu */}
         <div className="lg:col-span-7">
-          <div className="bg-white dark:bg-[#191a1e] rounded-xl border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6">
+          <div className="bg-white dark:bg-[#101722] rounded-xl border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6">
             <div className="flex items-center justify-between pb-4 mb-5 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div>
-                <h2 className="font-medium text-base text-[#171717] dark:text-[#ededed] flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+                <h2 className="font-medium text-base text-[#171717] dark:text-[#e8ebf0] flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
                   <span>İletişim ve akademik geri bildirim formu</span>
                 </h2>
-                <p className="text-xs text-[#737373] dark:text-[#85858b] mt-0.5">
+                <p className="text-xs text-[#737373] dark:text-[#7b8696] mt-0.5">
                   Gönderilen mesajlar doğrudan proje yönetici paneline iletilir.
                 </p>
               </div>
@@ -252,12 +252,12 @@ export default function ContactPage() {
             )}
 
             {successData && (
-              <div className="mb-5 p-4 rounded-lg bg-[#16a34a]/[0.06] border border-[#16a34a]/30 text-[#171717] dark:text-[#ededed] text-xs space-y-1">
+              <div className="mb-5 p-4 rounded-lg bg-[#16a34a]/[0.06] border border-[#16a34a]/30 text-[#171717] dark:text-[#e8ebf0] text-xs space-y-1">
                 <div className="font-medium text-sm flex items-center gap-2 text-[#16a34a] dark:text-[#4cc38a]">
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                   <span>Mesajınız kaydedildi</span>
                 </div>
-                <p className="text-[#525252] dark:text-[#a1a1a6]">{successData.message}</p>
+                <p className="text-[#525252] dark:text-[#9aa4b2]">{successData.message}</p>
               </div>
             )}
 
@@ -278,35 +278,35 @@ export default function ContactPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#525252] dark:text-[#a1a1a6] mb-1.5">
+                  <label className="block text-xs font-medium text-[#525252] dark:text-[#9aa4b2] mb-1.5">
                     Ad soyad / akademik ünvan <span className="text-[#dc2626]">*</span>
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-[#737373] dark:text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                    <User className="w-4 h-4 text-[#737373] dark:text-[#7b8696] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Arş. Gör. Zeynep Kaya"
-                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-sm text-[#171717] dark:text-[#ededed] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
+                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-sm text-[#171717] dark:text-[#e8ebf0] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#525252] dark:text-[#a1a1a6] mb-1.5">
+                  <label className="block text-xs font-medium text-[#525252] dark:text-[#9aa4b2] mb-1.5">
                     E-posta adresi <span className="text-[#dc2626]">*</span>
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-[#737373] dark:text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                    <Mail className="w-4 h-4 text-[#737373] dark:text-[#7b8696] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="ornek@universite.edu.tr"
-                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-sm text-[#171717] dark:text-[#ededed] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
+                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-sm text-[#171717] dark:text-[#e8ebf0] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
                     />
                   </div>
                 </div>
@@ -314,30 +314,30 @@ export default function ContactPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#525252] dark:text-[#a1a1a6] mb-1.5">
+                  <label className="block text-xs font-medium text-[#525252] dark:text-[#9aa4b2] mb-1.5">
                     Cep telefonu (05XX XXX XX XX) <span className="text-[#dc2626]">*</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-[#737373] dark:text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                    <Phone className="w-4 h-4 text-[#737373] dark:text-[#7b8696] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
                     <input
                       type="tel"
                       required
                       value={phone}
                       onChange={handlePhoneChange}
                       placeholder="0532 418 72 90"
-                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-sm font-mono tabular-nums text-[#171717] dark:text-[#ededed] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
+                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-sm font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#525252] dark:text-[#a1a1a6] mb-1.5">
+                  <label className="block text-xs font-medium text-[#525252] dark:text-[#9aa4b2] mb-1.5">
                     İletişim konusu <span className="text-[#dc2626]">*</span>
                   </label>
                   <select
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-sm text-[#171717] dark:text-[#ededed] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
+                    className="w-full h-10 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-sm text-[#171717] dark:text-[#e8ebf0] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
                   >
                     {SUBJECT_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -349,7 +349,7 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#525252] dark:text-[#a1a1a6] mb-1.5">
+                <label className="block text-xs font-medium text-[#525252] dark:text-[#9aa4b2] mb-1.5">
                   Mesajınız veya teknik değerlendirmeniz <span className="text-[#dc2626]">*</span>
                 </label>
                 <textarea
@@ -358,12 +358,12 @@ export default function ContactPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Proje metodolojisi, fon şeffaflık kriterleri veya veri doğrulama hakkındaki görüşünüzü yazın"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-sm text-[#171717] dark:text-[#ededed] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-sm text-[#171717] dark:text-[#e8ebf0] focus:ring-2 focus:ring-[#1d4ed8]/30 outline-none"
                 />
               </div>
 
               {/* Zorunlu KVKK Açık Rıza Onay Kutucuğu */}
-              <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
+              <div className="p-3.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
                 <label className="flex items-start gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -371,8 +371,8 @@ export default function ContactPage() {
                     onChange={(e) => setKvkkApproved(e.target.checked)}
                     className="mt-0.5 w-4 h-4 rounded border-black/20 text-[#1d4ed8] focus:ring-[#1d4ed8]"
                   />
-                  <span className="text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
-                    <span className="font-medium text-[#171717] dark:text-[#ededed]">
+                  <span className="text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
+                    <span className="font-medium text-[#171717] dark:text-[#e8ebf0]">
                       KVKK açık rıza onayı:{" "}
                     </span>
                     6698 sayılı KVKK kapsamında iletişim bilgilerimin yalnızca akademik proje geri bildirimi amacıyla işlenmesini kabul ediyorum.{" "}

@@ -249,18 +249,18 @@ export default function BasketsPage() {
   return (
     <div className="space-y-6">
       {/* Üst Başlık Bandı */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
-              <Briefcase className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+              <Briefcase className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
               <span>Sanal sepet laboratuvarı · Portföy simülasyonu ve korelasyon</span>
             </div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
               Özel TL tutarlarıyla sanal sepet kurulumu ve korelasyon (r) analizi
             </h2>
           </div>
-          <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6] border border-black/[0.06] dark:border-white/[0.06]">
+          <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] border border-black/[0.06] dark:border-white/[0.06]">
             Senaryo simülasyonu
           </span>
         </div>
@@ -269,9 +269,9 @@ export default function BasketsPage() {
       {/* YAN YANA 2 SÜTUNLU MİMARİ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* SOL SÜTUN (4/12): SEPET KURULUM FORMU */}
-        <div className="lg:col-span-4 p-5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-4 lg:sticky lg:top-20">
+        <div className="lg:col-span-4 p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4 lg:sticky lg:top-20">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-            <span className="text-xs font-medium text-[#171717] dark:text-[#ededed]">
+            <span className="text-xs font-medium text-[#171717] dark:text-[#e8ebf0]">
               Sepet oluşturucu
             </span>
             <div className="flex flex-wrap items-center gap-1">
@@ -285,7 +285,7 @@ export default function BasketsPage() {
                   key={p.label}
                   type="button"
                   onClick={() => applyQuickPeriod(p.months)}
-                  className="h-7 px-2.5 rounded-md bg-[#f4f4f5] hover:bg-[#171717] hover:text-white dark:bg-[#232428] dark:hover:bg-[#ededed] dark:hover:text-[#121316] text-xs font-medium text-[#525252] dark:text-[#a1a1a6] transition-colors"
+                  className="h-7 px-2.5 rounded-md bg-[#eeeeea] hover:bg-[#171717] hover:text-white dark:bg-[#151e2c] dark:hover:bg-[#e8ebf0] dark:hover:text-[#0b1018] text-xs font-medium text-[#525252] dark:text-[#9aa4b2] transition-colors"
                 >
                   {p.label}
                 </button>
@@ -295,37 +295,37 @@ export default function BasketsPage() {
 
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1">
+              <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1">
                 Sanal sepet adı
               </label>
               <input
                 type="text"
                 value={basketName}
                 onChange={(e) => setBasketName(e.target.value)}
-                className="w-full h-9 px-3 text-xs rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed]"
+                className="w-full h-9 px-3 text-xs rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0]"
               />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1">
+                <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1">
                   Başlangıç
                 </label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed]"
+                  className="w-full h-9 px-2.5 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0]"
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1">
+                <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1">
                   Bitiş
                 </label>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed]"
+                  className="w-full h-9 px-2.5 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0]"
                 />
               </div>
             </div>
@@ -334,12 +334,12 @@ export default function BasketsPage() {
           {/* Fon Kalemleri */}
           <div className="space-y-2.5 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6]">
+              <span className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2]">
                 Sepetteki fonlar ve tutar (TL)
               </span>
               <button
                 onClick={addRow}
-                className="text-xs font-medium text-[#1d4ed8] dark:text-[#3b82f6] inline-flex items-center gap-1 hover:underline"
+                className="text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] inline-flex items-center gap-1 hover:underline"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Fon ekle</span>
@@ -350,14 +350,14 @@ export default function BasketsPage() {
               {allocations.map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-2 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] flex items-center gap-2"
+                  className="p-2 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] flex items-center gap-2"
                 >
                   <select
                     value={item.fund_code}
                     onChange={(e) =>
                       updateAllocation(idx, "fund_code", e.target.value)
                     }
-                    className="h-8 px-2 rounded-md bg-white dark:bg-[#191a1e] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono font-medium text-[#171717] dark:text-[#ededed]"
+                    className="h-8 px-2 rounded-md bg-white dark:bg-[#101722] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono font-medium text-[#171717] dark:text-[#e8ebf0]"
                   >
                     {availableFunds.map((c) => (
                       <option key={c} value={c}>
@@ -377,7 +377,7 @@ export default function BasketsPage() {
                         Number(e.target.value) || 0
                       )
                     }
-                    className="w-full h-8 px-2.5 rounded-md bg-white dark:bg-[#191a1e] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono tabular-nums text-[#171717] dark:text-[#ededed]"
+                    className="w-full h-8 px-2.5 rounded-md bg-white dark:bg-[#101722] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]"
                   />
                   <button
                     onClick={() => removeRow(idx)}
@@ -401,8 +401,8 @@ export default function BasketsPage() {
           </button>
 
           {/* Kompakt Yasal Koruma Notu */}
-          <div className="p-3 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
-            <span className="font-medium text-[#171717] dark:text-[#ededed]">
+          <div className="p-3 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
+            <span className="font-medium text-[#171717] dark:text-[#e8ebf0]">
               Simülasyon notu:
             </span>{" "}
             Sonuçlar geçmiş gerçek TEFAS fiyatlarına dayalı teorik senaryodur; yatırım tavsiyesi değildir (YTD).
@@ -415,32 +415,32 @@ export default function BasketsPage() {
             <>
               {/* 4 KPI Kartı */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
-                  <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                  <div className="text-xs text-[#737373] dark:text-[#7b8696]">
                     Başlangıç sermayesi
                   </div>
-                  <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#171717] dark:text-[#ededed]">
+                  <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
                     {formatCurrencyTL(simResult.total_initial_amount_tl)}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#85858b] mt-0.5">
+                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#7b8696] mt-0.5">
                     {simResult.actual_start_date}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
-                  <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                  <div className="text-xs text-[#737373] dark:text-[#7b8696]">
                     Dönem sonu değer
                   </div>
-                  <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#1d4ed8] dark:text-[#3b82f6]">
+                  <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#1d4ed8] dark:text-[#5b9cff]">
                     {formatCurrencyTL(simResult.total_final_value_tl)}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#85858b] mt-0.5">
+                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#7b8696] mt-0.5">
                     {simResult.actual_end_date} · {simResult.trading_days_count} gün
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
-                  <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                  <div className="text-xs text-[#737373] dark:text-[#7b8696]">
                     Toplam brüt kâr / zarar
                   </div>
                   <div
@@ -453,27 +453,27 @@ export default function BasketsPage() {
                     {simResult.total_net_profit_tl >= 0 ? "+" : ""}
                     {formatNumberTR(simResult.weighted_return_pct)}%
                   </div>
-                  <div className="text-[11px] text-[#737373] dark:text-[#85858b] mt-0.5 font-mono tabular-nums">
+                  <div className="text-[11px] text-[#737373] dark:text-[#7b8696] mt-0.5 font-mono tabular-nums">
                     {simResult.total_net_profit_tl >= 0 ? "+" : ""}
                     {formatCurrencyTL(simResult.total_net_profit_tl)}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
-                  <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                  <div className="text-xs text-[#737373] dark:text-[#7b8696]">
                     Max Drawdown
                   </div>
                   <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#dc2626] dark:text-[#e5484d]">
                     -{formatNumberTR(simResult.basket_max_drawdown_pct)}%
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#85858b] mt-0.5">
+                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#7b8696] mt-0.5">
                     Volatilite: %{formatNumberTR(simResult.basket_annualized_volatility_pct)}
                   </div>
                 </div>
               </div>
 
               {/* SAĞ SÜTUN SEKMELERİ */}
-              <div className="p-1.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
+              <div className="p-1.5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                   {[
                     {
@@ -497,8 +497,8 @@ export default function BasketsPage() {
                         onClick={() => setActiveRightTab(t.id as any)}
                         className={`h-9 px-3 rounded-lg text-xs font-medium transition-colors text-center ${
                           isActive
-                            ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-                            : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428] hover:text-[#171717] dark:hover:text-[#ededed]"
+                            ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+                            : "text-[#525252] dark:text-[#9aa4b2] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
                         }`}
                       >
                         {t.label}
@@ -511,8 +511,8 @@ export default function BasketsPage() {
               {/* SAĞ SEKME 1: Sepet Grafiği & Katkı Payı Tablosu */}
               {activeRightTab === "SIM_CHART" && (
                 <div className="space-y-4">
-                  <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
-                    <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+                  <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
+                    <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
                       Günlük sepet toplam değeri (TL) zaman serisi
                     </h3>
                     <SvgLineChart
@@ -531,14 +531,14 @@ export default function BasketsPage() {
                     />
                   </div>
 
-                  <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
-                    <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed] mb-3">
+                  <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                    <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0] mb-3">
                       Fon bazlı pay adedi, getiri ve toplam kâra katkı tablosu
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[#737373] dark:text-[#85858b]">
+                          <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[#737373] dark:text-[#7b8696]">
                             <th className="py-2.5 pr-3 font-medium">Fon</th>
                             <th className="py-2.5 px-3 font-medium text-right">Başlangıç TL</th>
                             <th className="py-2.5 px-3 font-medium text-right">Ağırlık</th>
@@ -553,20 +553,20 @@ export default function BasketsPage() {
                           {simResult.items_breakdown?.map((item: any) => {
                             const pos = item.profit_contribution_tl >= 0;
                             return (
-                              <tr key={item.fund_code} className="hover:bg-[#fafafa] dark:hover:bg-white/[0.03] transition-colors">
-                                <td className="py-2.5 pr-3 font-mono font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
+                              <tr key={item.fund_code} className="hover:bg-[#f6f6f3] dark:hover:bg-white/[0.03] transition-colors">
+                                <td className="py-2.5 pr-3 font-mono font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
                                   {item.fund_code}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
                                   {formatCurrencyTL(item.initial_amount_tl)}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
                                   %{formatNumberTR(item.initial_weight_pct)}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
                                   {formatNumberTR(item.shares, 2)}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
                                   {formatCurrencyTL(item.final_value_tl)}
                                 </td>
                                 <td
@@ -589,7 +589,7 @@ export default function BasketsPage() {
                                   {pos ? "+" : ""}
                                   {formatCurrencyTL(item.profit_contribution_tl)}
                                 </td>
-                                <td className="py-2.5 pl-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                                <td className="py-2.5 pl-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
                                   {pos ? "+" : ""}
                                   {formatNumberTR(item.profit_contribution_share_pct)}%
                                 </td>
@@ -605,24 +605,24 @@ export default function BasketsPage() {
 
               {/* SAĞ SEKME 2: Korelasyon Matrisi (r) & Overlap */}
               {activeRightTab === "CORRELATION" && correlationAnalysis && (
-                <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
+                <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
-                        <Grid className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+                        <Grid className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
                         <span>Markowitz portföy teorisi · Pearson korelasyon matrisi (r)</span>
                       </span>
-                      <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+                      <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
                         Sahte çeşitlendirme (overlap) ve korelasyon ısı haritası
                       </h3>
-                      <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
-                        İki fon arasında <span className="font-mono font-medium text-[#171717] dark:text-[#ededed]">r &gt; 0,80</span> olması sahte çeşitlendirme riskini gösterir.
+                      <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
+                        İki fon arasında <span className="font-mono font-medium text-[#171717] dark:text-[#e8ebf0]">r &gt; 0,80</span> olması sahte çeşitlendirme riskini gösterir.
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] shrink-0">
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] shrink-0">
                       <div className="text-right">
-                        <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                        <div className="text-xs text-[#737373] dark:text-[#7b8696]">
                           Çeşitlendirme skoru
                         </div>
                         <div

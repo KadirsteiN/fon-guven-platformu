@@ -11,6 +11,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { sanitizePublicText } from "@/lib/publicText";
 
 export interface LegalTextsMap {
   legal_disclaimer_spk: string;
@@ -46,26 +47,26 @@ const MODAL_META: Record<
 > = {
   legal_terms_of_service: {
     title: "Kullanım Koşulları ve Yasal Çerçeve",
-    subtitle: "6362 Sayılı Sermaye Piyasası Kanunu ve Akademik Kullanım Esasları",
-    badge: "KULLANIM KOŞULLARI",
+    subtitle: "6362 Sayılı Sermaye Piyasası Kanunu ve Kullanım Esasları",
+    badge: "Kullanım koşulları",
     icon: Scale,
   },
   legal_privacy_kvkk: {
     title: "KVKK Aydınlatma Metni ve Gizlilik Politikası",
     subtitle: "6698 Sayılı Kişisel Verilerin Korunması Kanunu Uyarınca Veri Güvenliği",
-    badge: "6698 SAYILI KVKK",
+    badge: "6698 sayılı KVKK",
     icon: Lock,
   },
   legal_tubitak_consent: {
-    title: "TÜBİTAK 2209-A Bilgilendirilmiş Gönüllü Onam Formu",
+    title: "Yatırımcı Araştırması Gönüllü Onam Formu",
     subtitle: "Anonim Akademik Araştırma Etiği ve Veri Koruma Taahhütnamesi",
-    badge: "TÜBİTAK 2209-A ETİK ONAM",
+    badge: "Araştırma onamı",
     icon: GraduationCap,
   },
   legal_methodology: {
     title: "Hesaplama Metodolojisi ve Şeffaflık Bildirimi",
     subtitle: "100 Bazlı Normalizasyon, Tatil Günü Çözümleme ve Sepet Simülasyon Formülleri",
-    badge: "MATEMATİKSEL METODOLOJİ",
+    badge: "Metodoloji",
     icon: Calculator,
   },
 };
@@ -127,32 +128,31 @@ export default function Footer() {
 
   return (
     <>
-      <footer className="w-full bg-[#121316] text-[#a1a1a6] border-t border-white/[0.08] mt-auto">
+      <footer className="w-full bg-[#0b1018] text-[#9aa4b2] border-t border-white/[0.08] mt-auto">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
           {/* Yasal Uyarı & Sorumluluk Reddi (YTD) Kutusu */}
-          <div className="p-5 rounded-xl bg-[#191a1e] border border-white/[0.08] space-y-2">
-            <div className="flex items-center gap-2 text-[#ededed] font-medium text-xs sm:text-sm">
+          <div className="p-5 rounded-xl bg-[#101722] border border-white/[0.08] space-y-2">
+            <div className="flex items-center gap-2 text-[#e8ebf0] font-medium text-xs sm:text-sm">
               <ShieldAlert className="w-4 h-4 text-[#d97706] shrink-0" strokeWidth={1.5} />
               <span>Yasal uyarı ve sorumluluk reddi (SPK mevzuatı — YTD)</span>
             </div>
-            <p className="text-xs leading-relaxed text-[#a1a1a6]">
-              {legalTexts.legal_disclaimer_spk}
+            <p className="text-xs leading-relaxed text-[#9aa4b2]">
+              {sanitizePublicText(legalTexts.legal_disclaimer_spk)}
             </p>
           </div>
 
-          {/* Alt Telif Hakkı, TÜBİTAK 2209-A İbaresi ve Yasal Modal Bağlantıları */}
+          {/* Alt telif hakkı ve yasal modal bağlantıları */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-4 border-t border-white/[0.08] text-xs">
-            <div className="flex items-center gap-2.5 text-[#85858b] leading-relaxed">
+            <div className="flex items-center gap-2.5 text-[#7b8696] leading-relaxed">
               {footerBranding.site_logo_url && (
                 <img
                   src={footerBranding.site_logo_url}
                   alt={footerBranding.site_title}
-                  className="w-6 h-6 rounded object-contain bg-[#191a1e] p-0.5 border border-white/[0.08] shrink-0"
+                  className="w-6 h-6 rounded object-contain bg-[#101722] p-0.5 border border-white/[0.08] shrink-0"
                 />
               )}
               <span>
-                © 2026 {footerBranding.site_title} · TÜBİTAK 2209-A Üniversite
-                Öğrencileri Araştırma Projeleri Destekleme Programı
+                © 2026 {sanitizePublicText(footerBranding.site_title)} · Yatırım tavsiyesi değildir; veriler TEFAS, KAP ve Takasbank kaynaklıdır
               </span>
             </div>
 
@@ -160,36 +160,36 @@ export default function Footer() {
               <button
                 type="button"
                 onClick={() => setActiveModal("legal_terms_of_service")}
-                className="h-8 px-3 rounded-lg bg-[#191a1e] hover:bg-[#232428] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
+                className="h-8 px-3 rounded-lg bg-[#101722] hover:bg-[#151e2c] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
               >
-                <Scale className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                <Scale className="w-3.5 h-3.5 text-[#7b8696]" strokeWidth={1.5} />
                 <span>Kullanım koşulları</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveModal("legal_privacy_kvkk")}
-                className="h-8 px-3 rounded-lg bg-[#191a1e] hover:bg-[#232428] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
+                className="h-8 px-3 rounded-lg bg-[#101722] hover:bg-[#151e2c] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
               >
-                <Lock className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                <Lock className="w-3.5 h-3.5 text-[#7b8696]" strokeWidth={1.5} />
                 <span>KVKK ve gizlilik</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveModal("legal_tubitak_consent")}
-                className="h-8 px-3 rounded-lg bg-[#191a1e] hover:bg-[#232428] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
+                className="h-8 px-3 rounded-lg bg-[#101722] hover:bg-[#151e2c] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
               >
-                <GraduationCap className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
-                <span>TÜBİTAK 2209-A onam</span>
+                <GraduationCap className="w-3.5 h-3.5 text-[#7b8696]" strokeWidth={1.5} />
+                <span>Araştırma onam formu</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveModal("legal_methodology")}
-                className="h-8 px-3 rounded-lg bg-[#191a1e] hover:bg-[#232428] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
+                className="h-8 px-3 rounded-lg bg-[#101722] hover:bg-[#151e2c] text-[#d4d4d8] font-medium transition-colors inline-flex items-center gap-1.5 border border-white/[0.08]"
               >
-                <Calculator className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                <Calculator className="w-3.5 h-3.5 text-[#7b8696]" strokeWidth={1.5} />
                 <span>Hesaplama metodolojisi</span>
               </button>
             </div>
@@ -204,23 +204,23 @@ export default function Footer() {
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.1] shadow-xl overflow-hidden"
+            className="relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.1] shadow-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Başlık */}
-            <div className="p-5 border-b border-black/[0.08] dark:border-white/[0.08] flex items-start justify-between gap-4 bg-[#fafafa] dark:bg-[#121316]">
+            <div className="p-5 border-b border-black/[0.08] dark:border-white/[0.08] flex items-start justify-between gap-4 bg-[#f6f6f3] dark:bg-[#0b1018]">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#ededed] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#eeeeea] dark:bg-[#151e2c] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#e8ebf0] flex items-center justify-center shrink-0">
                   <CurrentModalIcon className="w-4 h-4" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <span className="inline-block text-[11px] font-mono text-[#737373] dark:text-[#85858b] mb-0.5">
+                  <span className="inline-block text-[11px] font-mono text-[#737373] dark:text-[#7b8696] mb-0.5">
                     {currentModalMeta.badge}
                   </span>
-                  <h3 className="text-base font-semibold text-[#171717] dark:text-[#ededed]">
+                  <h3 className="text-base font-semibold text-[#171717] dark:text-[#e8ebf0]">
                     {currentModalMeta.title}
                   </h3>
-                  <p className="text-xs text-[#525252] dark:text-[#a1a1a6] mt-0.5">
+                  <p className="text-xs text-[#525252] dark:text-[#9aa4b2] mt-0.5">
                     {currentModalMeta.subtitle}
                   </p>
                 </div>
@@ -229,7 +229,7 @@ export default function Footer() {
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="p-1.5 rounded-lg text-[#737373] hover:bg-[#f4f4f5] dark:hover:bg-[#232428] transition-colors"
+                className="p-1.5 rounded-lg text-[#737373] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c] transition-colors"
                 aria-label="Kapat"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
@@ -238,21 +238,21 @@ export default function Footer() {
 
             {/* Modal İçerik */}
             <div className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-[#3f3f46] dark:text-[#d4d4d8] leading-relaxed whitespace-pre-line">
-              {legalTexts[activeModal]}
+              {sanitizePublicText(legalTexts[activeModal])}
             </div>
 
             {/* Modal Alt Bilgi */}
-            <div className="px-6 py-4 border-t border-black/[0.08] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#121316] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 text-xs text-[#525252] dark:text-[#a1a1a6]">
+            <div className="px-6 py-4 border-t border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3] dark:bg-[#0b1018] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 text-xs text-[#525252] dark:text-[#9aa4b2]">
                 <CheckCircle2 className="w-4 h-4 text-[#16a34a] dark:text-[#4cc38a] shrink-0" strokeWidth={1.5} />
                 <span>
-                  6362 Sayılı SPKn, 6698 Sayılı KVKK ve TÜBİTAK 2209-A etiğine uygundur
+                  6362 sayılı SPKn ve 6698 sayılı KVKK çerçevesinde hazırlanmıştır
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="h-9 px-4 rounded-lg bg-[#171717] dark:bg-[#ededed] hover:opacity-90 text-white dark:text-[#121316] text-xs font-medium self-end sm:self-auto transition-opacity"
+                className="h-9 px-4 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] hover:opacity-90 text-white dark:text-[#0b1018] text-xs font-medium self-end sm:self-auto transition-opacity"
               >
                 Okudum, anladım
               </button>

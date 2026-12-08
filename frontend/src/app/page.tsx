@@ -360,50 +360,50 @@ function LandingAndDashboardContent() {
     ];
 
     return (
-      <div className="min-h-screen bg-[#121316] text-[#ededed] overflow-x-hidden">
+      <div className="min-h-screen bg-[#0b1018] text-[#e8ebf0] overflow-x-hidden">
         {/* Üst Gezinme Çubuğu */}
-        <header className="fixed top-0 inset-x-0 z-50 border-b border-white/[0.08] bg-[#121316]/90 backdrop-blur-md">
+        <header className="fixed top-0 inset-x-0 z-50 border-b border-white/[0.08] bg-[#0b1018]/90 backdrop-blur-md">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#ededed] flex items-center justify-center text-[#121316] font-mono text-xs font-semibold shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#e8ebf0] flex items-center justify-center text-[#0b1018] font-mono text-xs font-semibold shrink-0">
                 FG
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-[#ededed] truncate">
+                <div className="text-sm font-semibold text-[#e8ebf0] truncate">
                   Fon Güven &amp; Şeffaflık
                 </div>
-                <div className="text-xs text-[#85858b] hidden sm:block truncate">
+                <div className="text-xs text-[#7b8696] hidden sm:block truncate">
                   TÜBİTAK 2209-A Araştırma Platformu
                 </div>
               </div>
             </div>
 
-            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#a1a1a6]">
+            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#9aa4b2]">
               <a
                 href="#onboarding-guide"
                 onClick={(e) => {
                   e.preventDefault();
                   scrollToGuide();
                 }}
-                className="hover:text-[#ededed] transition-colors"
+                className="hover:text-[#e8ebf0] transition-colors"
               >
                 Nasıl çalışır
               </a>
               <a
                 href="#bento-labs"
-                className="hover:text-[#ededed] transition-colors"
+                className="hover:text-[#e8ebf0] transition-colors"
               >
                 Laboratuvarlar
               </a>
               <a
                 href="#unique-academic-tech"
-                className="hover:text-[#ededed] transition-colors"
+                className="hover:text-[#e8ebf0] transition-colors"
               >
                 Akademik modüller
               </a>
               <a
                 href="#live-stats"
-                className="hover:text-[#ededed] transition-colors"
+                className="hover:text-[#e8ebf0] transition-colors"
               >
                 Veri altyapısı
               </a>
@@ -413,14 +413,14 @@ function LandingAndDashboardContent() {
               <button
                 type="button"
                 onClick={() => navigateToModule("/survey")}
-                className="hidden sm:inline-flex items-center text-xs font-medium text-[#a1a1a6] hover:text-[#ededed] transition-colors"
+                className="hidden sm:inline-flex items-center text-xs font-medium text-[#9aa4b2] hover:text-[#e8ebf0] transition-colors"
               >
                 Araştırma anketi
               </button>
               <button
                 type="button"
                 onClick={enterDashboardMode}
-                className="h-9 px-4 rounded-lg bg-[#ededed] hover:bg-white text-[#121316] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                className="h-9 px-4 rounded-lg bg-[#e8ebf0] hover:bg-white text-[#0b1018] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>Panele giriş yap</span>
                 <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -435,16 +435,16 @@ function LandingAndDashboardContent() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               {/* Sol Sütun: Başlık, Özet ve Aksiyonlar */}
               <div className="lg:col-span-5 space-y-6 animate-fade-rise">
-                <div className="inline-flex items-center gap-2 text-xs font-mono text-[#a1a1a6]">
-                  <span className="w-2 h-2 rounded-full bg-[#3b82f6]" />
+                <div className="inline-flex items-center gap-2 text-xs font-mono text-[#9aa4b2]">
+                  <span className="w-2 h-2 rounded-full bg-[#5b9cff]" />
                   <span>TÜBİTAK 2209-A · Sermaye piyasası şeffaflık projesi</span>
                 </div>
 
-                <h1 className="text-4xl sm:text-5xl font-medium tracking-[-0.03em] leading-[1.08] text-[#ededed]">
+                <h1 className="text-4xl sm:text-5xl font-medium tracking-[-0.03em] leading-[1.08] text-[#e8ebf0]">
                   Yatırım fonlarını nominal getiriyle değil, kanıt ve reel alım gücüyle ölçün
                 </h1>
 
-                <p className="text-base sm:text-lg text-[#a1a1a6] leading-relaxed max-w-xl">
+                <p className="text-base sm:text-lg text-[#9aa4b2] leading-relaxed max-w-xl">
                   Enflasyon, yönetim ücreti ve stopaj etkisini Fisher denklemiyle hesaplayın; fon bülteni vaatlerini canlı TEFAS kayıtları ve SPKn Md. 52-53 güvencesiyle denetleyin.
                 </p>
 
@@ -452,7 +452,7 @@ function LandingAndDashboardContent() {
                   <button
                     type="button"
                     onClick={enterDashboardMode}
-                    className="h-11 px-5 rounded-lg bg-[#ededed] hover:bg-white text-[#121316] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                    className="h-11 px-5 rounded-lg bg-[#e8ebf0] hover:bg-white text-[#0b1018] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <span>Analiz paneline giriş yap</span>
                     <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
@@ -461,47 +461,47 @@ function LandingAndDashboardContent() {
                   <button
                     type="button"
                     onClick={scrollToGuide}
-                    className="h-11 px-5 rounded-lg bg-[#191a1e] hover:bg-[#232428] border border-white/[0.1] text-[#ededed] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                    className="h-11 px-5 rounded-lg bg-[#101722] hover:bg-[#151e2c] border border-white/[0.1] text-[#e8ebf0] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <span>Nasıl çalışır</span>
-                    <ChevronDown className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                    <ChevronDown className="w-4 h-4 text-[#7b8696]" strokeWidth={1.5} />
                   </button>
                 </div>
 
                 <div className="pt-4 border-t border-white/[0.08] grid grid-cols-3 gap-4 text-xs">
                   <div>
-                    <div className="font-mono tabular-nums text-base font-medium text-[#ededed]">
+                    <div className="font-mono tabular-nums text-base font-medium text-[#e8ebf0]">
                       {totalRecords}+
                     </div>
-                    <div className="text-[#85858b] mt-0.5">TEFAS fiyat kaydı</div>
+                    <div className="text-[#7b8696] mt-0.5">TEFAS fiyat kaydı</div>
                   </div>
                   <div>
-                    <div className="font-mono tabular-nums text-base font-medium text-[#ededed]">
+                    <div className="font-mono tabular-nums text-base font-medium text-[#e8ebf0]">
                       {trackedCount} fon
                     </div>
-                    <div className="text-[#85858b] mt-0.5">Canlı piyasa takibi</div>
+                    <div className="text-[#7b8696] mt-0.5">Canlı piyasa takibi</div>
                   </div>
                   <div>
-                    <div className="font-mono tabular-nums text-base font-medium text-[#ededed]">
+                    <div className="font-mono tabular-nums text-base font-medium text-[#e8ebf0]">
                       SPKn 52-53
                     </div>
-                    <div className="text-[#85858b] mt-0.5">15 mevzuat kanıtı</div>
+                    <div className="text-[#7b8696] mt-0.5">15 mevzuat kanıtı</div>
                   </div>
                 </div>
               </div>
 
               {/* Sağ Sütun: Gerçek Ürün Önizleme Terminali (Hero Moment) */}
               <div className="lg:col-span-7">
-                <div className="rounded-2xl bg-[#191a1e] border border-white/[0.1] overflow-hidden">
+                <div className="rounded-2xl bg-[#101722] border border-white/[0.1] overflow-hidden">
                   {/* Terminal Üst Barı */}
                   <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#141518] flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-2 h-2 rounded-full bg-[#4cc38a] shrink-0" />
-                      <span className="text-xs font-medium text-[#ededed] truncate">
+                      <span className="text-xs font-medium text-[#e8ebf0] truncate">
                         TEFAS Şeffaflık &amp; Performans Denetim Masası
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono tabular-nums text-[#85858b] shrink-0">
+                    <span className="text-[11px] font-mono tabular-nums text-[#7b8696] shrink-0">
                       {compareData?.actual_end_date || "2026-10-16"} · Baz 100
                     </span>
                   </div>
@@ -512,7 +512,7 @@ function LandingAndDashboardContent() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="border-b border-white/[0.08] text-[#85858b]">
+                          <tr className="border-b border-white/[0.08] text-[#7b8696]">
                             <th className="py-2 pr-3 font-medium">Kod</th>
                             <th className="py-2 px-3 font-medium">Fon ünvanı</th>
                             <th className="py-2 px-3 font-medium text-right">Dönem getiri</th>
@@ -526,11 +526,11 @@ function LandingAndDashboardContent() {
                               key={row.code}
                               className={idx === 0 ? "bg-white/[0.03]" : ""}
                             >
-                              <td className="py-2.5 pr-3 font-mono font-medium text-[#3b82f6] relative">
+                              <td className="py-2.5 pr-3 font-mono font-medium text-[#5b9cff] relative">
                                 {idx === 0 && (
                                   <span
                                     aria-hidden="true"
-                                    className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#3b82f6]"
+                                    className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#5b9cff]"
                                   />
                                 )}
                                 <span className={idx === 0 ? "pl-2" : ""}>
@@ -550,11 +550,11 @@ function LandingAndDashboardContent() {
                                 {row.ret >= 0 ? "+" : ""}%
                                 {formatNumberTR(row.ret, 1)}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#a1a1a6]">
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#9aa4b2]">
                                 -%{formatNumberTR(row.mdd, 1)}
                               </td>
                               <td className="py-2.5 pl-3 text-right">
-                                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#ededed]">
+                                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#e8ebf0]">
                                   <span>{row.score}/100</span>
                                 </span>
                               </td>
@@ -566,9 +566,9 @@ function LandingAndDashboardContent() {
 
                     {/* Alt Grafik & Fisher Denklemi Özeti */}
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2 border-t border-white/[0.08]">
-                      <div className="sm:col-span-7 p-3.5 rounded-xl bg-[#121316] border border-white/[0.06] space-y-2">
+                      <div className="sm:col-span-7 p-3.5 rounded-xl bg-[#0b1018] border border-white/[0.06] space-y-2">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-[#a1a1a6] font-medium">
+                          <span className="text-[#9aa4b2] font-medium">
                             Su altında kalma (underwater) eğrisi
                           </span>
                           <span className="font-mono tabular-nums text-[#e5484d]">
@@ -608,27 +608,27 @@ function LandingAndDashboardContent() {
                             strokeLinejoin="round"
                           />
                         </svg>
-                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#85858b]">
+                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#7b8696]">
                           <span>Zirve hizası 0,0%</span>
                           <span>En uzun toparlanma: 38 iş günü</span>
                         </div>
                       </div>
 
-                      <div className="sm:col-span-5 p-3.5 rounded-xl bg-[#121316] border border-white/[0.06] flex flex-col justify-between space-y-3">
+                      <div className="sm:col-span-5 p-3.5 rounded-xl bg-[#0b1018] border border-white/[0.06] flex flex-col justify-between space-y-3">
                         <div>
-                          <div className="text-[11px] text-[#85858b]">
+                          <div className="text-[11px] text-[#7b8696]">
                             Fisher net reel getiri örneği
                           </div>
                           <div className="text-2xl font-mono tabular-nums font-medium text-[#4cc38a] mt-1">
                             +%18,4
                           </div>
-                          <div className="text-[11px] text-[#a1a1a6] mt-0.5">
+                          <div className="text-[11px] text-[#9aa4b2] mt-0.5">
                             TÜFE, stopaj ve TGO arındırılmış
                           </div>
                         </div>
-                        <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-[#85858b]">
+                        <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-[#7b8696]">
                           <span>Style drift: %2,4</span>
-                          <span className="text-[#ededed]">Uyumlu</span>
+                          <span className="text-[#e8ebf0]">Uyumlu</span>
                         </div>
                       </div>
                     </div>
@@ -644,13 +644,13 @@ function LandingAndDashboardContent() {
           {/* BÖLÜM A — 3 ADIMDA NASIL KULLANILIR */}
           <section id="onboarding-guide" className="scroll-mt-24 space-y-8">
             <div className="max-w-2xl space-y-2">
-              <div className="text-xs font-mono text-[#85858b]">
+              <div className="text-xs font-mono text-[#7b8696]">
                 Kullanım akışı
               </div>
-              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#ededed]">
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#e8ebf0]">
                 3 adımda şeffaf fon analizi
               </h2>
-              <p className="text-sm sm:text-base text-[#a1a1a6]">
+              <p className="text-sm sm:text-base text-[#9aa4b2]">
                 Karmaşık finansal tablolar arasında kaybolmadan bilimsel fon denetimini üç net adımda tamamlayın.
               </p>
             </div>
@@ -680,23 +680,23 @@ function LandingAndDashboardContent() {
                 return (
                   <div
                     key={step.no}
-                    className="p-6 rounded-xl bg-[#191a1e] border border-white/[0.08] space-y-4"
+                    className="p-6 rounded-xl bg-[#101722] border border-white/[0.08] space-y-4"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="w-9 h-9 rounded-lg bg-[#232428] border border-white/[0.08] flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-lg bg-[#151e2c] border border-white/[0.08] flex items-center justify-center">
                         <Icon
-                          className="w-4 h-4 text-[#a1a1a6]"
+                          className="w-4 h-4 text-[#9aa4b2]"
                           strokeWidth={1.5}
                         />
                       </div>
-                      <span className="text-xs font-mono tabular-nums text-[#85858b]">
+                      <span className="text-xs font-mono tabular-nums text-[#7b8696]">
                         {step.no}
                       </span>
                     </div>
-                    <h3 className="text-base font-medium text-[#ededed]">
+                    <h3 className="text-base font-medium text-[#e8ebf0]">
                       {step.title}
                     </h3>
-                    <p className="text-sm text-[#a1a1a6] leading-relaxed">
+                    <p className="text-sm text-[#9aa4b2] leading-relaxed">
                       {step.desc}
                     </p>
                   </div>
@@ -708,13 +708,13 @@ function LandingAndDashboardContent() {
           {/* BÖLÜM B — 6 TEMEL AKADEMİK LABORATUVAR */}
           <section id="bento-labs" className="scroll-mt-24 space-y-8">
             <div className="max-w-2xl space-y-2">
-              <div className="text-xs font-mono text-[#85858b]">
+              <div className="text-xs font-mono text-[#7b8696]">
                 Çalışma modülleri
               </div>
-              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#ededed]">
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#e8ebf0]">
                 Platformdaki 6 akademik laboratuvar
               </h2>
-              <p className="text-sm sm:text-base text-[#a1a1a6]">
+              <p className="text-sm sm:text-base text-[#9aa4b2]">
                 Her modül, yatırım fonlarını yalnızca geçmiş fiyatıyla değil; hukuki güvencesi, reel alım gücü ve portföy sadakatiyle analiz eder.
               </p>
             </div>
@@ -727,27 +727,27 @@ function LandingAndDashboardContent() {
                     key={idx}
                     type="button"
                     onClick={() => navigateToModule(lab.href)}
-                    className="text-left p-6 rounded-xl bg-[#191a1e] border border-white/[0.08] hover:border-white/[0.18] hover:bg-[#1e1f24] transition-colors flex flex-col justify-between space-y-6 group"
+                    className="text-left p-6 rounded-xl bg-[#101722] border border-white/[0.08] hover:border-white/[0.18] hover:bg-[#1e1f24] transition-colors flex flex-col justify-between space-y-6 group"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <Icon
-                          className="w-4 h-4 text-[#a1a1a6]"
+                          className="w-4 h-4 text-[#9aa4b2]"
                           strokeWidth={1.5}
                         />
-                        <span className="text-xs font-mono text-[#85858b]">
+                        <span className="text-xs font-mono text-[#7b8696]">
                           {lab.meta}
                         </span>
                       </div>
-                      <h3 className="text-base font-medium text-[#ededed]">
+                      <h3 className="text-base font-medium text-[#e8ebf0]">
                         {lab.title}
                       </h3>
-                      <p className="text-sm text-[#a1a1a6] leading-relaxed">
+                      <p className="text-sm text-[#9aa4b2] leading-relaxed">
                         {lab.desc}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs font-medium text-[#3b82f6]">
+                    <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs font-medium text-[#5b9cff]">
                       <span>Aracı aç</span>
                       <ArrowRight
                         className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
@@ -763,13 +763,13 @@ function LandingAndDashboardContent() {
           {/* BÖLÜM C — 10 AKADEMİK TEKNOLOJİ VİTRİNİ */}
           <section id="unique-academic-tech" className="scroll-mt-24 space-y-8">
             <div className="max-w-3xl space-y-2">
-              <div className="text-xs font-mono text-[#85858b]">
+              <div className="text-xs font-mono text-[#7b8696]">
                 Akademik araştırma teknolojileri · 10 modül
               </div>
-              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#ededed]">
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#e8ebf0]">
                 Klasik finans portallarında bulunmayan 10 denetim ve analiz aracı
               </h2>
-              <p className="text-sm sm:text-base text-[#a1a1a6] leading-relaxed">
+              <p className="text-sm sm:text-base text-[#9aa4b2] leading-relaxed">
                 Standart finans siteleri yalnızca geçmiş yüzdesel getiriyi listeler. TÜBİTAK 2209-A araştırma altyapımız ise su altında kalma süresini, balina çıkışlarını, gizli indekslemeyi, bülten sapmalarını ve reel alım gücü erimesini matematiksel modellerle ölçer.
               </p>
             </div>
@@ -780,31 +780,31 @@ function LandingAndDashboardContent() {
                 return (
                   <div
                     key={mod.no}
-                    className="p-6 rounded-xl bg-[#191a1e] border border-white/[0.08] flex flex-col justify-between space-y-5"
+                    className="p-6 rounded-xl bg-[#101722] border border-white/[0.08] flex flex-col justify-between space-y-5"
                   >
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="inline-flex items-center gap-2 font-mono text-[#85858b]">
-                          <Icon className="w-4 h-4 text-[#a1a1a6]" strokeWidth={1.5} />
+                        <span className="inline-flex items-center gap-2 font-mono text-[#7b8696]">
+                          <Icon className="w-4 h-4 text-[#9aa4b2]" strokeWidth={1.5} />
                           <span>{mod.no} · {mod.tag}</span>
                         </span>
-                        <span className="font-mono text-[#a1a1a6]">
+                        <span className="font-mono text-[#9aa4b2]">
                           {mod.metricLabel}
                         </span>
                       </div>
 
-                      <h3 className="text-base font-medium text-[#ededed]">
+                      <h3 className="text-base font-medium text-[#e8ebf0]">
                         {mod.title}
                       </h3>
 
-                      <p className="text-sm text-[#a1a1a6] leading-relaxed">
+                      <p className="text-sm text-[#9aa4b2] leading-relaxed">
                         {mod.desc}
                       </p>
 
                       {/* Kompakt Veri Önizleme Şeridi */}
                       {mod.previewType === "underwater" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] space-y-1.5">
-                          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#85858b]">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#7b8696]">
                             <span>Zirve (0,0%)</span>
                             <span className="text-[#e5484d]">
                               38 iş günü · MDD -%14,2
@@ -838,22 +838,22 @@ function LandingAndDashboardContent() {
                       )}
 
                       {mod.previewType === "whale" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] grid grid-cols-3 gap-2 text-center">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] grid grid-cols-3 gap-2 text-center">
                           <div>
-                            <div className="text-[11px] text-[#85858b]">Kişi başı</div>
-                            <div className="text-xs font-mono tabular-nums font-medium text-[#ededed] mt-0.5">
+                            <div className="text-[11px] text-[#7b8696]">Kişi başı</div>
+                            <div className="text-xs font-mono tabular-nums font-medium text-[#e8ebf0] mt-0.5">
                               184.500 TL
                             </div>
                           </div>
                           <div>
-                            <div className="text-[11px] text-[#85858b]">30G akış</div>
+                            <div className="text-[11px] text-[#7b8696]">30G akış</div>
                             <div className="text-xs font-mono tabular-nums font-medium text-[#4cc38a] mt-0.5">
                               +%6,8
                             </div>
                           </div>
                           <div>
-                            <div className="text-[11px] text-[#85858b]">Likidite</div>
-                            <div className="text-xs font-medium text-[#ededed] mt-0.5">
+                            <div className="text-[11px] text-[#7b8696]">Likidite</div>
+                            <div className="text-xs font-medium text-[#e8ebf0] mt-0.5">
                               Stabil
                             </div>
                           </div>
@@ -861,8 +861,8 @@ function LandingAndDashboardContent() {
                       )}
 
                       {mod.previewType === "closet" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] flex items-center justify-between gap-3 text-xs font-mono tabular-nums">
-                          <span className="text-[#a1a1a6]">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] flex items-center justify-between gap-3 text-xs font-mono tabular-nums">
+                          <span className="text-[#9aa4b2]">
                             R² = 0,68 · Aktif seçim
                           </span>
                           <span className="text-[#4cc38a] font-medium">
@@ -872,21 +872,21 @@ function LandingAndDashboardContent() {
                       )}
 
                       {mod.previewType === "drift" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] space-y-2 text-xs">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] space-y-2 text-xs">
                           <div className="flex items-center justify-between font-mono tabular-nums">
-                            <span className="text-[#a1a1a6]">Hisse vaadi: %80</span>
+                            <span className="text-[#9aa4b2]">Hisse vaadi: %80</span>
                             <span className="text-[#4cc38a]">Fiili: %82,4</span>
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden flex">
-                            <div className="bg-[#3b82f6] h-full" style={{ width: "82%" }} />
+                            <div className="bg-[#5b9cff] h-full" style={{ width: "82%" }} />
                             <div className="bg-[#4cc38a] h-full" style={{ width: "18%" }} />
                           </div>
                         </div>
                       )}
 
                       {mod.previewType === "esg" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
-                          <span className="text-[#a1a1a6]">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                          <span className="text-[#9aa4b2]">
                             Faizli enstrüman: %0,00
                           </span>
                           <span className="text-[#4cc38a]">Tam uyumlu</span>
@@ -894,8 +894,8 @@ function LandingAndDashboardContent() {
                       )}
 
                       {mod.previewType === "fisher" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
-                          <span className="text-[#a1a1a6]">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                          <span className="text-[#9aa4b2]">
                             (1 + r_net) / (1 + π) − 1
                           </span>
                           <span className="text-[#e5484d]">10Y TGO: -%26,3</span>
@@ -903,24 +903,24 @@ function LandingAndDashboardContent() {
                       )}
 
                       {mod.previewType === "behavioral" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] grid grid-cols-3 gap-2 text-center text-xs font-mono tabular-nums">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] grid grid-cols-3 gap-2 text-center text-xs font-mono tabular-nums">
                           <div>
-                            <div className="text-[11px] text-[#85858b] font-sans">Sabırlı</div>
+                            <div className="text-[11px] text-[#7b8696] font-sans">Sabırlı</div>
                             <div className="text-[#4cc38a] font-medium mt-0.5">+%42,8</div>
                           </div>
                           <div>
-                            <div className="text-[11px] text-[#85858b] font-sans">DCA</div>
-                            <div className="text-[#3b82f6] font-medium mt-0.5">+%47,1</div>
+                            <div className="text-[11px] text-[#7b8696] font-sans">DCA</div>
+                            <div className="text-[#5b9cff] font-medium mt-0.5">+%47,1</div>
                           </div>
                           <div>
-                            <div className="text-[11px] text-[#85858b] font-sans">Panik</div>
+                            <div className="text-[11px] text-[#7b8696] font-sans">Panik</div>
                             <div className="text-[#e5484d] font-medium mt-0.5">+%11,4</div>
                           </div>
                         </div>
                       )}
 
                       {mod.previewType === "heatmap" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-center">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-center">
                           {[
                             "+4,2",
                             "+6,1",
@@ -946,30 +946,30 @@ function LandingAndDashboardContent() {
                       )}
 
                       {mod.previewType === "correlation" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                           <span className="text-[#4cc38a]">AFT × TTA: r = 0,18</span>
-                          <span className="text-[#85858b]">Eşik: r &gt; 0,80</span>
+                          <span className="text-[#7b8696]">Eşik: r &gt; 0,80</span>
                         </div>
                       )}
 
                       {mod.previewType === "pdf" && (
-                        <div className="p-3 rounded-lg bg-[#121316] border border-white/[0.06] flex items-center justify-between gap-2 text-xs font-mono">
+                        <div className="p-3 rounded-lg bg-[#0b1018] border border-white/[0.06] flex items-center justify-between gap-2 text-xs font-mono">
                           <span className="text-[#d4d4d8]">
                             Akademik fon şeffaflık karnesi (.pdf)
                           </span>
-                          <span className="text-[#85858b]">SPK 1-7</span>
+                          <span className="text-[#7b8696]">SPK 1-7</span>
                         </div>
                       )}
                     </div>
 
                     <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                      <span className="text-xs text-[#85858b] truncate">
+                      <span className="text-xs text-[#7b8696] truncate">
                         {mod.footer}
                       </span>
                       <button
                         type="button"
                         onClick={() => navigateToModule(mod.href)}
-                        className="h-8 px-3 rounded-lg bg-[#232428] hover:bg-[#2c2d33] border border-white/[0.08] text-[#ededed] text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                        className="h-8 px-3 rounded-lg bg-[#151e2c] hover:bg-[#2c2d33] border border-white/[0.08] text-[#e8ebf0] text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
                       >
                         <span>Analizde gör</span>
                         <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -984,45 +984,45 @@ function LandingAndDashboardContent() {
           {/* BÖLÜM D — VERİ ALTYAPISI ÖZETİ */}
           <section
             id="live-stats"
-            className="scroll-mt-24 p-6 sm:p-8 rounded-2xl bg-[#191a1e] border border-white/[0.08]"
+            className="scroll-mt-24 p-6 sm:p-8 rounded-2xl bg-[#101722] border border-white/[0.08]"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
               <div className="pt-4 first:pt-0 sm:pt-0 sm:pl-6 first:pl-0 space-y-1">
-                <div className="text-xs text-[#85858b]">TEFAS veri entegrasyonu</div>
-                <div className="text-2xl sm:text-3xl font-mono tabular-nums font-medium text-[#ededed]">
+                <div className="text-xs text-[#7b8696]">TEFAS veri entegrasyonu</div>
+                <div className="text-2xl sm:text-3xl font-mono tabular-nums font-medium text-[#e8ebf0]">
                   {totalRecords}+
                 </div>
-                <div className="text-xs text-[#a1a1a6]">
+                <div className="text-xs text-[#9aa4b2]">
                   {trackedCount} gerçek yatırım fonu zaman serisi
                 </div>
               </div>
 
               <div className="pt-4 sm:pt-0 sm:pl-6 space-y-1">
-                <div className="text-xs text-[#85858b]">Akademik formül motoru</div>
-                <div className="text-2xl sm:text-3xl font-mono font-medium text-[#ededed]">
+                <div className="text-xs text-[#7b8696]">Akademik formül motoru</div>
+                <div className="text-2xl sm:text-3xl font-mono font-medium text-[#e8ebf0]">
                   Fisher · Sharpe
                 </div>
-                <div className="text-xs text-[#a1a1a6]">
+                <div className="text-xs text-[#9aa4b2]">
                   R², Jensen alfası (α), Sortino ve MDD
                 </div>
               </div>
 
               <div className="pt-4 sm:pt-0 sm:pl-6 space-y-1">
-                <div className="text-xs text-[#85858b]">Kalıcı bulut depolama</div>
-                <div className="text-2xl sm:text-3xl font-mono font-medium text-[#ededed]">
+                <div className="text-xs text-[#7b8696]">Kalıcı bulut depolama</div>
+                <div className="text-2xl sm:text-3xl font-mono font-medium text-[#e8ebf0]">
                   PostgreSQL
                 </div>
-                <div className="text-xs text-[#a1a1a6]">
+                <div className="text-xs text-[#9aa4b2]">
                   Neon Serverless · Otomatik günlük senkron
                 </div>
               </div>
 
               <div className="pt-4 sm:pt-0 sm:pl-6 space-y-1">
-                <div className="text-xs text-[#85858b]">Mevzuat dayanağı</div>
-                <div className="text-2xl sm:text-3xl font-mono font-medium text-[#ededed]">
+                <div className="text-xs text-[#7b8696]">Mevzuat dayanağı</div>
+                <div className="text-2xl sm:text-3xl font-mono font-medium text-[#e8ebf0]">
                   SPKn 52-53
                 </div>
-                <div className="text-xs text-[#a1a1a6]">
+                <div className="text-xs text-[#9aa4b2]">
                   Takasbank saklama ve 15 resmi kanıt kartı
                 </div>
               </div>
@@ -1030,15 +1030,15 @@ function LandingAndDashboardContent() {
           </section>
 
           {/* BÖLÜM E — ALT KAPANIŞ ÇAĞRISI */}
-          <section className="p-8 sm:p-10 rounded-2xl bg-[#191a1e] border border-white/[0.08] border-t-2 border-t-[#3b82f6] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <section className="p-8 sm:p-10 rounded-2xl bg-[#101722] border border-white/[0.08] border-t-2 border-t-[#5b9cff] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <div className="text-xs font-mono text-[#85858b]">
+              <div className="text-xs font-mono text-[#7b8696]">
                 TÜBİTAK 2209-A açık bilim ve yatırımcı okuryazarlığı
               </div>
-              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#ededed]">
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#e8ebf0]">
                 Finansal verileri şeffaf ve bilimsel ölçütlerle inceleyin
               </h2>
-              <p className="text-sm text-[#a1a1a6] leading-relaxed">
+              <p className="text-sm text-[#9aa4b2] leading-relaxed">
                 Uygulama paneline geçerek {trackedCount}+ gerçek TEFAS fonunu karşılaştırın veya 14 soruluk araştırma anketine katılarak kişisel finansal okuryazarlık karnenizi görüntüleyin.
               </p>
             </div>
@@ -1046,7 +1046,7 @@ function LandingAndDashboardContent() {
               <button
                 type="button"
                 onClick={enterDashboardMode}
-                className="h-11 px-5 rounded-lg bg-[#ededed] hover:bg-white text-[#121316] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                className="h-11 px-5 rounded-lg bg-[#e8ebf0] hover:bg-white text-[#0b1018] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>Panele giriş yap</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
@@ -1054,17 +1054,17 @@ function LandingAndDashboardContent() {
               <button
                 type="button"
                 onClick={() => navigateToModule("/survey")}
-                className="h-11 px-5 rounded-lg bg-[#232428] hover:bg-[#2c2d33] border border-white/[0.1] text-[#ededed] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                className="h-11 px-5 rounded-lg bg-[#151e2c] hover:bg-[#2c2d33] border border-white/[0.1] text-[#e8ebf0] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>Araştırma anketine katıl</span>
-                <ArrowRight className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                <ArrowRight className="w-4 h-4 text-[#7b8696]" strokeWidth={1.5} />
               </button>
             </div>
           </section>
         </div>
 
         {/* Alt Bilgilendirme Satırı */}
-        <footer className="border-t border-white/[0.08] py-6 text-center text-xs text-[#85858b] px-4">
+        <footer className="border-t border-white/[0.08] py-6 text-center text-xs text-[#7b8696] px-4">
           TÜBİTAK 2209-A Üniversite Öğrencileri Araştırma Projeleri Destekleme Programı · Bu platformdaki hiçbir veri yatırım tavsiyesi değildir (YTD).
         </footer>
       </div>
@@ -1076,7 +1076,7 @@ function LandingAndDashboardContent() {
   // ─────────────────────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="p-6 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#191a1e] space-y-4">
+      <div className="p-6 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] space-y-4">
         <div className="h-5 bg-black/[0.06] dark:bg-white/[0.06] rounded w-1/3" />
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -1092,12 +1092,12 @@ function LandingAndDashboardContent() {
 
   if (error) {
     return (
-      <div className="p-5 rounded-xl border border-[#dc2626]/30 bg-[#dc2626]/[0.06] text-[#171717] dark:text-[#ededed]">
+      <div className="p-5 rounded-xl border border-[#dc2626]/30 bg-[#dc2626]/[0.06] text-[#171717] dark:text-[#e8ebf0]">
         <div className="flex items-center gap-2 font-medium text-sm mb-1 text-[#dc2626] dark:text-[#e5484d]">
           <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
           <span>Canlı veri bağlantı hatası</span>
         </div>
-        <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">{error}</p>
+        <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">{error}</p>
       </div>
     );
   }
@@ -1141,25 +1141,25 @@ function LandingAndDashboardContent() {
   return (
     <div className="space-y-6">
       {/* 1. Üst Genel Bakış ve Sistem Doğrulama Kartı */}
-      <div className="p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6]">
+      <div className="p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#5b9cff]">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
               TÜBİTAK 2209-A araştırma projesi · Gerçek piyasa verisi
             </div>
-            <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+            <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
               Genel bakış ve TEFAS fon özeti
             </h2>
-            <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] max-w-3xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2] max-w-3xl leading-relaxed">
               Tüm analizler{" "}
-              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
                 {Number(
                   dbSum.total_real_tefas_price_records || 0
                 ).toLocaleString("tr-TR")}
               </span>{" "}
               gerçek TEFAS işlem günü kaydına ({dbSum.oldest_price_date} &rarr;{" "}
               {dbSum.latest_price_date},{" "}
-              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
                 {dbSum.tracked_funds_count} fon
               </span>
               ), hukuki kanıtlar ise 6362 sayılı SPKn ve SPK tebliğlerine dayanır.
@@ -1168,16 +1168,16 @@ function LandingAndDashboardContent() {
           <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link
               href="/evidence"
-              className="h-9 px-3.5 rounded-lg bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316] font-medium text-xs hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
+              className="h-9 px-3.5 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] font-medium text-xs hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
             >
               <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
               <span>15 kanıt kartı</span>
             </Link>
             <Link
               href="/baskets"
-              className="h-9 px-3.5 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#ededed] font-medium text-xs hover:bg-[#eaeaec] dark:hover:bg-[#2c2d33] transition-colors inline-flex items-center gap-1.5"
+              className="h-9 px-3.5 rounded-lg bg-[#eeeeea] dark:bg-[#151e2c] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#e8ebf0] font-medium text-xs hover:bg-[#e6e6e1] dark:hover:bg-[#2c2d33] transition-colors inline-flex items-center gap-1.5"
             >
-              <Briefcase className="w-4 h-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+              <Briefcase className="w-4 h-4 text-[#737373] dark:text-[#7b8696]" strokeWidth={1.5} />
               <span>Sanal sepet laboratuvarı</span>
             </Link>
           </div>
@@ -1185,16 +1185,16 @@ function LandingAndDashboardContent() {
       </div>
 
       {/* 2. Kompakt Okuryazarlık Anketi Davet Şeridi */}
-      <div className="px-5 py-3.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="px-5 py-3.5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <GraduationCap
-            className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6] shrink-0"
+            className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff] shrink-0"
             strokeWidth={1.5}
           />
-          <span className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#ededed]">
+          <span className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
             Finansal okuryazarlık ve SPK risk profili testi
           </span>
-          <span className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+          <span className="text-xs text-[#525252] dark:text-[#9aa4b2]">
             14 soruda Takasbank güvencesi, stopaj ve ücret bilginizi ölçün.
           </span>
         </div>
@@ -1210,23 +1210,23 @@ function LandingAndDashboardContent() {
 
       {/* 3. 4 Temel Modül Yönlendirme Kartları */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] flex flex-col justify-between space-y-4">
+        <div className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col justify-between space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+              <span className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
                 Hukuki güvence
               </span>
               <ShieldCheck
-                className="w-4 h-4 text-[#737373] dark:text-[#85858b]"
+                className="w-4 h-4 text-[#737373] dark:text-[#7b8696]"
                 strokeWidth={1.5}
               />
             </div>
-            <h3 className="font-medium text-sm text-[#171717] dark:text-[#ededed]">
+            <h3 className="font-medium text-sm text-[#171717] dark:text-[#e8ebf0]">
               Fonlara Güven &amp; Kanıt Merkezi
             </h3>
-            <p className="text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+            <p className="text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
               SPKn Md. 52-53 varlık ayrılığı, Takasbank saklama güvencesi ve{" "}
-              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
                 {dbSum.evidence_cards_count}
               </span>{" "}
               mevzuat kanıt kartı.
@@ -1235,7 +1235,7 @@ function LandingAndDashboardContent() {
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs font-medium">
             <Link
               href="/evidence"
-              className="text-[#1d4ed8] dark:text-[#3b82f6] hover:underline inline-flex items-center gap-1"
+              className="text-[#1d4ed8] dark:text-[#5b9cff] hover:underline inline-flex items-center gap-1"
             >
               <span>15 kanıt kartı</span>
               <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1243,7 +1243,7 @@ function LandingAndDashboardContent() {
             <span className="text-[#d4d4d8] dark:text-[#3f3f46]">·</span>
             <Link
               href="/transparency"
-              className="text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed] inline-flex items-center gap-1"
+              className="text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0] inline-flex items-center gap-1"
             >
               <span>Şeffaflık</span>
             </Link>
@@ -1252,26 +1252,26 @@ function LandingAndDashboardContent() {
 
         <Link
           href="/bulletins"
-          className="p-5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20 transition-colors flex flex-col justify-between space-y-4 group"
+          className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20 transition-colors flex flex-col justify-between space-y-4 group"
         >
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#85858b]">
+              <span className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
                 {dbSum.bulletins_count} rapor
               </span>
               <FileText
-                className="w-4 h-4 text-[#737373] dark:text-[#85858b]"
+                className="w-4 h-4 text-[#737373] dark:text-[#7b8696]"
                 strokeWidth={1.5}
               />
             </div>
-            <h3 className="font-medium text-sm text-[#171717] dark:text-[#ededed]">
+            <h3 className="font-medium text-sm text-[#171717] dark:text-[#e8ebf0]">
               Fon Bültenleri &amp; Raporlar
             </h3>
-            <p className="text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+            <p className="text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
               Resmi veriler ile yönetici yorumlarını ayıran 7 başlıklı kaynak atıflı bülten özetleri ve dönem kıyaslaması.
             </p>
           </div>
-          <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#1d4ed8] dark:text-[#3b82f6] inline-flex items-center gap-1">
+          <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] inline-flex items-center gap-1">
             <span>Bültenleri aç</span>
             <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </div>
@@ -1279,26 +1279,26 @@ function LandingAndDashboardContent() {
 
         <Link
           href="/analytics"
-          className="p-5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20 transition-colors flex flex-col justify-between space-y-4 group"
+          className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20 transition-colors flex flex-col justify-between space-y-4 group"
         >
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#85858b]">
+              <span className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
                 5 sekme · {dbSum.tracked_funds_count} fon
               </span>
               <LineChart
-                className="w-4 h-4 text-[#737373] dark:text-[#85858b]"
+                className="w-4 h-4 text-[#737373] dark:text-[#7b8696]"
                 strokeWidth={1.5}
               />
             </div>
-            <h3 className="font-medium text-sm text-[#171717] dark:text-[#ededed]">
+            <h3 className="font-medium text-sm text-[#171717] dark:text-[#e8ebf0]">
               Fon Performans Analizi
             </h3>
-            <p className="text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+            <p className="text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
               100 bazlı normalize grafik, aylık ısı haritası, reel getiri, stres testi ve su altı (underwater) analizi.
             </p>
           </div>
-          <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#1d4ed8] dark:text-[#3b82f6] inline-flex items-center gap-1">
+          <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] inline-flex items-center gap-1">
             <span>Analiz laboratuvarını aç</span>
             <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </div>
@@ -1306,26 +1306,26 @@ function LandingAndDashboardContent() {
 
         <Link
           href="/baskets"
-          className="p-5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20 transition-colors flex flex-col justify-between space-y-4 group"
+          className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20 transition-colors flex flex-col justify-between space-y-4 group"
         >
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+              <span className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
                 Portföy ve korelasyon
               </span>
               <Briefcase
-                className="w-4 h-4 text-[#737373] dark:text-[#85858b]"
+                className="w-4 h-4 text-[#737373] dark:text-[#7b8696]"
                 strokeWidth={1.5}
               />
             </div>
-            <h3 className="font-medium text-sm text-[#171717] dark:text-[#ededed]">
+            <h3 className="font-medium text-sm text-[#171717] dark:text-[#e8ebf0]">
               Sanal Sepet Laboratuvarı
             </h3>
-            <p className="text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+            <p className="text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
               Özel TL tutarlarıyla çoklu fon sepeti kurulumu, Pearson korelasyon matrisi (r) ve ağırlıklı getiri simülasyonu.
             </p>
           </div>
-          <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#1d4ed8] dark:text-[#3b82f6] inline-flex items-center gap-1">
+          <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] inline-flex items-center gap-1">
             <span>Simülatörü aç</span>
             <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </div>
@@ -1333,18 +1333,18 @@ function LandingAndDashboardContent() {
       </div>
 
       {/* 4. Güncel TEFAS Fonları Performans Özeti Tablosu */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+              <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
                 Takip edilen {summaries.length} TEFAS yatırım fonu
               </h3>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#f4f4f5] dark:bg-[#232428] text-[#16a34a] dark:text-[#4cc38a] border border-black/[0.06] dark:border-white/[0.06]">
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#eeeeea] dark:bg-[#151e2c] text-[#16a34a] dark:text-[#4cc38a] border border-black/[0.06] dark:border-white/[0.06]">
                 Canlı veri
               </span>
             </div>
-            <p className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#85858b] mt-1">
+            <p className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696] mt-1">
               {compareData?.actual_start_date} &rarr;{" "}
               {compareData?.actual_end_date} ·{" "}
               {compareData?.common_trading_days_count} ortak işlem günü
@@ -1352,7 +1352,7 @@ function LandingAndDashboardContent() {
           </div>
           <Link
             href="/analytics"
-            className="text-xs font-medium text-[#1d4ed8] dark:text-[#3b82f6] hover:underline inline-flex items-center gap-1"
+            className="text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline inline-flex items-center gap-1"
           >
             <span>Detaylı 100 bazlı grafik</span>
             <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1377,8 +1377,8 @@ function LandingAndDashboardContent() {
                 onClick={() => setSelectedCat(cat.key)}
                 className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
                   selectedCat === cat.key
-                    ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-                    : "bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
+                    ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+                    : "bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
                 }`}
               >
                 {cat.label}
@@ -1390,13 +1390,13 @@ function LandingAndDashboardContent() {
             placeholder="Fon kodu veya ünvanı ara"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-xs text-[#171717] dark:text-[#ededed] placeholder:text-[#737373] dark:placeholder:text-[#85858b] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/30 w-full md:w-56"
+            className="h-9 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-xs text-[#171717] dark:text-[#e8ebf0] placeholder:text-[#737373] dark:placeholder:text-[#7b8696] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/30 w-full md:w-56"
           />
         </div>
 
         {compareData?.date_warning && (
-          <div className="p-3 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] border border-black/[0.08] dark:border-white/[0.08] text-xs text-[#525252] dark:text-[#a1a1a6]">
-            <span className="font-medium text-[#171717] dark:text-[#ededed]">
+          <div className="p-3 rounded-lg bg-[#eeeeea] dark:bg-[#151e2c] border border-black/[0.08] dark:border-white/[0.08] text-xs text-[#525252] dark:text-[#9aa4b2]">
+            <span className="font-medium text-[#171717] dark:text-[#e8ebf0]">
               Tatil günü çözümleme bildirimi:
             </span>{" "}
             {compareData.date_warning}
@@ -1405,8 +1405,8 @@ function LandingAndDashboardContent() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead className="sticky top-0 bg-white dark:bg-[#191a1e] z-10">
-              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-xs text-[#737373] dark:text-[#85858b]">
+            <thead className="sticky top-0 bg-white dark:bg-[#101722] z-10">
+              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-xs text-[#737373] dark:text-[#7b8696]">
                 <th className="py-2.5 pr-4 font-medium">Fon kodu</th>
                 <th className="py-2.5 px-4 font-medium">Fon ünvanı ve türü</th>
                 <th className="py-2.5 px-4 font-medium text-right">
@@ -1435,23 +1435,23 @@ function LandingAndDashboardContent() {
                 return (
                   <tr
                     key={f.fund_code}
-                    className="hover:bg-[#fafafa] dark:hover:bg-white/[0.03] transition-colors"
+                    className="hover:bg-[#f6f6f3] dark:hover:bg-white/[0.03] transition-colors"
                   >
-                    <td className="py-3 pr-4 font-mono font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
+                    <td className="py-3 pr-4 font-mono font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
                       {f.fund_code}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-medium text-[#171717] dark:text-[#ededed]">
+                      <div className="font-medium text-[#171717] dark:text-[#e8ebf0]">
                         {f.fund_title}
                       </div>
-                      <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                      <div className="text-xs text-[#737373] dark:text-[#7b8696]">
                         {f.fund_type}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
                       {formatNumberTR(f.start_price, 6)} TL
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
                       {formatNumberTR(f.end_price, 6)} TL
                     </td>
                     <td
@@ -1464,13 +1464,13 @@ function LandingAndDashboardContent() {
                       {pos ? "+" : ""}
                       {formatNumberTR(f.return_pct)}%
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
                       {formatNumberTR(f.normalized_base_100_end)} TL
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums text-[#dc2626] dark:text-[#e5484d]">
                       -{formatNumberTR(f.max_drawdown_pct)}%
                     </td>
-                    <td className="py-3 pl-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                    <td className="py-3 pl-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
                       {formatNumberTR(f.annualized_volatility_pct)}%
                     </td>
                   </tr>
@@ -1483,13 +1483,13 @@ function LandingAndDashboardContent() {
         {/* Sayfalama / Tüm Fonları Gör Butonu */}
         {filteredSummaries.length > 10 && (
           <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-2">
-            <span className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#85858b]">
+            <span className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
               {displayedSummaries.length} / {filteredSummaries.length} fon gösteriliyor
             </span>
             <button
               type="button"
               onClick={() => setShowAllFunds(!showAllFunds)}
-              className="h-8 px-3.5 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] hover:bg-[#eaeaec] dark:hover:bg-[#2c2d33] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-[#171717] dark:text-[#ededed] transition-colors"
+              className="h-8 px-3.5 rounded-lg bg-[#eeeeea] dark:bg-[#151e2c] hover:bg-[#e6e6e1] dark:hover:bg-[#2c2d33] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-[#171717] dark:text-[#e8ebf0] transition-colors"
             >
               {showAllFunds
                 ? "İlk 10 fonu göster"

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { API_BASE_URL, apiFetch } from "@/lib/api";
+import { sanitizePublicText } from "@/lib/publicText";
 
 interface SplashSettingsResponse {
   splash_enabled: boolean;
@@ -22,13 +23,13 @@ const DEFAULT_FALLBACK_QUOTES: string[] = [
 ];
 
 export default function SplashScreen() {
-  const [shouldRender, setShouldRender] = useState<boolean>(true);
+  const [shouldRender, setShouldRender] = useState<boolean>(false);
   const [fadingOut, setFadingOut] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(12);
 
   const [siteTitle, setSiteTitle] = useState<string>("Fon Güven & Şeffaflık");
   const [siteSubtitle, setSiteSubtitle] = useState<string>(
-    "TÜBİTAK 2209-A Araştırma Platformu"
+    "TEFAS fon analizi ve şeffaflık platformu"
   );
   const [siteLogoUrl, setSiteLogoUrl] = useState<string>("");
   const [selectedQuote, setSelectedQuote] = useState<string>(
@@ -46,7 +47,9 @@ export default function SplashScreen() {
     let unmountTimer: ReturnType<typeof setTimeout> | null = null;
     let progressInterval: ReturnType<typeof setInterval> | null = null;
 
-    const runSplash = async () => {
+    // Normal açılışta ekran bloklanmaz; ayarlar arka planda okunur.
+    // Karşılama ekranı yalnızca Admin önizlemesinde (preview-splash-screen) gösterilir.
+    const runSplash = async (showNow: boolean) => {
       let durationMs = 2200;
       let enabled = true;
 
@@ -62,7 +65,7 @@ export default function SplashScreen() {
             : 2200;
 
         if (data.site_title) setSiteTitle(data.site_title);
-        if (data.site_subtitle) setSiteSubtitle(data.site_subtitle);
+        if (data.site_subtitle) setSiteSubtitle(sanitizePublicText(data.site_subtitle));
         if (data.site_logo_url !== undefined)
           setSiteLogoUrl(data.site_logo_url || "");
 
@@ -76,7 +79,7 @@ export default function SplashScreen() {
         // Backend erişilemezse varsayılanlarla devam et
       }
 
-      if (!enabled) {
+      if (!enabled || !showNow) {
         setShouldRender(false);
         return;
       }
@@ -100,13 +103,13 @@ export default function SplashScreen() {
       }, durationMs + 700);
     };
 
-    runSplash();
+    runSplash(false);
 
     const handlePreview = () => {
       if (fadeTimer) clearTimeout(fadeTimer);
       if (unmountTimer) clearTimeout(unmountTimer);
       if (progressInterval) clearInterval(progressInterval);
-      runSplash();
+      runSplash(true);
     };
 
     window.addEventListener("preview-splash-screen", handlePreview);
@@ -131,49 +134,49 @@ export default function SplashScreen() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-between px-6 py-12 select-none bg-[#fafafa] dark:bg-[#121316] transition-opacity duration-500 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-between px-6 py-12 select-none bg-[#f6f6f3] dark:bg-[#0b1018] transition-opacity duration-500 ${
         fadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
       {/* Üst Kurumsal Bilgi */}
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
-        <ShieldCheck className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
-        <span className="text-xs font-mono text-[#525252] dark:text-[#a1a1a6]">
+      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+        <ShieldCheck className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
+        <span className="text-xs font-mono text-[#525252] dark:text-[#9aa4b2]">
           SPK · TEFAS · KAP doğrulamalı mimari
         </span>
       </div>
 
       {/* Merkez Amblem, Başlık ve İlke Metni */}
       <div className="max-w-xl w-full flex flex-col items-center text-center my-auto space-y-6">
-        <div className="w-16 h-16 rounded-2xl bg-[#171717] dark:bg-[#ededed] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center overflow-hidden">
+        <div className="w-16 h-16 rounded-2xl bg-[#171717] dark:bg-[#e8ebf0] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center overflow-hidden">
           {resolvedLogoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={resolvedLogoUrl}
               alt={siteTitle}
-              className="w-full h-full object-contain p-2 bg-white dark:bg-[#191a1e]"
+              className="w-full h-full object-contain p-2 bg-white dark:bg-[#101722]"
             />
           ) : (
-            <span className="text-xl font-mono font-semibold text-white dark:text-[#121316]">
+            <span className="text-xl font-mono font-semibold text-white dark:text-[#0b1018]">
               FG
             </span>
           )}
         </div>
 
         <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+          <h1 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
             {siteTitle}
           </h1>
-          <p className="text-sm text-[#525252] dark:text-[#a1a1a6]">
+          <p className="text-sm text-[#525252] dark:text-[#9aa4b2]">
             {siteSubtitle}
           </p>
         </div>
 
-        <div className="w-full px-6 py-5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] text-left border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6]">
-          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b] mb-2">
+        <div className="w-full px-6 py-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-left border-l-2 border-l-[#1d4ed8] dark:border-l-[#5b9cff]">
+          <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696] mb-2">
             Finansal okuryazarlık ilkesi
           </div>
-          <blockquote className="text-sm sm:text-base text-[#171717] dark:text-[#ededed] leading-relaxed">
+          <blockquote className="text-sm sm:text-base text-[#171717] dark:text-[#e8ebf0] leading-relaxed">
             “{selectedQuote}”
           </blockquote>
         </div>
@@ -183,11 +186,11 @@ export default function SplashScreen() {
       <div className="w-full max-w-sm flex flex-col items-center space-y-2.5">
         <div className="w-full h-1 rounded-full bg-black/[0.08] dark:bg-white/[0.08] overflow-hidden">
           <div
-            className="h-full bg-[#1d4ed8] dark:bg-[#3b82f6] transition-transform duration-200 origin-left"
+            className="h-full bg-[#1d4ed8] dark:bg-[#5b9cff] transition-transform duration-200 origin-left"
             style={{ transform: `scaleX(${Math.min(100, Math.max(10, progress)) / 100})` }}
           />
         </div>
-        <div className="flex items-center justify-center gap-2 text-xs text-[#737373] dark:text-[#85858b]">
+        <div className="flex items-center justify-center gap-2 text-xs text-[#737373] dark:text-[#7b8696]">
           <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
           <span>Finansal veriler doğrulanıyor</span>
         </div>

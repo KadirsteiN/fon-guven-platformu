@@ -98,16 +98,16 @@ export default function SvgLineChart({
             return (
               <div
                 key={s.key}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f4f4f5] dark:bg-[#232428] border border-black/[0.06] dark:border-white/[0.06]"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#eeeeea] dark:bg-[#151e2c] border border-black/[0.06] dark:border-white/[0.06]"
               >
                 <span
                   className="w-2 h-2 rounded-full inline-block shrink-0"
                   style={{ backgroundColor: s.color }}
                 />
-                <span className="font-medium text-[#525252] dark:text-[#a1a1a6]">
+                <span className="font-medium text-[#525252] dark:text-[#9aa4b2]">
                   {s.label}
                 </span>
-                <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+                <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
                   {!Number.isNaN(val)
                     ? `${val.toLocaleString("tr-TR", {
                         minimumFractionDigits: 2,
@@ -119,9 +119,9 @@ export default function SvgLineChart({
             );
           })}
         </div>
-        <div className="text-[#737373] dark:text-[#85858b] font-mono tabular-nums">
+        <div className="text-[#737373] dark:text-[#7b8696] font-mono tabular-nums">
           Tarih:{" "}
-          <span className="font-medium text-[#171717] dark:text-[#ededed]">
+          <span className="font-medium text-[#171717] dark:text-[#e8ebf0]">
             {String(activeRow?.[xKey] ?? "")}
           </span>
         </div>

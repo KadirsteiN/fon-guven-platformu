@@ -2,19 +2,84 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Fon Güven tasarım tokenları
+  Yönelim: veri defteri (ledger) ve gece terminali — sakin, ölçülü, kanıt odaklı.
+  Koyu: lacivert-kömür nötr rampa. Açık: kırık beyaz kâğıt tonu.
+  Tek vurgu: kontrollü mavi. İkincil: turkuaz (yalnızca durum / seçim).
+*/
 :root {
   color-scheme: light dark;
-  scroll-behavior: smooth;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --fg-bg: #f6f6f3;
+  --fg-surface: #ffffff;
+  --fg-raised: #eeeeea;
+  --fg-border: rgba(23, 23, 23, 0.1);
+  --fg-text: #171717;
+  --fg-text-2: #525252;
+  --fg-text-3: #737373;
+  --fg-accent: #1d4ed8;
+  --fg-teal: #0f766e;
+  --fg-pos: #16794a;
+  --fg-neg: #b42318;
+}
+
+.dark {
+  --fg-bg: #0b1018;
+  --fg-surface: #101722;
+  --fg-raised: #151e2c;
+  --fg-border: rgba(232, 235, 240, 0.09);
+  --fg-text: #e8ebf0;
+  --fg-text-2: #9aa4b2;
+  --fg-text-3: #7b8696;
+  --fg-accent: #5b9cff;
+  --fg-teal: #2dd4bf;
+  --fg-pos: #4cc38a;
+  --fg-neg: #f0706a;
+}
+
+html {
+  /* Yumuşak kaydırmayı Lenis yönetir; native smooth ile çakışmasın */
+  scroll-behavior: auto;
+}
+
+/* Lenis önerilen kurallar */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 body {
-  @apply bg-[#fafafa] text-[#171717] dark:bg-[#121316] dark:text-[#ededed] antialiased;
+  @apply bg-[#f6f6f3] text-[#171717] dark:bg-[#0b1018] dark:text-[#e8ebf0] antialiased;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-.tabular-nums {
+/* Finansal rakamlar: sabit genişlikli hane */
+.tabular-nums,
+.font-mono,
+table td,
+table th {
   font-variant-numeric: tabular-nums;
+}
+
+/* Klavye odağı: palet içinde görünür halka */
+:focus-visible {
+  outline: 2px solid var(--fg-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: rgba(91, 156, 255, 0.28);
 }
 
 @keyframes fadeRise {
@@ -30,4 +95,53 @@ body {
 
 .animate-fade-rise {
   animation: fadeRise 380ms var(--ease-out-expo) both;
+}
+
+/* BlurText: kelime başına kısa blur → net geçişi (yalnızca opacity/filter/transform) */
+@keyframes fgBlurWord {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+.fg-blur-word {
+  opacity: 0;
+  animation: fgBlurWord 520ms var(--ease-out-expo) forwards;
+}
+
+/* AnimatedList satırları */
+.fg-al-item {
+  opacity: 0;
+  transform: translateY(8px);
+  transition-property: opacity, transform;
+  transition-duration: 380ms;
+  transition-timing-function: var(--ease-out-expo);
+}
+.fg-al-item.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hareket azaltma: tüm giriş animasyonlarını kapat, içerik hep görünür */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fg-blur-word,
+  .fg-al-item {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
 }

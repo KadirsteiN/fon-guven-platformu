@@ -202,7 +202,7 @@ export default function FloatingQuickPoll() {
             setOpen(true);
             setManualClosed(false);
           }}
-          className="h-10 px-4 rounded-xl bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316] font-medium text-xs shadow-md border border-black/[0.08] dark:border-white/[0.12] inline-flex items-center gap-2 transition-colors hover:opacity-95"
+          className="h-10 px-4 rounded-xl bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] font-medium text-xs shadow-md border border-black/[0.08] dark:border-white/[0.12] inline-flex items-center gap-2 transition-colors hover:opacity-95"
         >
           <GraduationCap className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           <span>Hızlı akademik soru</span>
@@ -211,15 +211,15 @@ export default function FloatingQuickPoll() {
 
       {/* Açık Hal: İnteraktif Mini Soru Kartı */}
       {open && (
-        <div className="quick-poll-card-anim w-[340px] sm:w-[376px] p-5 rounded-2xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.1] shadow-xl space-y-4">
+        <div className="quick-poll-card-anim w-[340px] sm:w-[376px] p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.1] shadow-xl space-y-4">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#525252] dark:text-[#a1a1a6]">
-              <GraduationCap className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#525252] dark:text-[#9aa4b2]">
+              <GraduationCap className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
               TÜBİTAK 2209-A · Hızlı soru
             </span>
             <div className="flex items-center gap-2">
               {!hasVoted && !manualClosed && (
-                <span className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#85858b]">
+                <span className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
                   {isHovered ? "Duraklatıldı" : `${widgetConfig.openSec} sn`}
                 </span>
               )}
@@ -229,7 +229,7 @@ export default function FloatingQuickPoll() {
                   setOpen(false);
                   setManualClosed(true);
                 }}
-                className="p-1 text-[#737373] hover:text-[#171717] dark:hover:text-[#ededed] rounded-md transition-colors"
+                className="p-1 text-[#737373] hover:text-[#171717] dark:hover:text-[#e8ebf0] rounded-md transition-colors"
                 title="Simge durumuna küçült"
                 aria-label="Küçült"
               >
@@ -238,7 +238,7 @@ export default function FloatingQuickPoll() {
             </div>
           </div>
 
-          <h4 className="text-sm font-medium text-[#171717] dark:text-[#ededed] leading-snug">
+          <h4 className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0] leading-snug">
             {pollData.question_text}
           </h4>
 
@@ -254,15 +254,15 @@ export default function FloatingQuickPoll() {
                     onClick={() => setSelectedIdx(idx)}
                     className={`w-full p-3 rounded-lg border text-left text-xs transition-colors flex items-center justify-between gap-2.5 ${
                       isSel
-                        ? "border-[#1d4ed8] dark:border-[#3b82f6] bg-[#1d4ed8]/[0.05] dark:bg-[#3b82f6]/[0.1] text-[#171717] dark:text-[#ededed] font-medium"
-                        : "border-black/[0.08] dark:border-white/[0.08] hover:bg-[#f4f4f5] dark:hover:bg-[#232428] text-[#525252] dark:text-[#a1a1a6]"
+                        ? "border-[#1d4ed8] dark:border-[#5b9cff] bg-[#1d4ed8]/[0.05] dark:bg-[#5b9cff]/[0.1] text-[#171717] dark:text-[#e8ebf0] font-medium"
+                        : "border-black/[0.08] dark:border-white/[0.08] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2]"
                     }`}
                   >
                     <span>{opt.text}</span>
                     <div
                       className={`w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
                         isSel
-                          ? "border-[#1d4ed8] dark:border-[#3b82f6] bg-[#1d4ed8] dark:bg-[#3b82f6]"
+                          ? "border-[#1d4ed8] dark:border-[#5b9cff] bg-[#1d4ed8] dark:bg-[#5b9cff]"
                           : "border-black/20 dark:border-white/20"
                       }`}
                     >
@@ -276,7 +276,7 @@ export default function FloatingQuickPoll() {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="text-xs text-[#737373] dark:text-[#85858b] hover:text-[#171717] dark:hover:text-[#ededed] transition-colors"
+                  className="text-xs text-[#737373] dark:text-[#7b8696] hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors"
                 >
                   Gösterme
                 </button>
@@ -298,8 +298,8 @@ export default function FloatingQuickPoll() {
               <div
                 className={`p-3 rounded-lg border text-xs leading-relaxed ${
                   selectedIdx === pollData.correct_index
-                    ? "border-[#16a34a]/30 bg-[#16a34a]/[0.06] text-[#171717] dark:text-[#ededed]"
-                    : "border-[#dc2626]/30 bg-[#dc2626]/[0.06] text-[#171717] dark:text-[#ededed]"
+                    ? "border-[#16a34a]/30 bg-[#16a34a]/[0.06] text-[#171717] dark:text-[#e8ebf0]"
+                    : "border-[#dc2626]/30 bg-[#dc2626]/[0.06] text-[#171717] dark:text-[#e8ebf0]"
                 }`}
               >
                 <div className="font-medium flex items-center gap-1.5 mb-1">
@@ -315,12 +315,12 @@ export default function FloatingQuickPoll() {
                     </>
                   )}
                 </div>
-                <div className="text-[#525252] dark:text-[#a1a1a6]">{pollData.explanation}</div>
+                <div className="text-[#525252] dark:text-[#9aa4b2]">{pollData.explanation}</div>
               </div>
 
               {/* Katılımcı Dağılımı */}
               <div className="space-y-2 text-xs">
-                <div className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#85858b]">
+                <div className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
                   Katılımcı dağılımı ({pollData.total_votes || 68} kişi)
                 </div>
                 {pollData.options.map((opt: any, idx: number) => {
@@ -328,10 +328,10 @@ export default function FloatingQuickPoll() {
                   return (
                     <div key={idx} className="space-y-1">
                       <div className="flex justify-between text-xs gap-2">
-                        <span className="truncate text-[#525252] dark:text-[#a1a1a6]">
+                        <span className="truncate text-[#525252] dark:text-[#9aa4b2]">
                           {opt.text}
                         </span>
-                        <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed] shrink-0">
+                        <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0] shrink-0">
                           %{dist.pct}
                         </span>
                       </div>
@@ -354,7 +354,7 @@ export default function FloatingQuickPoll() {
                 <Link
                   href="/survey"
                   onClick={() => setOpen(false)}
-                  className="w-full h-9 rounded-lg bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316] text-xs font-medium text-center inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+                  className="w-full h-9 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] text-xs font-medium text-center inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
                 >
                   <span>Tüm anketi çöz (14 soru)</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />

@@ -939,9 +939,9 @@ export function AcademicPdfReportButton({
       <button
         type="button"
         onClick={handleGeneratePdf}
-        className="h-8 px-3 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] hover:bg-[#eaeaec] dark:hover:bg-[#2c2d33] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#ededed] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+        className="h-8 px-3 rounded-lg bg-[#eeeeea] dark:bg-[#151e2c] hover:bg-[#e6e6e1] dark:hover:bg-[#2c2d33] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#e8ebf0] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
       >
-        <FileDown className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+        <FileDown className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
         <span>Akademik karne (PDF)</span>
       </button>
 
@@ -1822,16 +1822,16 @@ export function WhaleLiquidityRadar({
   }, [radarData]);
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+          <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
             Kurumsal yoğunlaşma ve likidite radarı · Net nakit akışı
           </div>
-          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
             {radarData.fund_code} · Kişi başı ortalama portföy ve 30 günlük net fon akışı
           </h3>
-          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+          <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
             <code>Fon Toplam Değeri / Yatırımcı Sayısı</code> oranı ve günlük net nakit akışı izlenerek kurumsal likidite çıkışları tespit edilir.
           </p>
         </div>
@@ -2097,16 +2097,16 @@ export function EsgKatilimComplianceAuditor({
   }, [fundCode, fundTitle, fundType]);
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+          <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
             Katılım (faizsiz) ve ESG şeffaflık denetçisi · Greenwashing taraması
           </div>
-          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
             {audit.fund_code} · Faizli enstrüman ve Katılım / ESG uyum denetimi
           </h3>
-          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+          <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
             Portföyde yer alan faizli vadeli mevduat, klasik ters repo ve tahvil/bono ağırlıkları %0 tolerans kuralıyla taranır.
           </p>
         </div>
@@ -2124,13 +2124,13 @@ export function EsgKatilimComplianceAuditor({
 
       {/* Ana Denetim Mührü Açıklama Kartı */}
       {audit.isZeroInterestFund ? (
-        <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#16a34a] dark:border-l-[#4cc38a] flex items-start gap-3">
+        <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#16a34a] dark:border-l-[#4cc38a] flex items-start gap-3">
           <ShieldCheck className="w-4 h-4 text-[#16a34a] dark:text-[#4cc38a] shrink-0 mt-0.5" strokeWidth={1.5} />
           <div className="space-y-1 text-xs">
-            <div className="font-medium text-sm text-[#171717] dark:text-[#ededed]">
+            <div className="font-medium text-sm text-[#171717] dark:text-[#e8ebf0]">
               %100 Katılım / ESG ilkeleriyle tam uyumlu
             </div>
-            <p className="text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+            <p className="text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
               [{audit.fund_code}] fonunun TEFAS ve KAP portföy dağılım tablosunda Faizli Vadeli Mevduat (%0,0), Klasik Ters Repo (%0,0) ve Klasik Devlet/Özel Sektör Tahvili (%0,0) bulunduğu doğrulanmıştır. Nakit yönetimi yalnızca Kira Sertifikaları (Sukuk), Katılma Hesapları, Altın ve Katılım Endeksi Payları (%{formatNumberTR(audit.katilimSukukGoldEquityPct, 1)}) ile gerçekleştirilmektedir.
             </p>
           </div>
@@ -2336,16 +2336,16 @@ export function UnderwaterDrawdownChart({
   }, [drawdownAnalysis]);
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+          <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
             Su altında kalma (underwater drawdown) ve sabır testi
           </div>
-          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
             {drawdownAnalysis.fund_code} · Zirveden düşüş derinliği ve toparlanma süresi
           </h3>
-          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+          <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
             Zirveden alım yapan bir yatırımcının anaparasının eski zirvesine dönene kadar kaç iş günü zararda kaldığını gösterir.
           </p>
         </div>
@@ -2359,8 +2359,8 @@ export function UnderwaterDrawdownChart({
                 onClick={() => setActiveCode(c)}
                 className={`h-8 px-3 rounded-lg text-xs font-mono font-medium transition-colors ${
                   activeCode === c
-                    ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-                    : "bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6]"
+                    ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+                    : "bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2]"
                 }`}
               >
                 {c}
@@ -2550,16 +2550,16 @@ export function MonthlyReturnsHeatmap({
   }, [activeCode, fundsSummary]);
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+          <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
             Aylık getiri ısı haritası · Mevsimsellik matrisi
           </div>
-          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
             {heatmapData.fund_code} · 12 aylık getiri matrisi ve kazanma oranı (win rate)
           </h3>
-          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+          <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
             Seçilen fonun aylara göre (Ocak – Aralık) getiri yüzdelerini pozitif ve negatif dönemlere göre görselleştirir.
           </p>
         </div>

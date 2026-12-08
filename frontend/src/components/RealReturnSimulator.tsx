@@ -398,9 +398,9 @@ export default function RealReturnSimulator({
 
   if (!open) {
     return (
-      <div className="p-5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#191a1e] flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
-          <span className="font-medium text-[#171717] dark:text-[#ededed]">
+      <div className="p-5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#101722] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2]">
+          <span className="font-medium text-[#171717] dark:text-[#e8ebf0]">
             Bu getiri enflasyon (TÜFE), yönetim ücreti ve stopaj vergisi sonrası net ne kadar?
           </span>{" "}
           Aynı dönemde Gram Altın, Dolar, Euro, BIST 100, S&amp;P 500 ve Mevduat ile kıyaslayın.
@@ -486,22 +486,22 @@ export default function RealReturnSimulator({
   );
 
   return (
-    <div className="rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6 space-y-6">
+    <div className="rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6 space-y-6">
       {/* Üst Başlık */}
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
-            <Calculator className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+            <Calculator className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
             <span>Reel getiri ve küresel benchmark simülatörü</span>
           </div>
-          <h3 className="text-base sm:text-lg font-medium text-[#171717] dark:text-[#ededed]">
+          <h3 className="text-base sm:text-lg font-medium text-[#171717] dark:text-[#e8ebf0]">
             {fundLabel} · {sim.actual_start_date} &rarr; {sim.actual_end_date} ({sim.days} gün / {formatNumberTR(sim.years, 2)} yıl)
           </h3>
         </div>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="p-1.5 rounded-lg text-[#737373] hover:bg-[#f4f4f5] dark:hover:bg-[#232428] transition-colors"
+          className="p-1.5 rounded-lg text-[#737373] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c] transition-colors"
           aria-label="Kapat"
         >
           <X className="w-4 h-4" strokeWidth={1.5} />
@@ -664,14 +664,14 @@ export default function RealReturnSimulator({
       </div>
 
       {/* Sekme Seçiciler */}
-      <div className="p-1 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] flex flex-wrap gap-1">
+      <div className="p-1 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] flex flex-wrap gap-1">
         <button
           type="button"
           onClick={() => setTab("A")}
           className={`flex-1 min-w-[200px] h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
             tab === "A"
-              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-              : "text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
+              ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+              : "text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
           }`}
         >
           <Percent className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -682,8 +682,8 @@ export default function RealReturnSimulator({
           onClick={() => setTab("B")}
           className={`flex-1 min-w-[200px] h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
             tab === "B"
-              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-              : "text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
+              ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+              : "text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
           }`}
         >
           <Globe2 className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -694,8 +694,8 @@ export default function RealReturnSimulator({
           onClick={() => setTab("C")}
           className={`flex-1 min-w-[200px] h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
             tab === "C"
-              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-              : "text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
+              ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+              : "text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
           }`}
         >
           <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.5} />
