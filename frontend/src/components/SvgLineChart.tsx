@@ -31,7 +31,7 @@ export default function SvgLineChart({
 
   if (!data || data.length === 0 || series.length === 0) {
     return (
-      <div className="flex items-center justify-center h-48 rounded-xl border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+      <div className="flex items-center justify-center h-48 rounded-xl border border-black/[0.08] dark:border-white/[0.08] text-sm text-[#737373] dark:text-[#7b8696]">
         Grafik için veri bulunamadı.
       </div>
     );
@@ -145,15 +145,15 @@ export default function SvgLineChart({
                   x2={width - padRight}
                   y2={y}
                   stroke="currentColor"
-                  className="text-slate-200 dark:text-slate-800"
-                  strokeDasharray="4 4"
+                  className="text-black/[0.08] dark:text-white/[0.08]"
+                  strokeDasharray="3 4"
                   strokeWidth={1}
                 />
                 <text
                   x={padLeft - 8}
                   y={y + 4}
                   textAnchor="end"
-                  className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
+                  className="fill-[#737373] dark:fill-[#7b8696] text-[10.5px] font-mono tabular-nums"
                 >
                   {tv.toLocaleString("tr-TR", {
                     maximumFractionDigits: tv > 1000 ? 0 : 1,
@@ -180,7 +180,7 @@ export default function SvgLineChart({
                   x={width - padRight - 4}
                   y={getY(referenceLineValue) - 5}
                   textAnchor="end"
-                  className="fill-slate-500 dark:fill-slate-400 text-[10px] font-semibold"
+                  className="fill-[#737373] dark:fill-[#7b8696] text-[10.5px] font-mono"
                 >
                   {referenceLineLabel}
                 </text>
@@ -227,7 +227,7 @@ export default function SvgLineChart({
                     ? "end"
                     : "middle"
                 }
-                className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
+                className="fill-[#737373] dark:fill-[#7b8696] text-[10.5px] font-mono tabular-nums"
               >
                 {String(data[idx]?.[xKey] ?? "")}
               </text>

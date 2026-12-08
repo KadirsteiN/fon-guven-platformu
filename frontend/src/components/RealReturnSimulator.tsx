@@ -825,7 +825,7 @@ export default function RealReturnSimulator({
                   </div>
                   <div className="h-4 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="h-full rounded-full transition-colors"
                       style={{
                         width: `${Math.max(4, (o.value / maxBar) * 100)}%`,
                         backgroundColor: o.color,
@@ -1039,7 +1039,7 @@ export default function RealReturnSimulator({
                   key={b.key}
                   type="button"
                   onClick={() => toggleBench(b.key, b.label)}
-                  className={`text-left p-4 rounded-xl border transition-all ${
+                  className={`text-left p-4 rounded-xl border transition-colors ${
                     active
                       ? "border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800 shadow-sm"
                       : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 opacity-65"
@@ -1111,7 +1111,7 @@ export default function RealReturnSimulator({
                   </div>
                   <div className="h-3.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="h-full rounded-full transition-colors"
                       style={{
                         width: `${Math.max(
                           4,

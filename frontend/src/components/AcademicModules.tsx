@@ -399,7 +399,7 @@ export function StyleDriftRadar({
                 </div>
                 <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all"
+                    className="h-full rounded-full transition-colors"
                     style={{
                       width: `${Math.min(100, Math.max(3, r.actual_pct))}%`,
                       backgroundColor: statusBadge.barColor,
@@ -1588,7 +1588,7 @@ export function HistoricalStressTestLab({
               key={sc.id}
               type="button"
               onClick={() => setSelectedScenarioId(sc.id)}
-              className={`text-left p-4 rounded-xl border transition-all space-y-1.5 ${
+              className={`text-left p-4 rounded-xl border transition-colors space-y-1.5 ${
                 active
                   ? "bg-amber-50/90 dark:bg-amber-950/40 border-2 border-amber-500 shadow-sm"
                   : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-amber-400"
@@ -1980,7 +1980,7 @@ export function WhaleLiquidityRadar({
                     {isPos && (
                       <div
                         style={{ height: `${barHeightPct}%` }}
-                        className="w-full max-w-[14px] rounded-t bg-emerald-500 hover:bg-emerald-400 transition-all"
+                        className="w-full max-w-[14px] rounded-t bg-emerald-500 hover:bg-emerald-400 transition-colors"
                       />
                     )}
                   </div>
@@ -1988,7 +1988,7 @@ export function WhaleLiquidityRadar({
                     {!isPos && (
                       <div
                         style={{ height: `${barHeightPct}%` }}
-                        className={`w-full max-w-[14px] rounded-b transition-all ${
+                        className={`w-full max-w-[14px] rounded-b transition-colors ${
                           item.isWhaleShockDay
                             ? "bg-amber-500 ring-2 ring-rose-500"
                             : "bg-rose-500 hover:bg-rose-400"
@@ -2812,7 +2812,7 @@ export function ManagementFeeErosionCard({
         </div>
         <div className="w-full h-3.5 rounded-full bg-rose-200 dark:bg-rose-950 overflow-hidden flex">
           <div
-            className="h-full bg-emerald-500 transition-all"
+            className="h-full bg-emerald-500 transition-colors"
             style={{ width: `${Math.max(10, Math.min(100, 100 - erosion.lostSharePct))}%` }}
           />
         </div>

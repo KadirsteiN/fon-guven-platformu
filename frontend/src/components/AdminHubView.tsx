@@ -1190,7 +1190,7 @@ export default function AdminHubView({
 
   if (!authChecked) {
     return (
-      <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+      <div className="p-8 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-sm text-slate-500">
         Yönetici oturumu doğrulanıyor...
       </div>
     );
@@ -1282,14 +1282,14 @@ export default function AdminHubView({
   return (
     <div className="space-y-6">
       {/* 1. ÜST HIZLI DURUM BAŞLIĞI */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
               <span>TÜBİTAK 2209-A · Yönetici komuta merkezi</span>
             </div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
               Veri havuzu, akademik araştırma, içerik ve güvenlik yönetimi
             </h2>
           </div>
@@ -1306,9 +1306,9 @@ export default function AdminHubView({
         {/* Her Zaman Görünen 4 Durum Kartı */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* Kart 1: Bulut Veritabanı Durumu */}
-          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-2.5">
+          <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] space-y-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#525252] dark:text-[#a1a1a6] font-medium">
+              <span className="text-[#525252] dark:text-[#9aa4b2] font-medium">
                 Bulut veritabanı
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#16a34a] dark:text-[#4cc38a]">
@@ -1316,12 +1316,12 @@ export default function AdminHubView({
                 PostgreSQL
               </span>
             </div>
-            <div className="text-sm font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+            <div className="text-sm font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
               {quotaInfo.used_mb} MB / {quotaInfo.max_mb} MB
             </div>
             <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
               <div
-                className="h-full bg-[#1d4ed8] dark:bg-[#3b82f6] rounded-full"
+                className="h-full bg-[#1d4ed8] dark:bg-[#5b9cff] rounded-full"
                 style={{
                   width: `${Math.max(3, Math.min(100, quotaInfo.used_pct || 2.5))}%`,
                 }}
@@ -1330,12 +1330,12 @@ export default function AdminHubView({
           </div>
 
           {/* Kart 2: Takip Edilen Fon Sayısı */}
-          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-2.5">
+          <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#525252] dark:text-[#a1a1a6] font-medium">
+              <span className="text-[#525252] dark:text-[#9aa4b2] font-medium">
                 Takip edilen fon
               </span>
-              <span className="text-sm font-mono tabular-nums font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
+              <span className="text-sm font-mono tabular-nums font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
                 {trackedFundsCount} fon
               </span>
             </div>
@@ -1353,29 +1353,29 @@ export default function AdminHubView({
           </div>
 
           {/* Kart 3: Toplam Anket & İletişim */}
-          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-1.5">
-            <div className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6]">
+          <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-1.5">
+            <div className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2]">
               Anket ve iletişim
             </div>
-            <div className="text-sm font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+            <div className="text-sm font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
               <span>{surveyTotalCount} anket</span>
-              <span className="text-[#a1a1a6] mx-1.5">·</span>
+              <span className="text-[#9aa4b2] mx-1.5">·</span>
               <span className="text-[#d97706]">{unreadCount} okunmamış</span>
             </div>
-            <div className="text-xs text-[#737373] dark:text-[#85858b]">
+            <div className="text-xs text-[#737373] dark:text-[#7b8696]">
               TÜBİTAK 2209-A saha ölçeği
             </div>
           </div>
 
           {/* Kart 4: Güvenlik Kalkanı */}
-          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-1.5">
-            <div className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6]">
+          <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-1.5">
+            <div className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2]">
               Güvenlik kalkanı
             </div>
             <div className="text-sm font-mono tabular-nums font-medium text-[#16a34a] dark:text-[#4cc38a]">
               Aktif · {blockedAttacksCount} engelleme
             </div>
-            <div className="text-xs text-[#737373] dark:text-[#85858b]">
+            <div className="text-xs text-[#737373] dark:text-[#7b8696]">
               Brute-force kilidi · Rate limit
             </div>
           </div>
@@ -1385,9 +1385,9 @@ export default function AdminHubView({
       {/* 2. SOL KATEGORİLİ ADMİN MENÜSÜ VE SAĞ ÇALIŞMA ALANI */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Sol Dikey Kategorili Admin Sidebar Menüsü */}
-        <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-2 bg-white dark:bg-[#191a1e] p-3.5 rounded-xl border border-black/[0.08] dark:border-white/[0.08]">
+        <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-2 bg-white dark:bg-[#101722] p-3.5 rounded-xl border border-black/[0.08] dark:border-white/[0.08]">
           <div className="px-2 pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
-            <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
               Kategoriler (6 bölüm)
             </div>
           </div>
@@ -1402,14 +1402,14 @@ export default function AdminHubView({
                   onClick={() => setActiveTab(cat.targetTab)}
                   className={`relative w-full text-left p-3 rounded-lg border transition-colors ${
                     isSelected
-                      ? "bg-[#1d4ed8]/[0.06] dark:bg-[#3b82f6]/[0.12] border-[#1d4ed8] dark:border-[#3b82f6]"
-                      : "bg-transparent border-transparent hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
+                      ? "bg-[#1d4ed8]/[0.06] dark:bg-[#5b9cff]/[0.12] border-[#1d4ed8] dark:border-[#5b9cff]"
+                      : "bg-transparent border-transparent hover:bg-[#eeeeea] dark:hover:bg-[#151e2c]"
                   }`}
                 >
-                  <div className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#ededed] leading-snug">
+                  <div className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#e8ebf0] leading-snug">
                     {cat.title}
                   </div>
-                  <p className="text-[11px] mt-1 leading-relaxed text-[#737373] dark:text-[#85858b]">
+                  <p className="text-[11px] mt-1 leading-relaxed text-[#737373] dark:text-[#7b8696]">
                     {cat.subtitle}
                   </p>
                 </button>
@@ -1421,13 +1421,13 @@ export default function AdminHubView({
         {/* Sağ Geniş Çalışma Alanı (Workspace) */}
         <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-5 min-w-0">
           {/* 3. KULLANICI DOSTU YARDIMCI İPUCU KUTUSU */}
-          <div className="order-1 p-4 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6] text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
+          <div className="order-1 p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#5b9cff] text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2]">
             <span className="leading-relaxed">{activeCategoryObj.helperTip}</span>
           </div>
 
           {/* KATEGORİ 3 (İÇERİK MERKEZİ) İÇİN 3 ALT SEKME */}
           {mainCategory === "cat_content" && (
-            <div className="order-1 p-1.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <div className="order-1 p-1.5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-1.5">
               {[
                 {
                   id: "bulletins" as const,
@@ -1457,8 +1457,8 @@ export default function AdminHubView({
                     }}
                     className={`p-3 rounded-lg text-left transition-colors ${
                       active
-                        ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-                        : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
+                        ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+                        : "text-[#525252] dark:text-[#9aa4b2] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c]"
                     }`}
                   >
                     <div className="text-xs font-medium">{st.label}</div>
@@ -1473,7 +1473,7 @@ export default function AdminHubView({
 
           {/* KATEGORİ 4 (TÜBİTAK ARAŞTIRMA & RAPOR MERKEZİ) İÇİN ALT SEKME SEÇİCİ */}
           {mainCategory === "cat_tubitak" && (
-            <div className="order-1 p-1.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-4 gap-1">
+            <div className="order-1 p-1.5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-4 gap-1">
               {[
                 {
                   id: "ALL" as const,
@@ -1500,8 +1500,8 @@ export default function AdminHubView({
                     onClick={() => setTubitakSubTab(st.id)}
                     className={`h-9 px-3 rounded-lg text-xs font-medium transition-colors text-center ${
                       active
-                        ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
-                        : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
+                        ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
+                        : "text-[#525252] dark:text-[#9aa4b2] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c]"
                     }`}
                   >
                     {st.label}
@@ -1515,7 +1515,7 @@ export default function AdminHubView({
           {mainCategory === "cat_funds" && (
             <div className="order-3 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
               <div className="text-xs text-slate-500 flex items-center justify-between">
                 <span>APScheduler Zamanlayıcı Durumu</span>
                 <Clock className="w-4 h-4 text-emerald-600" />
@@ -1535,7 +1535,7 @@ export default function AdminHubView({
               )}
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
               <div className="text-xs text-slate-500 flex items-center justify-between">
                 <span>TEFAS Veritabanı Kapsamı</span>
                 <Database className="w-4 h-4 text-blue-600" />
@@ -1554,7 +1554,7 @@ export default function AdminHubView({
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col justify-between gap-3">
               <div>
                 <div className="text-xs text-slate-500">
                   Anlık Manuel TEFAS Güncelleme
@@ -1587,7 +1587,7 @@ export default function AdminHubView({
           )}
 
           {/* Senkronizasyon Log Tablosu (sync_logs) */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <h3 className="text-base font-bold">
               Otomatik ve Manuel TEFAS Senkronizasyon Günlüğü (`sync_logs`)
             </h3>
@@ -1639,7 +1639,7 @@ export default function AdminHubView({
 
       {/* KATEGORİ 6 — KART 4: 💾 VERİTABANI YEDEKLEME & SIFIRLAMA (JSON BACKUP / RESTORE) */}
       {mainCategory === "cat_settings" && (
-        <div className="order-4 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="order-4 p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-1">
@@ -1688,32 +1688,32 @@ export default function AdminHubView({
 
           {systemHealth && (
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 pt-2">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[10px] text-slate-500 font-semibold">Takip Edilen Fon</div>
                 <div className="text-lg font-bold text-blue-600">{systemHealth.database?.funds_count || 0} Fon</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[10px] text-slate-500 font-semibold">Gerçek Fiyat Kaydı</div>
                 <div className="text-lg font-bold text-indigo-600 font-mono">
                   {Number(systemHealth.database?.prices_count || 0).toLocaleString("tr-TR")}
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[10px] text-slate-500 font-semibold">KAP Bülteni</div>
                 <div className="text-lg font-bold text-amber-600">{systemHealth.database?.bulletins_count || 0} Adet</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[10px] text-slate-500 font-semibold">Resmi Kanıt Kartı</div>
                 <div className="text-lg font-bold text-emerald-600">{systemHealth.database?.evidence_count || 0} Kart</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[10px] text-slate-500 font-semibold">Anket Katılımcısı</div>
                 <div className="text-lg font-bold text-purple-600">{systemHealth.database?.survey_responses_count || 0} Kişi</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[10px] text-slate-500 font-semibold">TEFAS API Servisi</div>
                 <div className="text-sm font-bold text-emerald-600 mt-1 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   ÇEVRİMİÇİ
                 </div>
               </div>
@@ -1725,7 +1725,7 @@ export default function AdminHubView({
       {/* KATEGORİ 3 ALT SEKME 3: 📚 SÖZLÜK TERİMLERİ & EKONOMİK PARAMETRELER */}
       {mainCategory === "cat_content" && contentSubTab === "glossary_econ" && (
         <div className="order-2 space-y-6">
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-2.5 py-1 rounded-full mb-1">
                 <Sliders className="w-3.5 h-3.5" />
@@ -1807,7 +1807,7 @@ export default function AdminHubView({
             </button>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-full mb-1">
@@ -1838,7 +1838,7 @@ export default function AdminHubView({
       {mainCategory === "cat_settings" && (
         <div className="order-2 space-y-6">
           {/* KART 1A: Üst Duyuru Bandı Metni */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-full mb-1">
@@ -1917,7 +1917,7 @@ export default function AdminHubView({
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-1">
                 1B. 🎨 Görünüm &amp; Logo Ayarları + 2. 🎯 Sağ Alt &ldquo;Hızlı Akademik Soru&rdquo; Widget Ayarları
@@ -2095,7 +2095,7 @@ export default function AdminHubView({
           </div>
 
           {/* GÖREV 3: KARŞILAMA EKRANI (SPLASH SCREEN) & MOTİVE EDİCİ SÖZ YÖNETİMİ */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full mb-1.5">
@@ -2335,7 +2335,7 @@ export default function AdminHubView({
       {mainCategory === "cat_content" && contentSubTab === "bulletins" && (
         <div className="order-2 space-y-6">
           {/* 1. BÖLÜM: Nasıl Bülten Girilir? (Adım Adım Kılavuz Kutusu — GÖREV 5.2) */}
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-blue-50 via-indigo-50/50 to-white dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 border border-blue-200 dark:border-slate-800 space-y-4">
+          <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
@@ -2457,7 +2457,7 @@ export default function AdminHubView({
           </div>
 
           {/* 2. BÖLÜM: Otomatik Bülten & Bildirim Tarayıcı (Bülten Keşfet Paneli — GÖREV 5.1) */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 mb-1">
@@ -2494,7 +2494,7 @@ export default function AdminHubView({
               {discoveredBulletins.map((cand: any) => (
                 <div
                   key={cand.candidate_id}
-                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3"
+                  className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -2548,7 +2548,7 @@ export default function AdminHubView({
           </div>
 
           {/* 3. BÖLÜM: Detaylı Bülten & PDF Belge Giriş ve 7 Başlıklı Düzenleme Formu */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div>
               <h3 className="text-base font-bold">
                 Detaylı Bülten, KAP Bildirimi ve PDF Belge Giriş Formu
@@ -2921,7 +2921,7 @@ export default function AdminHubView({
           </div>
 
           {/* Mevcut Bültenler Listesi */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
             <h3 className="text-base font-bold">
               Yayındaki Bültenler ve Resmi Raporlar ({bulletinsList.length} Kayıt)
             </h3>
@@ -3024,7 +3024,7 @@ export default function AdminHubView({
             </form>
 
             {/* Kutu 2: 🎲 Rastgele 5 Gerçek Fon Keşfet & Ekle */}
-            <div className="p-6 rounded-2xl bg-gradient-to-br from-indigo-600 via-blue-700 to-slate-900 text-white shadow-sm flex flex-col justify-between space-y-4">
+            <div className="p-6 rounded-2xl bg-[#101722] text-[#e8ebf0] border border-white/[0.1] shadow-sm flex flex-col justify-between space-y-4">
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25">
                   <Shuffle className="w-3.5 h-3.5" />
@@ -3097,7 +3097,7 @@ export default function AdminHubView({
           )}
 
           {/* Resmi CSV Yükleme ve Manuel Senkronizasyon Barı */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h4 className="text-sm font-bold flex items-center gap-2">
                 <Upload className="w-4 h-4 text-emerald-600" />
@@ -3161,7 +3161,7 @@ export default function AdminHubView({
             );
 
             return (
-              <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-base font-extrabold">
@@ -3263,7 +3263,7 @@ export default function AdminHubView({
         (tubitakSubTab === "ALL" || tubitakSubTab === "SURVEY") && (
         <div className="order-5 space-y-6">
           {/* Üst Başlık ve İndirme Butonları */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full mb-1.5">
                 <GraduationCap className="w-3.5 h-3.5" />
@@ -3299,7 +3299,7 @@ export default function AdminHubView({
           </div>
 
           {/* GÖREV 6.1: TÜBİTAK 2209-A Kullanım ve Metodoloji Kılavuzu */}
-          <div className="p-6 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-white dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 border border-emerald-200 dark:border-slate-800 space-y-5">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
@@ -3475,7 +3475,7 @@ export default function AdminHubView({
           {/* Özet KPI Kartları */}
           {researchData?.summary && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500">
                   Anonim Katılımcı & Etkileşim
                 </div>
@@ -3484,7 +3484,7 @@ export default function AdminHubView({
                   {researchData.summary.total_interaction_records} Kayıt)
                 </div>
               </div>
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500">
                   Ön-Test Ortalama Güven Skoru
                 </div>
@@ -3492,7 +3492,7 @@ export default function AdminHubView({
                   {researchData.summary.avg_trust_score_pre_100} / 100
                 </div>
               </div>
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500">
                   Son-Test Ortalama Güven Skoru
                 </div>
@@ -3501,7 +3501,7 @@ export default function AdminHubView({
                   {researchData.summary.avg_trust_gain_points} Puan)
                 </div>
               </div>
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500">
                   Ortalama İnceleme Süresi
                 </div>
@@ -3515,7 +3515,7 @@ export default function AdminHubView({
           {/* GÖREV 6.2: Araştırma Verisi Giriş Formu */}
           <form
             onSubmit={handleAddResearchRow}
-            className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4"
+            className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4"
           >
             <div>
               <h4 className="text-sm font-bold">
@@ -3690,7 +3690,7 @@ export default function AdminHubView({
           </form>
 
           {/* Araştırma Verileri Tablosu */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-bold">
                 Kaydedilen Katılımcı Test ve Etkileşim Tablosu (
@@ -3750,7 +3750,7 @@ export default function AdminHubView({
         (tubitakSubTab === "ALL" || tubitakSubTab === "SURVEY") && (
         <div className="order-3 space-y-6">
           {/* Üst Başlık & Aksiyon Çubuğu */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-full mb-1.5">
                 <GraduationCap className="w-3.5 h-3.5" />
@@ -3814,7 +3814,7 @@ export default function AdminHubView({
 
           {/* KPI Kartları */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
               <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>Toplam Katılımcı Sayısı</span>
                 <Users className="w-4 h-4 text-indigo-500" />
@@ -3827,7 +3827,7 @@ export default function AdminHubView({
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
               <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>Ortalama Okuryazarlık Puanı</span>
                 <Award className="w-4 h-4 text-emerald-500" />
@@ -3843,7 +3843,7 @@ export default function AdminHubView({
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
               <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>Ortalama Şeffaflık Algı Puanı</span>
                 <Sparkles className="w-4 h-4 text-amber-500" />
@@ -3861,7 +3861,7 @@ export default function AdminHubView({
           </div>
 
           {/* TÜBİTAK Bilimsel Araştırma Bulgu Cümlesi Üretici */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -3880,7 +3880,7 @@ export default function AdminHubView({
                 surveyAnalytics.academic_findings.map((f: string, i: number) => (
                   <div
                     key={i}
-                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-start justify-between gap-3"
+                    className="p-3.5 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]/60 flex items-start justify-between gap-3"
                   >
                     <div className="flex items-start gap-2.5 text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-medium">
                       <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
@@ -3920,7 +3920,7 @@ export default function AdminHubView({
           </div>
 
           {/* Soru Bazlı Başarı & Hata Analizi */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Soru Bazlı Başarı & Hata Oranı Analizi
@@ -3968,11 +3968,11 @@ export default function AdminHubView({
                       {/* İki renkli Bar */}
                       <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
                         <div
-                          className="h-full bg-emerald-500 transition-all duration-500"
+                          className="h-full bg-emerald-500 transition-colors"
                           style={{ width: `${Math.min(100, Math.max(0, success))}%` }}
                         />
                         <div
-                          className="h-full bg-rose-500 transition-all duration-500"
+                          className="h-full bg-rose-500 transition-colors"
                           style={{ width: `${Math.min(100, Math.max(0, error))}%` }}
                         />
                       </div>
@@ -3999,7 +3999,7 @@ export default function AdminHubView({
           {/* Demografik Kırılımlar Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Eğitim Seviyesine Göre */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
               <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 Eğitim Seviyesine Göre Okuryazarlık Puanı
               </h5>
@@ -4033,7 +4033,7 @@ export default function AdminHubView({
             </div>
 
             {/* Yatırım Deneyimine Göre */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
               <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 Yatırım Deneyimine Göre Okuryazarlık Puanı
               </h5>
@@ -4068,7 +4068,7 @@ export default function AdminHubView({
           </div>
 
           {/* Hızlı Nabız Yoklaması (Floating Quick Poll) Canlı İstatistikleri */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -4132,7 +4132,7 @@ export default function AdminHubView({
 
       {/* KATEGORİ 3 ALT SEKME 2: ⚖️ SPK KANITLARI & YASAL METİNLER (SPKn Md. 52-53, KVKK, TÜBİTAK ONAMI) */}
       {mainCategory === "cat_content" && contentSubTab === "spk_legal" && (
-        <div className="order-2 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
+        <div className="order-2 p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-1.5">
@@ -4278,7 +4278,7 @@ export default function AdminHubView({
 
       {/* KATEGORİ 5: 📬 5. GELEN KUTUSU & ZİYARETÇİ MESAJLARI (/contact) */}
       {mainCategory === "cat_inbox" && (
-        <div className="order-2 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
+        <div className="order-2 p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-1.5">
@@ -4430,7 +4430,7 @@ export default function AdminHubView({
           {/* Mesaj Detay Modalı */}
           {selectedMessageModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+              <div className="bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
                 <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
                   <div>
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
@@ -4453,7 +4453,7 @@ export default function AdminHubView({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">
                       E-posta Adresi
                     </div>
@@ -4461,7 +4461,7 @@ export default function AdminHubView({
                       {selectedMessageModal.email}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">
                       Cep Telefonu
                     </div>
@@ -4471,7 +4471,7 @@ export default function AdminHubView({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] text-xs leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
                   {selectedMessageModal.message}
                 </div>
 
@@ -4518,7 +4518,7 @@ export default function AdminHubView({
         (tubitakSubTab === "ALL" || tubitakSubTab === "TELEMETRY") && (
         <div className="order-4 space-y-6">
           {/* Üst Özet Kartları */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-full mb-1.5">
@@ -4573,7 +4573,7 @@ export default function AdminHubView({
 
             {telemetryData?.summary && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[11px] text-slate-500 font-semibold">
                     Toplam Etkileşim / Olay
                   </div>
@@ -4585,7 +4585,7 @@ export default function AdminHubView({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[11px] text-slate-500 font-semibold">
                     Toplam Platformda Kalma Süresi
                   </div>
@@ -4597,7 +4597,7 @@ export default function AdminHubView({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[11px] text-slate-500 font-semibold">
                     Toplam Fon İnceleme & Sorgu
                   </div>
@@ -4609,7 +4609,7 @@ export default function AdminHubView({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[11px] text-slate-500 font-semibold">
                     Sepet Simülasyonu & Bülten Okuma
                   </div>
@@ -4626,7 +4626,7 @@ export default function AdminHubView({
           </div>
 
           {/* A. GENEL TRAFİK & ZİYARETÇİ ANALİZİ (WEB ANALYTICS & CİHAZ DAĞILIMI) */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-1">
                 <Users className="w-3.5 h-3.5" />
@@ -4642,7 +4642,7 @@ export default function AdminHubView({
 
             {/* 4 Trafik KPI Kartı */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[11px] text-slate-500 font-semibold">
                   Toplam Tekil Ziyaretçi
                 </div>
@@ -4654,7 +4654,7 @@ export default function AdminHubView({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[11px] text-slate-500 font-semibold">
                   Toplam Sayfa Görüntüleme
                 </div>
@@ -4666,7 +4666,7 @@ export default function AdminHubView({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[11px] text-slate-500 font-semibold">
                   Son 24 Saatlik Aktif Ziyaretçi
                 </div>
@@ -4678,7 +4678,7 @@ export default function AdminHubView({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-[11px] text-slate-500 font-semibold">
                   Hemen Çıkma Oranı (Bounce Rate)
                 </div>
@@ -4813,7 +4813,7 @@ export default function AdminHubView({
                             {String(h).padStart(2, "0")}:00 • {cnt} hit
                           </div>
                           <div
-                            className={`w-full rounded-t transition-all ${
+                            className={`w-full rounded-t transition-colors ${
                               cnt > 0 ? "bg-blue-600 hover:bg-blue-500" : "bg-slate-200 dark:bg-slate-700"
                             }`}
                             style={{ height: `${hPct}%` }}
@@ -4915,7 +4915,7 @@ export default function AdminHubView({
           {/* B. REEL GETİRİ SİMÜLATÖRÜ & FİNANSAL SÖZLÜK ETKİLEŞİM ANALİZİ */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Sol: Reel Getiri Simülatörü */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-2.5 py-1 rounded-full mb-1">
                   <Calculator className="w-3.5 h-3.5" />
@@ -4931,19 +4931,19 @@ export default function AdminHubView({
 
               {/* 3 KPI */}
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[10px] text-slate-500 font-semibold">Simülatör Açılma</div>
                   <div className="text-lg font-extrabold text-purple-600 dark:text-purple-400 mt-0.5">
                     {telemetryData?.real_return_stats?.total_opens || 0} kez
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[10px] text-slate-500 font-semibold">Hesaplama / Simüle</div>
                   <div className="text-lg font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">
                     {telemetryData?.real_return_stats?.total_simulations || 0} kez
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[10px] text-slate-500 font-semibold">Ort. Test Tutarı</div>
                   <div className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 font-mono truncate">
                     {formatCurrencyTL(telemetryData?.real_return_stats?.avg_investment_tl || 100000)}
@@ -4978,7 +4978,7 @@ export default function AdminHubView({
             </div>
 
             {/* Sağ: Finansal Sözlük & SPK Mevzuatı */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-full mb-1">
                   <BookOpen className="w-3.5 h-3.5" />
@@ -4994,13 +4994,13 @@ export default function AdminHubView({
 
               {/* 2 KPI */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[10px] text-slate-500 font-semibold">Toplam Terim Okunma</div>
                   <div className="text-lg font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">
                     {telemetryData?.glossary_stats?.total_reads || 0} kez
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]">
                   <div className="text-[10px] text-slate-500 font-semibold">Toplam Arama Sorgusu</div>
                   <div className="text-lg font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">
                     {telemetryData?.glossary_stats?.total_searches || 0} sorgu
@@ -5065,7 +5065,7 @@ export default function AdminHubView({
           </div>
 
           {/* 1. Modül ve Sayfa Bazlı İstatistikler */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                 1. Modül ve Sayfa Bazlı İstatistikler (Hit & Sayfada Kalma Süresi)
@@ -5120,7 +5120,7 @@ export default function AdminHubView({
           </div>
 
           {/* 2. Fon Bazlı Ayrı Ayrı Detaylı İstatistikler ("Fon Etkileşim Matrisi") */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                 2. Fon Bazlı Ayrı Ayrı Detaylı İstatistikler (&ldquo;Fon Etkileşim Matrisi&rdquo;)
@@ -5214,7 +5214,7 @@ export default function AdminHubView({
           {/* 3. Karşılaştırma & Çapraz Analiz İstatistikleri */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* En Çok Karşılaştırılan İkili Fon Çiftleri Liderlik Tablosu */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                   3A. En Çok Karşılaştırılan İkili Fon Çiftleri (Top Pairings)
@@ -5229,7 +5229,7 @@ export default function AdminHubView({
                   (pair: any, idx: number) => (
                     <div
                       key={pair.pair_label}
-                      className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5"
+                      className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5"
                     >
                       <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2">
@@ -5259,7 +5259,7 @@ export default function AdminHubView({
             </div>
 
             {/* En Çok Sorgulanan Tarih Aralıkları */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                   3B. En Çok Sorgulanan Tarih Aralıkları Dağılımı
@@ -5275,7 +5275,7 @@ export default function AdminHubView({
                 ).map((rng: any) => (
                   <div
                     key={rng.range_label}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5"
+                    className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-slate-900 dark:text-white">
@@ -5300,7 +5300,7 @@ export default function AdminHubView({
           </div>
 
           {/* 4. Bülten & Rapor İstatistikleri */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                 4. Bülten & Rapor Okunma İstatistikleri
@@ -5358,7 +5358,7 @@ export default function AdminHubView({
           {/* 5. Zaman Serisi ve Canlı Akış (Live Activity Feed - Son 50 Anonim Hareket) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Sol: Günlük Etkileşim Trendi */}
-            <div className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                   5A. Günlük Etkileşim Zaman Serisi
@@ -5372,7 +5372,7 @@ export default function AdminHubView({
                 {(telemetryData?.daily_trend || []).map((dt: any) => (
                   <div
                     key={dt.date}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1"
+                    className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] text-xs space-y-1"
                   >
                     <div className="flex items-center justify-between font-bold">
                       <span className="font-mono text-slate-700 dark:text-slate-200">
@@ -5393,7 +5393,7 @@ export default function AdminHubView({
             </div>
 
             {/* Sağ: Canlı Akış (Live Activity Feed - Son 50 Anonim Kullanıcı Hareketi) */}
-            <div className="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -5410,19 +5410,24 @@ export default function AdminHubView({
                 {(telemetryData?.live_feed || []).map((ev: any) => (
                   <div
                     key={ev.id}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3 text-xs"
+                    className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] flex items-start justify-between gap-3 text-xs"
                   >
                     <div className="space-y-0.5">
                       <div className="font-semibold text-slate-800 dark:text-slate-100">
-                        {ev.description_tr}
+                        {ev.description_tr ||
+                          `${ev.event_type || "ETKİLEŞİM"} · ${
+                            ev.module_name || ev.page_path || "/"
+                          }${ev.fund_code ? ` (${ev.fund_code})` : ""}`}
                       </div>
                       <div className="text-[10px] font-mono text-slate-400">
                         Oturum: {ev.session_id} • Tür: {ev.event_type} •{" "}
-                        {ev.created_at}
+                        {String(ev.created_at || "").slice(0, 19).replace("T", " ")}
                       </div>
                     </div>
                     <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold text-[10px] whitespace-nowrap shrink-0">
-                      {ev.relative_time_tr}
+                      {ev.relative_time_tr ||
+                        String(ev.created_at || "").slice(11, 19) ||
+                        "Kayıtlı"}
                     </span>
                   </div>
                 ))}
@@ -5435,7 +5440,7 @@ export default function AdminHubView({
       {/* KATEGORİ 6 — KART 3: 🛡️ SİBER GÜVENLİK & BRUTE-FORCE KALKANI */}
       {mainCategory === "cat_settings" && (
         <div className="order-3 space-y-6">
-          <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border border-indigo-800/60 space-y-4">
+          <div className="p-6 rounded-2xl bg-[#101722] text-[#e8ebf0] border border-white/[0.1] space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
@@ -5477,7 +5482,7 @@ export default function AdminHubView({
 
           {/* 4 Ana Kalkan Kartı */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
               <div className="text-xs text-slate-500 font-semibold flex items-center justify-between">
                 <span>Neon PostgreSQL Bağlantı Havuzu</span>
                 <Database className="w-4 h-4 text-emerald-600" />
@@ -5493,7 +5498,7 @@ export default function AdminHubView({
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
               <div className="text-xs text-slate-500 font-semibold flex items-center justify-between">
                 <span>5 Dakikalık In-Memory Cache</span>
                 <Sparkles className="w-4 h-4 text-indigo-600" />
@@ -5509,7 +5514,7 @@ export default function AdminHubView({
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
               <div className="text-xs text-slate-500 font-semibold flex items-center justify-between">
                 <span>Rate Limiting & DDoS Kalkanı</span>
                 <Activity className="w-4 h-4 text-blue-600" />
@@ -5525,7 +5530,7 @@ export default function AdminHubView({
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
               <div className="text-xs text-slate-500 font-semibold flex items-center justify-between">
                 <span>Brute-Force & XSS/SQLi Filtresi</span>
                 <ShieldCheck className="w-4 h-4 text-rose-600" />
@@ -5544,7 +5549,7 @@ export default function AdminHubView({
 
           {/* Aktif Brute-Force IP Kilitleri & HTTP Güvenlik Başlıkları */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-6 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="lg:col-span-6 p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                   🔒 Aktif Brute-Force Kilitli IP Adresleri (Admin Login Koruması)
@@ -5585,7 +5590,7 @@ export default function AdminHubView({
               )}
             </div>
 
-            <div className="lg:col-span-6 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="lg:col-span-6 p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                   🌐 Aktif HTTP Güvenlik Başlıkları (Next.js & API Security Headers)
@@ -5607,7 +5612,7 @@ export default function AdminHubView({
                 ).map(([headerKey, headerVal]) => (
                   <div
                     key={headerKey}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"
+                    className="p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08]"
                   >
                     <div className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
                       {headerKey}
@@ -5622,7 +5627,7 @@ export default function AdminHubView({
           </div>
 
           {/* Canlı Siber Güvenlik Kayıtları (security_logs tablosu) */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -5771,7 +5776,7 @@ ${para3}
 
         return (
           <div className="order-2 space-y-6">
-            <div className="p-6 rounded-2xl bg-gradient-to-r from-indigo-950 via-blue-950 to-slate-900 text-white border border-indigo-800/60 space-y-4">
+            <div className="p-6 rounded-2xl bg-[#101722] text-[#e8ebf0] border border-white/[0.1] space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-bold">
@@ -5808,7 +5813,7 @@ ${para3}
 
             {/* 4 Akademik Özet KPI */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500 font-semibold">
                   Örneklem Büyüklüğü ve Okuryazarlık (X̄ ± SS)
                 </div>
@@ -5820,7 +5825,7 @@ ${para3}
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500 font-semibold">
                   Yönetim Ücreti (TGO) Doğru Hesaplama
                 </div>
@@ -5832,7 +5837,7 @@ ${para3}
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500 font-semibold">
                   Deneysel Ön-Test &rarr; Son-Test Artışı
                 </div>
@@ -5844,7 +5849,7 @@ ${para3}
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
                 <div className="text-xs text-slate-500 font-semibold">
                   Canlı Telemetri &amp; Fon Havuzu Kapsamı
                 </div>
@@ -5858,7 +5863,7 @@ ${para3}
             </div>
 
             {/* Hazır Akademik Paragraflar */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-base font-bold text-slate-900 dark:text-white">
@@ -5889,7 +5894,7 @@ ${para3}
               ].map((sec) => (
                 <div
                   key={sec.id}
-                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5"
+                  className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">
@@ -5919,7 +5924,7 @@ ${para3}
             </div>
 
             {/* Akademik Özet İstatistik Tablosu */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-base font-bold text-slate-900 dark:text-white">
@@ -6042,7 +6047,7 @@ ${para3}
         return (
           <div className="order-2 space-y-6">
             {/* Üst Bilgi & Otomatik Veri Bütünlüğü Kontrolleri Kartı */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full mb-1.5">

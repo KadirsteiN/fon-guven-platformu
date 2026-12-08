@@ -1,12 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, ShieldCheck, ArrowRight, AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Lock } from "lucide-react";
 import { apiFetch, setAdminToken } from "@/lib/api";
+import BrandMark, { useBranding } from "@/components/BrandMark";
+import ThemeToggle from "@/components/ThemeToggle";
+import { btnPrimary } from "@/components/ui";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const branding = useBranding();
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +35,7 @@ export default function AdminLoginPage() {
     } catch (err: any) {
       setError(
         err.message?.replace("API Hatası (/api/admin/login): ", "") ||
-          "Giriş başarısız oldu."
+          "Giriş doğrulanamadı."
       );
     } finally {
       setLoading(false);
@@ -38,55 +43,91 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-[75vh] flex items-center justify-center px-4">
-      <div className="w-full max-w-md p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-sm">
-            <Lock className="w-6 h-6" />
+    <div className="min-h-screen flex flex-col justify-between px-4 py-6">
+      <header className="max-w-5xl w-full mx-auto flex items-center justify-between">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 text-xs font-medium text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>Platforma dön</span>
+        </Link>
+        <ThemeToggle variant="icon" />
+      </header>
+
+      <main className="w-full max-w-sm mx-auto my-auto py-8">
+        <div className="p-7 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <BrandMark
+                logoUrl={branding.site_logo_url}
+                alt={branding.site_title}
+                size={32}
+              />
+              <div>
+                <div className="text-sm font-semibold text-[#171717] dark:text-[#e8ebf0]">
+                  {branding.site_title}
+                </div>
+                <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+                  Yönetim paneli girişi
+                </div>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-[#525252] dark:text-[#9aa4b2]">
+              TEFAS veri havuzu, bülten ve sözlük yönetimi, araştırma istatistikleri ve sistem yedekleme araçlarına erişmek için yönetici parolanızı girin.
+            </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            TÜBİTAK 2209-A • Yönetici Merkezi (Admin Hub)
-          </span>
-          <h2 className="text-xl font-bold">Yönetici Girişi</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            TEFAS günlük senkronizasyon, site kimliği/logo, kaynak atıflı bülten
-            yayını ve araştırma verisi dışa aktarma paneline erişmek için
-            yönetici şifrenizi girin.
-          </p>
+
+          {error && (
+            <div className="p-3 rounded-lg bg-[#b42318]/[0.06] border border-[#b42318]/30 text-xs text-[#b42318] dark:text-[#f0706a] flex items-start gap-2">
+              <AlertCircle
+                className="w-4 h-4 shrink-0 mt-0.5"
+                strokeWidth={1.5}
+              />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-medium text-[#525252] dark:text-[#9aa4b2] mb-1.5"
+              >
+                Yönetici parolası
+              </label>
+              <div className="relative">
+                <Lock
+                  className="w-4 h-4 text-[#737373] absolute left-3 top-3"
+                  strokeWidth={1.5}
+                />
+                <input
+                  id="admin-password"
+                  type="password"
+                  required
+                  autoFocus
+                  placeholder="••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full h-10 pl-9 pr-3.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-[#f6f6f3] dark:bg-[#0b1018] text-sm text-[#171717] dark:text-[#e8ebf0] focus:outline-none focus:border-[#1d4ed8] dark:focus:border-[#5b9cff]"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className={`${btnPrimary} w-full`}
+            >
+              <span>{loading ? "Doğrulanıyor" : "Yönetim paneline gir"}</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </form>
         </div>
+      </main>
 
-        {error && (
-          <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-800 dark:text-rose-200 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Yönetici Şifresi:
-            </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
-          >
-            <span>{loading ? "Doğrulanıyor..." : "Panele Giriş Yap"}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
+      <div className="text-center text-[11px] font-mono text-[#737373] dark:text-[#7b8696]">
+        Yetkisiz giriş denemeleri güvenlik kalkanı tarafından kaydedilir
       </div>
     </div>
   );
