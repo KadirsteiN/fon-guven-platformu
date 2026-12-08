@@ -93,34 +93,32 @@ export default function GlossaryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-2">
-            <BookOpen className="w-3.5 h-3.5" />
-            Finansal Sözlük & SPK Rehberi • {GLOSSARY_TERMS.length} Terim
-          </span>
-          <h2 className="text-xl font-bold">
-            Finansal Terimler ve SPK Mevzuat Sözlüğü
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            <BookOpen className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+            <span>Finansal sözlük ve SPK rehberi · {GLOSSARY_TERMS.length} terim</span>
+          </div>
+          <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+            Finansal terimler ve SPK mevzuat sözlüğü
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Her terim için halk diliyle özet, 6362 sayılı SPKn ve ilgili
-            tebliğlerdeki resmi karşılığı ve yatırımcı için önemi üç katmanda
-            açıklanır. Kart başlığına tıklayarak detayı açın.
+          <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
+            Her terim için sadeleştirilmiş özet, 6362 sayılı SPKn ve ilgili tebliğlerdeki resmi karşılığı ve yatırımcı için önemi üç katmanda açıklanır.
           </p>
         </div>
 
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#737373] dark:text-[#85858b] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Terim ara: izahname, stopaj, volatilite, valör..."
-            className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Terim ara: izahname, stopaj, volatilite, valör"
+            className="w-full h-10 pl-10 pr-3.5 text-sm rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed] placeholder:text-[#737373] dark:placeholder:text-[#85858b] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/30"
           />
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {(["ALL", ...GLOSSARY_CATEGORIES] as const).map((c) => {
             const count =
               c === "ALL"
@@ -132,10 +130,10 @@ export default function GlossaryPage() {
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+                className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors ${
                   active
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+                    : "bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
                 }`}
               >
                 {c === "ALL" ? "Tümü" : c} ({count})
@@ -146,10 +144,11 @@ export default function GlossaryPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500 flex flex-col items-center gap-2">
-          <SearchX className="w-8 h-8 text-slate-400" />
-          &ldquo;{query}&rdquo; için sonuç bulunamadı. Farklı bir kelime veya
-          kategori deneyin.
+        <div className="p-10 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] text-center text-sm text-[#737373] dark:text-[#85858b] flex flex-col items-center gap-2">
+          <SearchX className="w-6 h-6 text-[#737373]" strokeWidth={1.5} />
+          <span>
+            &ldquo;{query}&rdquo; için sonuç bulunamadı. Farklı bir kelime veya kategori deneyin.
+          </span>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
@@ -158,10 +157,10 @@ export default function GlossaryPage() {
             return (
               <div
                 key={t.term}
-                className={`rounded-2xl bg-white dark:bg-slate-900 border transition-all ${
+                className={`rounded-xl bg-white dark:bg-[#191a1e] border transition-colors ${
                   open
-                    ? "border-blue-400 dark:border-blue-700 shadow-sm"
-                    : "border-slate-200 dark:border-slate-800"
+                    ? "border-[#1d4ed8] dark:border-[#3b82f6]"
+                    : "border-black/[0.08] dark:border-white/[0.08]"
                 }`}
               >
                 <button
@@ -170,55 +169,53 @@ export default function GlossaryPage() {
                   className="w-full text-left p-4 flex items-start justify-between gap-3"
                 >
                   <div className="space-y-1.5 min-w-0">
-                    <span
-                      className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border ${CATEGORY_STYLES[t.category]}`}
-                    >
+                    <span className="inline-block text-[11px] font-mono text-[#737373] dark:text-[#85858b]">
                       {t.category}
                     </span>
-                    <div className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                    <div className="font-medium text-sm sm:text-base text-[#171717] dark:text-[#ededed]">
                       {t.term}
                     </div>
                     {!open && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                      <p className="text-xs text-[#525252] dark:text-[#a1a1a6] line-clamp-2">
                         {t.tip}
                       </p>
                     )}
                   </div>
                   {open ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                    <ChevronUp className="w-4 h-4 text-[#737373] shrink-0 mt-1" strokeWidth={1.5} />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                    <ChevronDown className="w-4 h-4 text-[#737373] shrink-0 mt-1" strokeWidth={1.5} />
                   )}
                 </button>
 
                 {open && (
                   <div className="px-4 pb-4 space-y-3">
-                    <div className="p-3.5 rounded-xl bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-900/60">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-yellow-800 dark:text-yellow-300 mb-1">
-                        <Lightbulb className="w-3.5 h-3.5" />
-                        💡 Akıllı İpucu (Halk Diliyle Özeti)
+                    <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#d97706]">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#171717] dark:text-[#ededed] mb-1">
+                        <Lightbulb className="w-3.5 h-3.5 text-[#d97706]" strokeWidth={1.5} />
+                        <span>Sadeleştirilmiş özet</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
                         {t.tip}
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-blue-800 dark:text-blue-300 mb-1">
-                        <Scale className="w-3.5 h-3.5" />
-                        ⚖️ SPK Mevzuatı & Resmi Karşılığı
+                    <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6]">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#171717] dark:text-[#ededed] mb-1">
+                        <Scale className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+                        <span>SPK mevzuatı ve resmi karşılığı</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
                         {t.spk}
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        🔍 Yatırımcı İçin Önemi
+                    <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#16a34a] dark:border-l-[#4cc38a]">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#171717] dark:text-[#ededed] mb-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#16a34a] dark:text-[#4cc38a]" strokeWidth={1.5} />
+                        <span>Yatırımcı için önemi</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
                         {t.importance}
                       </p>
                     </div>
@@ -230,10 +227,8 @@ export default function GlossaryPage() {
         </div>
       )}
 
-      <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-blue-950/30 border border-amber-300 dark:border-blue-800/80 text-xs text-amber-900 dark:text-blue-200 font-medium">
-        Bu sözlük finansal okuryazarlık ve TÜBİTAK 2209-A araştırma amacıyla
-        hazırlanmıştır; yatırım danışmanlığı değildir. Güncel mevzuat için SPK
-        (spk.gov.tr), KAP (kap.org.tr) ve GİB kaynaklarını esas alınız.
+      <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] text-xs text-[#525252] dark:text-[#a1a1a6]">
+        Bu sözlük finansal okuryazarlık ve TÜBİTAK 2209-A araştırma amacıyla hazırlanmıştır; yatırım danışmanlığı değildir. Güncel mevzuat için SPK (spk.gov.tr), KAP (kap.org.tr) ve GİB kaynaklarını esas alınız.
       </div>
     </div>
   );

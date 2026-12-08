@@ -939,10 +939,10 @@ export function AcademicPdfReportButton({
       <button
         type="button"
         onClick={handleGeneratePdf}
-        className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm transition-colors"
+        className="h-8 px-3 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] hover:bg-[#eaeaec] dark:hover:bg-[#2c2d33] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#ededed] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
       >
-        <FileDown className="w-4 h-4" />
-        📄 Akademik Fon Karnesini İndir (PDF)
+        <FileDown className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+        <span>Akademik karne (PDF)</span>
       </button>
 
       {previewOpen && (
@@ -1822,17 +1822,17 @@ export function WhaleLiquidityRadar({
   }, [radarData]);
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/60 px-2.5 py-1 rounded-full">
-            🐋 Kurumsal Yoğunlaşma ve Likidite Akışı Radarı • Sıcak Para &amp; Balina Çıkışı Denetçisi
-          </span>
-          <h3 className="text-base sm:text-lg font-bold">
-            [{radarData.fund_code}] Kişi Başı Ortalama Portföy Büyüklüğü ve Son 30 Günlük Net Para Girişi / Çıkışı (Net Fund Flow)
+          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            Kurumsal yoğunlaşma ve likidite radarı · Net nakit akışı
+          </div>
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+            {radarData.fund_code} · Kişi başı ortalama portföy ve 30 günlük net fon akışı
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            <code>Fon Toplam Değeri (TL) / Yatırımcı Sayısı (Kişi)</code> rasyosu ve günlük net nakit akışı izlenerek, yatırımcı sayısı sabitken yaşanan kurumsal (balina) likidite çıkışları tespit edilir.
+          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+            <code>Fon Toplam Değeri / Yatırımcı Sayısı</code> oranı ve günlük net nakit akışı izlenerek kurumsal likidite çıkışları tespit edilir.
           </p>
         </div>
 
@@ -2097,41 +2097,41 @@ export function EsgKatilimComplianceAuditor({
   }, [fundCode, fundTitle, fundType]);
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-full">
-            ⚖️ Etik, Katılım (Faizsiz) ve Sürdürülebilirlik (ESG) Şeffaflık Denetçisi • Greenwashing Radarı
-          </span>
-          <h3 className="text-base sm:text-lg font-bold">
-            [{audit.fund_code}] Alt Varlık Dağılımında Faizli Enstrüman (Mevduat / Ters Repo / Tahvil) ve Katılım / ESG Uyum Denetimi
+          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            Katılım (faizsiz) ve ESG şeffaflık denetçisi · Greenwashing taraması
+          </div>
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+            {audit.fund_code} · Faizli enstrüman ve Katılım / ESG uyum denetimi
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Fon portföyünde yer alan <strong>Faizli Vadeli Mevduat, Klasik Ters Repo ve Klasik Tahvil/Bono</strong> ağırlıkları denetlenerek faizsiz finans (Katılım) ve ESG/Sürdürülebilirlik ilkelerine gerçek uyum şeffaf biçimde raporlanır.
+          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+            Portföyde yer alan faizli vadeli mevduat, klasik ters repo ve tahvil/bono ağırlıkları %0 tolerans kuralıyla taranır.
           </p>
         </div>
 
         {audit.isZeroInterestFund ? (
-          <div className="px-4 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 border-2 border-emerald-500 text-emerald-900 dark:text-emerald-200 text-xs font-extrabold shrink-0">
-            🟢 %100 Katılım / ESG İlkeleriyle Tam Uyumlu (Sıfır Faizli Enstrüman)
+          <div className="px-3.5 py-2 rounded-lg bg-[#16a34a]/[0.08] border border-[#16a34a]/30 text-[#16a34a] dark:text-[#4cc38a] text-xs font-medium shrink-0">
+            %100 Katılım / ESG uyumlu · Sıfır faizli enstrüman
           </div>
         ) : (
-          <div className="px-4 py-2.5 rounded-xl bg-rose-100 dark:bg-rose-950/70 border-2 border-rose-500 text-rose-900 dark:text-rose-200 text-xs font-extrabold shrink-0">
-            🔴 Katılım / İzahname Uyumsuzluk Uyarısı (%{formatNumberTR(audit.totalInterestBearingPct, 1)} Faizli Araç)
+          <div className="px-3.5 py-2 rounded-lg bg-[#dc2626]/[0.08] border border-[#dc2626]/30 text-[#dc2626] dark:text-[#e5484d] text-xs font-medium shrink-0">
+            Katılım uyumsuzluk uyarısı · %{formatNumberTR(audit.totalInterestBearingPct, 1)} faizli araç
           </div>
         )}
       </div>
 
       {/* Ana Denetim Mührü Açıklama Kartı */}
       {audit.isZeroInterestFund ? (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#16a34a] dark:border-l-[#4cc38a] flex items-start gap-3">
+          <ShieldCheck className="w-4 h-4 text-[#16a34a] dark:text-[#4cc38a] shrink-0 mt-0.5" strokeWidth={1.5} />
           <div className="space-y-1 text-xs">
-            <div className="font-extrabold text-sm text-emerald-900 dark:text-emerald-200">
-              🟢 %100 Katılım / ESG İlkeleriyle Tam Uyumlu (Sıfır Faizli Enstrüman Mührü)
+            <div className="font-medium text-sm text-[#171717] dark:text-[#ededed]">
+              %100 Katılım / ESG ilkeleriyle tam uyumlu
             </div>
-            <p className="text-emerald-800 dark:text-emerald-300 leading-relaxed">
-              [{audit.fund_code}] fonunun TEFAS ve KAP portföy dağılım tablosunda <strong>Faizli Vadeli Mevduat (%0,0), Klasik Ters Repo (%0,0) ve Klasik Devlet/Özel Sektör Tahvili (%0,0)</strong> bulunduğu doğrulanmıştır. Nakit yönetimi yalnızca <strong>Kira Sertifikaları (Sukuk), Katılma Hesapları, Altın ve Katılım Endeksi Payları (%{formatNumberTR(audit.katilimSukukGoldEquityPct, 1)})</strong> ile gerçekleştirilmektedir.
+            <p className="text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+              [{audit.fund_code}] fonunun TEFAS ve KAP portföy dağılım tablosunda Faizli Vadeli Mevduat (%0,0), Klasik Ters Repo (%0,0) ve Klasik Devlet/Özel Sektör Tahvili (%0,0) bulunduğu doğrulanmıştır. Nakit yönetimi yalnızca Kira Sertifikaları (Sukuk), Katılma Hesapları, Altın ve Katılım Endeksi Payları (%{formatNumberTR(audit.katilimSukukGoldEquityPct, 1)}) ile gerçekleştirilmektedir.
             </p>
           </div>
         </div>
@@ -2336,17 +2336,17 @@ export function UnderwaterDrawdownChart({
   }, [drawdownAnalysis]);
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 rounded-full">
-            🌊 Su Altında Kalma (Underwater Drawdown) ve Yatırımcı Sabır Testi Grafiği
-          </span>
-          <h3 className="text-base sm:text-lg font-bold">
-            [{drawdownAnalysis.fund_code}] Tarihi Zirvesinden (%0 Çizgisi) İtibaren Düşüş Derinliği ve Toparlanma Süresi
+          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            Su altında kalma (underwater drawdown) ve sabır testi
+          </div>
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+            {drawdownAnalysis.fund_code} · Zirveden düşüş derinliği ve toparlanma süresi
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Zirveden alım yapan bir yatırımcının anaparasının tekrar eski zirvesine çıkana kadar kaç işlem günü <strong>&ldquo;su altında (zararda)&rdquo;</strong> kaldığını gösterir.
+          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+            Zirveden alım yapan bir yatırımcının anaparasının eski zirvesine dönene kadar kaç iş günü zararda kaldığını gösterir.
           </p>
         </div>
 
@@ -2357,10 +2357,10 @@ export function UnderwaterDrawdownChart({
                 key={c}
                 type="button"
                 onClick={() => setActiveCode(c)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                className={`h-8 px-3 rounded-lg text-xs font-mono font-medium transition-colors ${
                   activeCode === c
-                    ? "bg-rose-600 text-white shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
+                    ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+                    : "bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6]"
                 }`}
               >
                 {c}
@@ -2550,17 +2550,17 @@ export function MonthlyReturnsHeatmap({
   }, [activeCode, fundsSummary]);
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+    <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full">
-            🗓️ Aylık Getiri Isı Haritası (Monthly Returns Heatmap) &amp; Mevsimsellik Matrisi
-          </span>
-          <h3 className="text-base sm:text-lg font-bold">
-            [{heatmapData.fund_code}] 12 Aylık Getiri Isı Tablosu ve Pozitif Kapanan Ay Oranı (Win Rate)
+          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            Aylık getiri ısı haritası · Mevsimsellik matrisi
+          </div>
+          <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+            {heatmapData.fund_code} · 12 aylık getiri matrisi ve kazanma oranı (win rate)
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Seçilen fonun aylara göre (Ocak – Aralık) getiri yüzdelerini <strong>Yeşil (Pozitif Ay)</strong> ve <strong>Kırmızı (Negatif Ay)</strong> renk tonlarıyla görselleştirir.
+          <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+            Seçilen fonun aylara göre (Ocak – Aralık) getiri yüzdelerini pozitif ve negatif dönemlere göre görselleştirir.
           </p>
         </div>
 

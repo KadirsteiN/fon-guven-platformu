@@ -91,23 +91,23 @@ export default function SvgLineChart({
   return (
     <div className="w-full">
       {/* Üst Lejant ve Seçili Nokta Özeti */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
           {series.map((s) => {
             const val = Number(activeRow?.[s.key]);
             return (
               <div
                 key={s.key}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/80"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f4f4f5] dark:bg-[#232428] border border-black/[0.06] dark:border-white/[0.06]"
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full inline-block"
+                  className="w-2 h-2 rounded-full inline-block shrink-0"
                   style={{ backgroundColor: s.color }}
                 />
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {s.label}:
+                <span className="font-medium text-[#525252] dark:text-[#a1a1a6]">
+                  {s.label}
                 </span>
-                <span className="font-mono text-slate-900 dark:text-white">
+                <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
                   {!Number.isNaN(val)
                     ? `${val.toLocaleString("tr-TR", {
                         minimumFractionDigits: 2,
@@ -119,9 +119,9 @@ export default function SvgLineChart({
             );
           })}
         </div>
-        <div className="text-slate-500 dark:text-slate-400 font-mono">
-          Tarih / Dönem:{" "}
-          <span className="font-semibold text-slate-800 dark:text-slate-200">
+        <div className="text-[#737373] dark:text-[#85858b] font-mono tabular-nums">
+          Tarih:{" "}
+          <span className="font-medium text-[#171717] dark:text-[#ededed]">
             {String(activeRow?.[xKey] ?? "")}
           </span>
         </div>

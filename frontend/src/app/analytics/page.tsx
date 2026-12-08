@@ -223,95 +223,86 @@ export default function AnalyticsPage() {
   }));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Başlık ve Kompakt Filtre Paneli */}
-      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-2">
-              <LineChart className="w-3.5 h-3.5" />
-              Fon Performans Analizi • Tatil Günü Çözümleme ve 100 Bazlı
-              Normalizasyon ({availableFunds.length} Fon)
-            </span>
-            <h2 className="text-xl font-bold">
-              Çoklu Fon Karşılaştırma ve 100 Bazlı Performans / Risk Analizi
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+              <LineChart className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+              <span>Fon performans analizi · 100 bazlı normalizasyon · {availableFunds.length} fon</span>
+            </div>
+            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+              Çoklu fon karşılaştırma ve performans / risk analizi
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Birim pay fiyatı 1.761 TL olan TI1 ile 0,60 TL olan TTA&apos;yı
-              aynı ölçekte kıyaslamak için başlangıç işlem günü{" "}
-              <strong>100,00 TL</strong> kabul edilerek normalize edilir.
+            <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
+              Farklı birim pay fiyatlarına sahip fonları adil kıyaslamak için başlangıç işlem günü{" "}
+              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">100,00 TL</span>{" "}
+              kabul edilerek normalize edilir.
             </p>
           </div>
         </div>
 
-        {/* Dinamik Fon Arama Çubuğu ve Seçim Alanı (GÖREV 2) */}
-        <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+        {/* Dinamik Fon Arama Çubuğu ve Seçim Alanı */}
+        <div className="space-y-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
-                Karşılaştırılacak Gerçek TEFAS Fonlarını Arayın ve Seçin (
-                {selectedCodes.length} Seçili / {availableFunds.length} Mevcut
-                Fon):
+              <label className="text-xs font-medium text-[#171717] dark:text-[#ededed] block">
+                Karşılaştırılacak TEFAS fonları ({selectedCodes.length} seçili / {availableFunds.length} mevcut)
               </label>
-              <span className="text-[11px] text-slate-500">
-                Fon kodu (örn: <strong>AFT</strong>, <strong>TTA</strong>) veya
-                fon ünvanı / kategorisi (örn: <strong>Altın</strong>,{" "}
-                <strong>Teknoloji</strong>, <strong>İş Portföy</strong>) yazarak
-                anlık filtreleyebilirsiniz.
+              <span className="text-xs text-[#737373] dark:text-[#85858b]">
+                Fon kodu (AFT, TTA) veya kategori (Altın, Teknoloji) yazarak filtreleyin
               </span>
             </div>
 
-            {/* Dinamik Arama Çubuğu */}
-            <div className="relative w-full md:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full md:w-72">
+              <Search className="w-4 h-4 text-[#737373] dark:text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               <input
                 type="text"
                 value={fundSearchQuery}
                 onChange={(e) => setFundSearchQuery(e.target.value)}
-                placeholder="Kod, ünvan veya kategori ara (Örn: Altın, AFT)..."
-                className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Fon kodu veya kategori ara"
+                className="w-full h-9 pl-9 pr-8 text-xs rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed] placeholder:text-[#737373] dark:placeholder:text-[#85858b] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/30"
               />
               {fundSearchQuery && (
                 <button
                   type="button"
                   onClick={() => setFundSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717] dark:hover:text-[#ededed]"
                   title="Aramayı Temizle"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Seçili Fonlar Rozet Şeridi */}
-          <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/50">
-            <span className="text-[11px] font-bold text-blue-800 dark:text-blue-300 mr-1">
-              Seçili Fonlar ({selectedCodes.length}):
+          {/* Seçili Fonlar Şeridi */}
+          <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06]">
+            <span className="text-xs font-mono text-[#737373] dark:text-[#85858b] mr-1">
+              Seçili ({selectedCodes.length}):
             </span>
             {selectedCodes.map((code, idx) => {
               const fObj = availableFunds.find((x) => x.fund_code === code);
               return (
                 <span
                   key={code}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-sm"
-                  style={{ backgroundColor: PALETTE[idx % PALETTE.length] }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-white dark:bg-[#191a1e] text-[#171717] dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.1]"
                   title={fObj?.fund_title || code}
                 >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: PALETTE[idx % PALETTE.length] }}
+                  />
                   <span>{code}</span>
-                  {fObj?.fund_type && (
-                    <span className="text-[10px] opacity-85 font-normal hidden sm:inline">
-                      • {fObj.fund_type.split("/")[0].trim()}
-                    </span>
-                  )}
                   {selectedCodes.length > 1 && (
                     <button
                       type="button"
                       onClick={() => toggleFund(code)}
-                      className="hover:opacity-75 ml-0.5"
+                      className="text-[#737373] hover:text-[#171717] dark:hover:text-[#ededed] ml-0.5"
                       title={`${code} fonunu seçimden çıkar`}
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3 h-3" strokeWidth={1.5} />
                     </button>
                   )}
                 </span>
@@ -320,11 +311,10 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Filtrelenmiş Fon Seçim Listesi */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-0.5">
             {filteredFunds.length === 0 ? (
-              <div className="col-span-full py-4 text-center text-xs text-slate-500">
-                &ldquo;{fundSearchQuery}&rdquo; aramasına uygun TEFAS fonu
-                bulunamadı.
+              <div className="col-span-full py-4 text-center text-xs text-[#737373] dark:text-[#85858b]">
+                &ldquo;{fundSearchQuery}&rdquo; aramasına uygun TEFAS fonu bulunamadı.
               </div>
             ) : (
               filteredFunds.map((f: any) => {
@@ -335,33 +325,28 @@ export default function AnalyticsPage() {
                     key={code}
                     type="button"
                     onClick={() => toggleFund(code)}
-                    className={`p-2.5 rounded-xl text-left border transition-all flex items-start justify-between gap-2 ${
+                    className={`p-2.5 rounded-lg text-left border transition-colors flex items-start justify-between gap-2 ${
                       active
-                        ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                        : "bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-400"
+                        ? "bg-[#1d4ed8]/[0.07] dark:bg-[#3b82f6]/[0.14] text-[#171717] dark:text-[#ededed] border-[#1d4ed8] dark:border-[#3b82f6]"
+                        : "bg-[#fafafa] dark:bg-[#121316] border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#a1a1a6] hover:border-black/20 dark:hover:border-white/20"
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <CheckSquare className="w-3.5 h-3.5 shrink-0" />
-                        <span className="font-bold text-xs">{code}</span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded truncate ${
-                            active
-                              ? "bg-blue-700 text-blue-100"
-                              : "bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                        <CheckSquare
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            active ? "text-[#1d4ed8] dark:text-[#3b82f6]" : "text-[#737373] dark:text-[#85858b]"
                           }`}
-                        >
-                          {f.fund_type || "Yatırım Fonu"}
+                          strokeWidth={1.5}
+                        />
+                        <span className="font-mono font-medium text-xs text-[#171717] dark:text-[#ededed]">
+                          {code}
+                        </span>
+                        <span className="text-[11px] text-[#737373] dark:text-[#85858b] truncate">
+                          · {f.fund_type || "Yatırım Fonu"}
                         </span>
                       </div>
-                      <div
-                        className={`text-[11px] truncate mt-0.5 ${
-                          active
-                            ? "text-blue-100"
-                            : "text-slate-500 dark:text-slate-400"
-                        }`}
-                      >
+                      <div className="text-[11px] truncate mt-0.5 text-[#737373] dark:text-[#85858b]">
                         {f.fund_title || code}
                       </div>
                     </div>
@@ -373,23 +358,23 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Tarih Seçimi, Hızlı Dönem Butonları ve Analizi Çalıştır */}
-        <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-              Hızlı Dönem Seçimi (Bugünün Tarihinden Geriye Doğru):
+            <span className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6]">
+              Hızlı dönem seçimi
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {[
-                { label: "1 Ay", months: 1 },
-                { label: "3 Ay", months: 3 },
-                { label: "6 Ay", months: 6 },
-                { label: "1 Yıl", months: 12 },
+                { label: "1 ay", months: 1 },
+                { label: "3 ay", months: 3 },
+                { label: "6 ay", months: 6 },
+                { label: "1 yıl", months: 12 },
               ].map((p) => (
                 <button
                   key={p.label}
                   type="button"
                   onClick={() => applyQuickPeriod(p.months)}
-                  className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white dark:bg-slate-800 dark:hover:bg-blue-600 text-xs font-bold transition-colors"
+                  className="h-8 px-3 rounded-lg bg-[#f4f4f5] hover:bg-[#171717] hover:text-white dark:bg-[#232428] dark:hover:bg-[#ededed] dark:hover:text-[#121316] text-xs font-medium text-[#525252] dark:text-[#a1a1a6] transition-colors"
                 >
                   {p.label}
                 </button>
@@ -399,35 +384,35 @@ export default function AnalyticsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-4">
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                Başlangıç Tarihi:
+              <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1.5">
+                Başlangıç tarihi
               </label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                className="w-full h-9 px-3 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed]"
               />
             </div>
             <div className="md:col-span-4">
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                Bitiş Tarihi (Varsayılan: Bugün):
+              <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1.5">
+                Bitiş tarihi
               </label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                className="w-full h-9 px-3 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed]"
               />
             </div>
             <div className="md:col-span-4 flex items-end gap-2">
               <button
                 onClick={() => runComparison()}
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                className="w-full h-9 px-4 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
               >
-                <Play className="w-3.5 h-3.5" />
-                {loading ? "Hesaplanıyor..." : "Analizi Çalıştır"}
+                <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>{loading ? "Hesaplanıyor" : "Analizi çalıştır"}</span>
               </button>
             </div>
           </div>
@@ -457,22 +442,20 @@ export default function AnalyticsPage() {
             </div>
           )}
 
-          {/* 100 Bazlı Normalize Grafik ve Sağ Üst Excel İndirme Butonu (GÖREV 3) */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          {/* 100 Bazlı Normalize Grafik ve Sağ Üst Excel İndirme Butonu */}
+          <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold">
-                  100 Bazlı Normalize Performans Zaman Serisi (Başlangıç = 100,00)
+                <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+                  100 bazlı normalize performans zaman serisi
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Grafik üzerinde fareyi gezdirerek her işlem günündeki 100
-                  bazlı endeks değerini inceleyebilirsiniz.
+                <p className="text-xs text-[#737373] dark:text-[#85858b] mt-0.5">
+                  Grafik üzerinde gezinerek her işlem günündeki 100 bazlı endeks değerini inceleyin
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono px-2.5 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-semibold">
-                  Kaynak: {data.source} ({data.common_trading_days_count} İşlem
-                  Günü)
+                <span className="text-xs font-mono tabular-nums px-2.5 py-1.5 rounded-md bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6] border border-black/[0.06] dark:border-white/[0.06]">
+                  {data.source} · {data.common_trading_days_count} gün
                 </span>
                 <AcademicPdfReportButton
                   fundCode={selectedCodes[0] || "AFT"}
@@ -484,12 +467,12 @@ export default function AnalyticsPage() {
                   type="button"
                   onClick={handleDownloadExcel}
                   disabled={downloadingExcel}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                  className="h-8 px-3 rounded-lg bg-[#171717] dark:bg-[#ededed] hover:opacity-90 text-white dark:text-[#121316] text-xs font-medium inline-flex items-center gap-1.5 transition-opacity"
                 >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  {downloadingExcel
-                    ? "Excel Hazırlanıyor..."
-                    : "Analizi Excel Olarak İndir (.xlsx)"}
+                  <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>
+                    {downloadingExcel ? "Hazırlanıyor" : "Excel indir (.xlsx)"}
+                  </span>
                 </button>
               </div>
             </div>
@@ -499,41 +482,41 @@ export default function AnalyticsPage() {
               xKey="date"
               series={chartSeries}
               referenceLineValue={100}
-              referenceLineLabel="Başlangıç Bazı (100.0)"
+              referenceLineLabel="Başlangıç bazı (100,0)"
             />
 
-            {/* Yasal Koruma Rozeti (GÖREV 3.1) */}
-            <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-blue-950/30 border border-amber-300 dark:border-blue-800/80 flex items-center gap-2.5 text-xs text-amber-900 dark:text-blue-200 font-medium">
-              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-blue-400 shrink-0" />
+            {/* Yasal Koruma Notu */}
+            <div className="p-3 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] flex items-center gap-2.5 text-xs text-[#525252] dark:text-[#a1a1a6]">
+              <AlertTriangle className="w-4 h-4 text-[#d97706] shrink-0" strokeWidth={1.5} />
               <span>
-                Dikkat: Bu analiz geçmiş TEFAS brüt fiyatları üzerinden hesaplanmıştır. Geçmiş getiri geleceğin garantisi değildir. Yatırım tavsiyesi değildir (YTD).
+                Bu analiz geçmiş TEFAS brüt fiyatları üzerinden hesaplanmıştır. Geçmiş getiri geleceğin garantisi değildir; yatırım tavsiyesi değildir (YTD).
               </span>
             </div>
           </div>
 
-          {/* 5 SEKMELİ KOMPAKT ANALİZ LABORATUVARI (Bloomberg / TradingView Tarzı) */}
-          <div className="p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-1.5">
+          {/* 5 SEKMELİ KOMPAKT ANALİZ LABORATUVARI */}
+          <div className="p-1.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
+            <div className="flex flex-wrap items-center gap-1">
               {[
                 {
                   id: "PERF_HEATMAP",
-                  label: "📈 Performans & Aylık Isı Haritası",
+                  label: "Performans ve ısı haritası",
                 },
                 {
                   id: "REAL_RETURN",
-                  label: "💰 Reel Getiri & Küresel Benchmark Simülatörü",
+                  label: "Reel getiri ve benchmark",
                 },
                 {
                   id: "RISK_UNDERWATER",
-                  label: "🌊 Risk, Stres Testi & Su Altı (Underwater) Analizi",
+                  label: "Risk, stres testi ve underwater",
                 },
                 {
                   id: "BEHAVIORAL",
-                  label: "🧠 Davranışsal Finans (Panik vs. DCA)",
+                  label: "Davranışsal finans (Panik vs. DCA)",
                 },
                 {
                   id: "AUDIT_RADAR",
-                  label: "🕵️‍♂️ Kurumsal Denetim (Balina Likidite & Gizli İndeksleme R²)",
+                  label: "Kurumsal denetim (Likidite ve R²)",
                 },
               ].map((t) => {
                 const isActive = activeLabTab === t.id;
@@ -542,10 +525,10 @@ export default function AnalyticsPage() {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveLabTab(t.id as any)}
-                    className={`flex-1 min-w-[200px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all text-center ${
+                    className={`flex-1 min-w-[180px] h-9 px-3 rounded-lg text-xs font-medium transition-colors text-center ${
                       isActive
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+                        : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428] hover:text-[#171717] dark:hover:text-[#ededed]"
                     }`}
                   >
                     {t.label}
@@ -555,80 +538,82 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
-          {/* SEKME 1: 📈 Performans & Aylık Isı Haritası */}
+          {/* SEKME 1: Performans & Aylık Isı Haritası */}
           {activeLabTab === "PERF_HEATMAP" && (
             <div className="space-y-4">
               {/* Performans ve Risk Tablosu */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h3 className="text-base font-bold">
-                    Doğrulanmış Performans, Maksimum Düşüş (Max Drawdown) ve Volatilite Tablosu
+                  <h3 className="text-base font-medium text-[#171717] dark:text-[#ededed]">
+                    Performans, Max Drawdown ve volatilite tablosu
                   </h3>
                   <button
                     type="button"
                     onClick={handleDownloadExcel}
                     disabled={downloadingExcel}
-                    className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-medium text-[#1d4ed8] dark:text-[#3b82f6] hover:underline inline-flex items-center gap-1.5"
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    Özet Tablo + Günlük Seriyi Excel (.xlsx) İndir
+                    <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Özet tablo ve günlük seriyi indir (.xlsx)</span>
                   </button>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs sm:text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                        <th className="py-2 pr-4">Fon</th>
-                        <th className="py-2 px-4">Fon Ünvanı & Kategori</th>
-                        <th className="py-2 px-4 text-right">
+                      <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-xs text-[#737373] dark:text-[#85858b]">
+                        <th className="py-2.5 pr-4 font-medium">Fon</th>
+                        <th className="py-2.5 px-4 font-medium">Fon ünvanı ve kategori</th>
+                        <th className="py-2.5 px-4 font-medium text-right">
                           Başlangıç ({data.actual_start_date})
                         </th>
-                        <th className="py-2 px-4 text-right">
+                        <th className="py-2.5 px-4 font-medium text-right">
                           Bitiş ({data.actual_end_date})
                         </th>
-                        <th className="py-2 px-4 text-right">Brüt Getiri (%)</th>
-                        <th className="py-2 px-4 text-right">100 Bazlı Bitiş</th>
-                        <th className="py-2 px-4 text-right">Max Drawdown (%)</th>
-                        <th className="py-2 pl-4 text-right">Yıllık Volatilite (%)</th>
+                        <th className="py-2.5 px-4 font-medium text-right">Brüt getiri</th>
+                        <th className="py-2.5 px-4 font-medium text-right">100 bazlı bitiş</th>
+                        <th className="py-2.5 px-4 font-medium text-right">Max Drawdown</th>
+                        <th className="py-2.5 pl-4 font-medium text-right">Yıllık volatilite</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                       {data.funds_summary?.map((f: any) => {
                         const pos = f.return_pct >= 0;
                         return (
-                          <tr key={f.fund_code}>
-                            <td className="py-2.5 pr-4 font-bold text-blue-600 dark:text-blue-400">
+                          <tr key={f.fund_code} className="hover:bg-[#fafafa] dark:hover:bg-white/[0.03] transition-colors">
+                            <td className="py-3 pr-4 font-mono font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
                               {f.fund_code}
                             </td>
-                            <td className="py-2.5 px-4">
-                              <div className="font-medium text-slate-900 dark:text-white">
+                            <td className="py-3 px-4">
+                              <div className="font-medium text-[#171717] dark:text-[#ededed]">
                                 {f.fund_title}
                               </div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-xs text-[#737373] dark:text-[#85858b]">
                                 {f.fund_type}
                               </div>
                             </td>
-                            <td className="py-2.5 px-4 text-right font-mono">
+                            <td className="py-3 px-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
                               {formatNumberTR(f.start_price, 6)} TL
                             </td>
-                            <td className="py-2.5 px-4 text-right font-mono">
+                            <td className="py-3 px-4 text-right font-mono tabular-nums text-[#171717] dark:text-[#ededed]">
                               {formatNumberTR(f.end_price, 6)} TL
                             </td>
                             <td
-                              className={`py-2.5 px-4 text-right font-mono font-bold ${
-                                pos ? "text-emerald-600" : "text-rose-600"
+                              className={`py-3 px-4 text-right font-mono tabular-nums font-medium ${
+                                pos
+                                  ? "text-[#16a34a] dark:text-[#4cc38a]"
+                                  : "text-[#dc2626] dark:text-[#e5484d]"
                               }`}
                             >
                               {pos ? "+" : ""}
                               {formatNumberTR(f.return_pct)}%
                             </td>
-                            <td className="py-2.5 px-4 text-right font-mono font-semibold">
+                            <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
                               {formatNumberTR(f.normalized_base_100_end)}
                             </td>
-                            <td className="py-2.5 px-4 text-right font-mono text-rose-600">
+                            <td className="py-3 px-4 text-right font-mono tabular-nums text-[#dc2626] dark:text-[#e5484d]">
                               -{formatNumberTR(f.max_drawdown_pct)}%
                             </td>
-                            <td className="py-2.5 pl-4 text-right font-mono">
+                            <td className="py-3 pl-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
                               {formatNumberTR(f.annualized_volatility_pct)}%
                             </td>
                           </tr>

@@ -42,41 +42,39 @@ export default function EvidencePage() {
   return (
     <div className="space-y-6">
       {/* Başlık */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full mb-2">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Fonlara Güven & Kanıt Merkezi (15 Resmi Mevzuat Kartı)
-            </span>
-            <h2 className="text-xl font-bold">
-              Fonlara Neden Güvenmeliyiz? (Hukuki Statü, Varlık Ayrılığı ve Sınırlar)
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#16a34a] dark:text-[#4cc38a]" strokeWidth={1.5} />
+              <span>Fonlara güven ve kanıt merkezi · 15 resmi mevzuat kartı</span>
+            </div>
+            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+              Fonlara neden güvenmeliyiz? Hukuki statü, varlık ayrılığı ve sınırlar
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Her bir kart; 6362 sayılı Sermaye Piyasası Kanunu, SPK Tebliğleri,
-              Takasbank saklama rejimi ve KAP bildirim standartlarındaki resmi
-              maddelere atıf yapar.
+            <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
+              Her kart 6362 sayılı Sermaye Piyasası Kanunu, SPK tebliğleri, Takasbank saklama rejimi ve KAP bildirim standartlarındaki resmi maddelere atıf yapar.
             </p>
           </div>
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full md:w-72 shrink-0">
+            <Search className="w-4 h-4 text-[#737373] dark:text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Soru veya kanun maddesi ara..."
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Soru veya kanun maddesi ara"
+              className="w-full h-9 pl-9 pr-3 text-xs rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed] placeholder:text-[#737373] dark:placeholder:text-[#85858b] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/30"
             />
           </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="p-8 text-sm text-slate-500">
-          Kanıt kartları yükleniyor...
+        <div className="p-6 text-sm text-[#737373] dark:text-[#85858b]">
+          Kanıt kartları yükleniyor
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Sol: 15 Soru Listesi */}
           <div className="lg:col-span-5 space-y-2 max-h-[750px] overflow-y-auto pr-1">
             {filteredCards.map((c) => {
@@ -95,34 +93,22 @@ export default function EvidencePage() {
                       },
                     });
                   }}
-                  className={`w-full text-left p-3.5 rounded-xl border transition-all ${
+                  className={`relative w-full text-left p-3.5 rounded-xl border transition-colors ${
                     isSelected
-                      ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-400"
+                      ? "bg-[#1d4ed8]/[0.06] dark:bg-[#3b82f6]/[0.12] border-[#1d4ed8] dark:border-[#3b82f6]"
+                      : "bg-white dark:bg-[#191a1e] border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-bold text-xs sm:text-sm leading-snug">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <span className="font-medium text-xs sm:text-sm leading-snug text-[#171717] dark:text-[#ededed]">
                       {c.question}
                     </span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded font-mono shrink-0 ${
-                        isSelected
-                          ? "bg-blue-700 text-blue-100"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                      }`}
-                    >
+                    <span className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#f4f4f5] dark:bg-[#232428] text-[#737373] dark:text-[#85858b] shrink-0">
                       #{c.order_no}
                     </span>
                   </div>
-                  <div
-                    className={`mt-1.5 text-[11px] truncate ${
-                      isSelected
-                        ? "text-blue-100"
-                        : "text-slate-500 dark:text-slate-400"
-                    }`}
-                  >
-                    Dayanak: {c.regulation_ref}
+                  <div className="mt-1.5 text-xs truncate text-[#737373] dark:text-[#85858b]">
+                    {c.regulation_ref}
                   </div>
                 </button>
               );
@@ -132,99 +118,100 @@ export default function EvidencePage() {
           {/* Sağ: Seçili Kanıt Kartı Detayı */}
           {activeCard && (
             <div className="lg:col-span-7 space-y-4">
-              <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                    Resmi Kanıt Kartı #{activeCard.order_no}
+              <div className="p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.08] dark:border-white/[0.08] pb-4">
+                  <span className="text-xs font-mono font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
+                    Resmi kanıt kartı #{activeCard.order_no}
                   </span>
-                  <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-mono tabular-nums px-2.5 py-1 rounded-md bg-[#f4f4f5] dark:bg-[#232428] text-[#525252] dark:text-[#a1a1a6]">
                     Tarih / RG: {activeCard.source_date}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-lg font-medium text-[#171717] dark:text-[#ededed]">
                     {activeCard.question}
                   </h3>
-                  <div className="mt-3 p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 text-sm font-medium text-blue-950 dark:text-blue-200">
+                  <div className="mt-3 p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6] text-sm font-medium text-[#171717] dark:text-[#ededed]">
                     {activeCard.claim_summary}
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-blue-600" />
-                    Detaylı Mevzuat ve Kurumsal Mekanizma Açıklaması
+                  <h4 className="text-xs font-medium text-[#737373] dark:text-[#85858b] flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+                    <span>Mevzuat ve kurumsal mekanizma açıklaması</span>
                   </h4>
-                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                  <p className="text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed whitespace-pre-line">
                     {activeCard.detailed_explanation}
                   </p>
                 </div>
 
                 {/* Resmi Kaynak ve Madde Kutusu */}
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <span className="text-slate-500 block">
-                        Resmi Kaynak Kurum:
+                      <span className="text-[#737373] dark:text-[#85858b] block mb-0.5">
+                        Resmi kaynak kurum
                       </span>
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                      <span className="font-medium text-[#171717] dark:text-[#ededed]">
                         {activeCard.official_source}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">
-                        Kanun / Tebliğ / Madde Referansı:
+                      <span className="text-[#737373] dark:text-[#85858b] block mb-0.5">
+                        Kanun / tebliğ referansı
                       </span>
-                      <span className="font-semibold text-blue-600 dark:text-blue-400">
+                      <span className="font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
                         {activeCard.regulation_ref}
                       </span>
                     </div>
                   </div>
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                    <span className="text-slate-500">
-                      Resmi Mevzuat / Kurum Bağlantısı:
+                  <div className="pt-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+                    <span className="text-[#737373] dark:text-[#85858b]">
+                      Resmi mevzuat bağlantısı
                     </span>
                     <a
                       href={activeCard.official_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                      className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#3b82f6] hover:underline"
                     >
-                      Resmi Kaynağı Aç <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Resmi kaynağı aç</span>
+                      <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </a>
                   </div>
                 </div>
 
                 {/* Yatırımcı İçin Anlamı */}
-                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Bireysel Yatırımcı İçin Pratik Anlamı
+                <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#16a34a] dark:border-l-[#4cc38a] space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#16a34a] dark:text-[#4cc38a]">
+                    <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Bireysel yatırımcı için pratik anlamı</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
                     {activeCard.user_meaning}
                   </p>
                 </div>
 
-                {/* Sınırlar ve Riskler (Neyi Garanti Etmez?) */}
-                <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
-                    <AlertOctagon className="w-4 h-4" />
-                    Hukuki Korumanın Sınırı ve Piyasa Riski Uyarısı
+                {/* Sınırlar ve Riskler */}
+                <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#d97706] space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#d97706]">
+                    <AlertOctagon className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Hukuki korumanın sınırı ve piyasa riski</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
                     {activeCard.limitations_and_risks}
                   </p>
                 </div>
 
                 {/* Yaygın Yanlış İnanış */}
-                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800 dark:text-rose-300">
-                    <HelpCircle className="w-4 h-4" />
-                    Yaygın Yanlış İnanış vs. Hukuki Gerçek
+                <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#dc2626] dark:border-l-[#e5484d] space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#dc2626] dark:text-[#e5484d]">
+                    <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Yaygın yanlış inanış ve hukuki gerçek</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-rose-900 dark:text-rose-200 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
                     {activeCard.common_misconception}
                   </p>
                 </div>

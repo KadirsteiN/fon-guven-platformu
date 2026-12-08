@@ -1222,58 +1222,56 @@ export default function AdminHubView({
     {
       id: "cat_funds" as const,
       targetTab: "funds" as AdminTabKey,
-      title: "📁 1. Fon & Veri Yönetimi (TEFAS Havuzu)",
+      title: "1. Fon ve veri yönetimi",
       subtitle:
-        "Fon ekleme, rastgele 5 fon keşfetme, mevcut fonları düzenleme/silme ve tüm fiyatları senkronize etme.",
+        "Fon ekleme, rastgele 5 fon keşfetme, düzenleme ve tüm fiyatları senkronize etme.",
       helperTip:
-        "💡 Bu bölüm ne işe yarar? Platformda takip edilen TEFAS yatırım fonu havuzunu yönetir; tekil fon kodu ekleyebilir, keşif havuzundan rastgele 5 gerçek fon çekebilir, CSV yükleyebilir ve tüm fiyatları senkronize edebilirsiniz.",
+        "Bu bölüm platformda takip edilen TEFAS yatırım fonu havuzunu yönetir; tekil fon ekleyebilir, keşif havuzundan rastgele 5 fon çekebilir, CSV yükleyebilir ve tüm fiyatları senkronize edebilirsiniz.",
     },
     {
       id: "cat_verification" as const,
       targetTab: "tefas_verification" as AdminTabKey,
-      title: "✅ 2. TEFAS Veri Doğruluk & Kanıt Radarı",
+      title: "2. TEFAS doğruluk ve kanıt radarı",
       subtitle:
-        "Sitedeki fon fiyatlarının kuruşu kuruşuna doğruluğunu ve matematiksel getiri sağlamasını kanıtlayan güven ekranı.",
+        "Sitedeki fon fiyatlarının doğruluğunu ve getiri sağlamasını kanıtlayan ekran.",
       helperTip:
-        "💡 Bu bölüm ne işe yarar? Sitedeki tüm fonların 6 ondalıklı birim pay fiyatlarının kuruşu kuruşuna doğruluğunu, bileşik getiri formülü sağlamasını ve resmi TEFAS/KAP doğrulama köprülerini kanıtlar.",
+        "Bu bölüm sitedeki tüm fonların 6 ondalıklı birim pay fiyatlarının doğruluğunu, bileşik getiri formülü sağlamasını ve resmi TEFAS/KAP doğrulama köprülerini gösterir.",
     },
     {
       id: "cat_content" as const,
       targetTab: "bulletins" as AdminTabKey,
-      title: "📑 3. İçerik Merkezi (Bültenler, SPK Kanıtları & Sözlük)",
+      title: "3. İçerik merkezi",
       subtitle:
-        "PDF/Link fon bültenleri, SPK Md. 52-53 şeffaflık kanıtları ve finansal sözlük terimleri yönetimi.",
+        "PDF/Link fon bültenleri, SPK Md. 52-53 kanıtları ve finansal sözlük yönetimi.",
       helperTip:
-        "💡 Bu bölüm ne işe yarar? Resmi KAP/TEFAS linki veya PDF ile fon bültenleri yayınlamanızı, SPK Md. 52-53 kanıt/yasal metinlerini ve finansal sözlük ile makroekonomik simülatör parametrelerini yönetmenizi sağlar.",
+        "Bu bölüm resmi KAP/TEFAS bağlantısı veya PDF ile fon bültenleri yayınlamanızı, SPK Md. 52-53 kanıt/yasal metinlerini ve finansal sözlük parametrelerini yönetmenizi sağlar.",
     },
     {
       id: "cat_tubitak" as const,
       targetTab: "tubitak_report" as AdminTabKey,
-      title: "🎓 4. TÜBİTAK Araştırma & Rapor Merkezi",
+      title: "4. TÜBİTAK araştırma ve rapor",
       subtitle:
-        "Anket sonuçları, şüpheli yanıt temizleme, kullanıcı tıklama istatistikleri ve tek tıkla TÜBİTAK 2209-A akademik bulgu metni üretici.",
+        "Anket sonuçları, şüpheli yanıt temizleme, telemetri ve rapor bulgu üretici.",
       helperTip:
-        "💡 Bu bölüm ne işe yarar? TÜBİTAK 2209-A sonuç raporuna doğrudan kopyalanabilir akademik bulgu metinleri üretir, anket sonuçlarını (şüpheli yanıt temizleme dahil) ve kullanıcı tıklama telemetrisini sunar.",
+        "Bu bölüm TÜBİTAK 2209-A sonuç raporuna doğrudan kopyalanabilir akademik bulgu metinleri üretir, anket sonuçlarını ve kullanıcı etkileşim telemetrisini sunar.",
     },
     {
       id: "cat_inbox" as const,
       targetTab: "inbox" as AdminTabKey,
-      title: `📬 5. Gelen Kutusu & Ziyaretçi Mesajları${
-        unreadCount > 0 ? ` (${unreadCount} Yeni)` : ""
-      }`,
+      title: `5. Gelen kutusu${unreadCount > 0 ? ` (${unreadCount} yeni)` : ""}`,
       subtitle:
-        "İletişim formundan gelen mesajlar, gönderen bilgileri (Ad, E-posta, Telefon) ve okundu/sil yönetimi.",
+        "İletişim formundan gelen mesajlar, gönderen bilgileri ve okundu/sil yönetimi.",
       helperTip:
-        "💡 Bu bölüm ne işe yarar? İletişim (/contact) sayfasından KVKK açık rıza onayıyla gönderilen ziyaretçi mesajlarını, gönderen iletişim bilgilerini incelemenizi ve okundu/sil durumlarını yönetmenizi sağlar.",
+        "Bu bölüm iletişim sayfasından KVKK açık rıza onayıyla gönderilen ziyaretçi mesajlarını incelemenizi ve okundu/sil durumlarını yönetmenizi sağlar.",
     },
     {
       id: "cat_settings" as const,
       targetTab: "branding" as AdminTabKey,
-      title: "⚙️ 6. Site Ayarları, Güvenlik & Yedekleme",
+      title: "6. Site ayarları, güvenlik ve yedek",
       subtitle:
-        "Logo yükleme, duyuru bandı, sağ alt soru animasyon süreleri, siber güvenlik logları ve JSON yedekleme.",
+        "Logo yükleme, duyuru bandı, soru widget süreleri, güvenlik logları ve JSON yedek.",
       helperTip:
-        "💡 Bu bölüm ne işe yarar? Bilgisayardan Base64 logo yükleme, üst duyuru bandı, sağ alt hızlı akademik soru widget süreleri, siber güvenlik/Brute-Force kalkanı ve tam JSON veritabanı yedeklemesini yönetir.",
+        "Bu bölüm logo yükleme, üst duyuru bandı, hızlı akademik soru widget süreleri, siber güvenlik kalkanı ve tam JSON veritabanı yedeklemesini yönetir.",
     },
   ];
 
@@ -1283,44 +1281,47 @@ export default function AdminHubView({
 
   return (
     <div className="space-y-6">
-      {/* 1. ÜST HIZLI DURUM BAŞLIĞI (TOP STATUS HEADER — HER ZAMAN GÖRÜNEN 4 DURUM KARTI) */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+      {/* 1. ÜST HIZLI DURUM BAŞLIĞI */}
+      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              TÜBİTAK 2209-A • Kategorili Yönetici Komuta Merkezi (Admin Hub)
-            </span>
-            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-              Yatırım Fonu Veri Havuzu, Akademik Araştırma, İçerik ve Güvenlik Komuta Merkezi
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+              <span>TÜBİTAK 2209-A · Yönetici komuta merkezi</span>
+            </div>
+            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+              Veri havuzu, akademik araştırma, içerik ve güvenlik yönetimi
             </h2>
           </div>
 
           <button
             onClick={handleLogout}
-            className="px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 self-start shrink-0"
+            className="h-9 px-3.5 rounded-lg border border-[#dc2626]/30 text-[#dc2626] dark:text-[#e5484d] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#dc2626]/[0.06] self-start shrink-0 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            Oturumu Kapat
+            <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Oturumu kapat</span>
           </button>
         </div>
 
-        {/* Her Zaman Görünen 4 Küçük Durum Kartı */}
+        {/* Her Zaman Görünen 4 Durum Kartı */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* Kart 1: Bulut Veritabanı Durumu */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-              <span>🟢 Bulut Veritabanı Durumu</span>
-              <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
-                Neon PostgreSQL Aktif
+          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#525252] dark:text-[#a1a1a6] font-medium">
+                Bulut veritabanı
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#16a34a] dark:text-[#4cc38a]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] dark:bg-[#4cc38a]" />
+                PostgreSQL
               </span>
             </div>
-            <div className="text-xs font-mono font-extrabold text-slate-900 dark:text-white">
-              Kullanılan: {quotaInfo.used_mb} MB / {quotaInfo.max_mb} MB
+            <div className="text-sm font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+              {quotaInfo.used_mb} MB / {quotaInfo.max_mb} MB
             </div>
-            <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-blue-600 rounded-full transition-all duration-500"
+                className="h-full bg-[#1d4ed8] dark:bg-[#3b82f6] rounded-full"
                 style={{
                   width: `${Math.max(3, Math.min(100, quotaInfo.used_pct || 2.5))}%`,
                 }}
@@ -1329,73 +1330,69 @@ export default function AdminHubView({
           </div>
 
           {/* Kart 2: Takip Edilen Fon Sayısı */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-              <span>📈 Takip Edilen Fon Sayısı</span>
-              <span className="text-sm font-extrabold font-mono text-blue-600 dark:text-blue-400">
-                {trackedFundsCount} Aktif Fon
+          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#525252] dark:text-[#a1a1a6] font-medium">
+                Takip edilen fon
+              </span>
+              <span className="text-sm font-mono tabular-nums font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
+                {trackedFundsCount} fon
               </span>
             </div>
             <button
               type="button"
               onClick={handleManualSync}
               disabled={syncingNow}
-              className="w-full py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+              className="w-full h-8 px-3 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncingNow ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingNow ? "animate-spin" : ""}`} strokeWidth={1.5} />
               <span>
-                {syncingNow
-                  ? "Fiyatlar Güncelleniyor..."
-                  : "🔄 Tüm Fiyatları Şimdi Güncelle"}
+                {syncingNow ? "Güncelleniyor" : "Fiyatları şimdi güncelle"}
               </span>
             </button>
           </div>
 
           {/* Kart 3: Toplam Anket & İletişim */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between gap-2">
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              📊 Toplam Anket &amp; İletişim
+          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-1.5">
+            <div className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6]">
+              Anket ve iletişim
             </div>
-            <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-              <span className="text-indigo-600 dark:text-indigo-400">
-                {surveyTotalCount} Anket Katılımı
-              </span>{" "}
-              <span className="text-slate-400">|</span>{" "}
-              <span className="text-amber-600 dark:text-amber-400">
-                {unreadCount} Okunmamış Mesaj
-              </span>
+            <div className="text-sm font-mono tabular-nums font-medium text-[#171717] dark:text-[#ededed]">
+              <span>{surveyTotalCount} anket</span>
+              <span className="text-[#a1a1a6] mx-1.5">·</span>
+              <span className="text-[#d97706]">{unreadCount} okunmamış</span>
             </div>
-            <div className="text-[11px] text-slate-500">
-              TÜBİTAK 2209-A Saha Ölçeği &amp; Geri Bildirim
+            <div className="text-xs text-[#737373] dark:text-[#85858b]">
+              TÜBİTAK 2209-A saha ölçeği
             </div>
           </div>
 
           {/* Kart 4: Güvenlik Kalkanı */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between gap-2">
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              🛡️ Güvenlik Kalkanı
+          <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] flex flex-col justify-between gap-1.5">
+            <div className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6]">
+              Güvenlik kalkanı
             </div>
-            <div className="text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
-              Aktif ({blockedAttacksCount} Engellenen Saldırı)
+            <div className="text-sm font-mono tabular-nums font-medium text-[#16a34a] dark:text-[#4cc38a]">
+              Aktif · {blockedAttacksCount} engelleme
             </div>
-            <div className="text-[11px] text-slate-500">
-              Brute-Force Kilidi + Rate Limit + WAF
+            <div className="text-xs text-[#737373] dark:text-[#85858b]">
+              Brute-force kilidi · Rate limit
             </div>
           </div>
         </div>
       </div>
 
-      {/* 2. SOL KATEGORİLİ ADMİN MENÜSÜ (6 ANA KATEGORİ) VE SAĞ GENİŞ ÇALIŞMA ALANI */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* 2. SOL KATEGORİLİ ADMİN MENÜSÜ VE SAĞ ÇALIŞMA ALANI */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Sol Dikey Kategorili Admin Sidebar Menüsü */}
-        <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-2.5 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="px-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-              Komuta Merkezi Kategorileri (6 Bölüm)
+        <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-2 bg-white dark:bg-[#191a1e] p-3.5 rounded-xl border border-black/[0.08] dark:border-white/[0.08]">
+          <div className="px-2 pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
+            <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+              Kategoriler (6 bölüm)
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {ADMIN_SIDEBAR_CATEGORIES.map((cat) => {
               const isSelected = mainCategory === cat.id;
               return (
@@ -1403,22 +1400,16 @@ export default function AdminHubView({
                   key={cat.id}
                   type="button"
                   onClick={() => setActiveTab(cat.targetTab)}
-                  className={`w-full text-left p-3.5 rounded-2xl border transition-all ${
+                  className={`relative w-full text-left p-3 rounded-lg border transition-colors ${
                     isSelected
-                      ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20"
-                      : "bg-slate-50/80 dark:bg-slate-800/60 text-slate-800 dark:text-slate-100 border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "bg-[#1d4ed8]/[0.06] dark:bg-[#3b82f6]/[0.12] border-[#1d4ed8] dark:border-[#3b82f6]"
+                      : "bg-transparent border-transparent hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
                   }`}
                 >
-                  <div className="text-xs sm:text-sm font-extrabold leading-snug">
+                  <div className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#ededed] leading-snug">
                     {cat.title}
                   </div>
-                  <p
-                    className={`text-[11px] mt-1 leading-relaxed ${
-                      isSelected
-                        ? "text-blue-100"
-                        : "text-slate-500 dark:text-slate-400"
-                    }`}
-                  >
+                  <p className="text-[11px] mt-1 leading-relaxed text-[#737373] dark:text-[#85858b]">
                     {cat.subtitle}
                   </p>
                 </button>
@@ -1428,30 +1419,30 @@ export default function AdminHubView({
         </aside>
 
         {/* Sağ Geniş Çalışma Alanı (Workspace) */}
-        <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-6 min-w-0">
-          {/* 3. KULLANICI DOSTU YARDIMCI İPUCU KUTUSU (HELPER TIP) */}
-          <div className="order-1 p-4 rounded-2xl bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 text-xs sm:text-sm font-medium text-blue-950 dark:text-blue-200 flex items-start gap-2.5 shadow-sm">
+        <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-5 min-w-0">
+          {/* 3. KULLANICI DOSTU YARDIMCI İPUCU KUTUSU */}
+          <div className="order-1 p-4 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6] text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
             <span className="leading-relaxed">{activeCategoryObj.helperTip}</span>
           </div>
 
-          {/* KATEGORİ 3 (İÇERİK MERKEZİ) İÇİN 3 TEMİZ ALT SEKME ÇUBUĞU */}
+          {/* KATEGORİ 3 (İÇERİK MERKEZİ) İÇİN 3 ALT SEKME */}
           {mainCategory === "cat_content" && (
-            <div className="order-1 p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2 shadow-sm">
+            <div className="order-1 p-1.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-1.5">
               {[
                 {
                   id: "bulletins" as const,
-                  label: "📄 Fon Bültenleri",
-                  desc: "Resmi KAP/TEFAS Linki & PDF Girişi",
+                  label: "Fon bültenleri",
+                  desc: "Resmi KAP/TEFAS linki ve PDF girişi",
                 },
                 {
                   id: "spk_legal" as const,
-                  label: "⚖️ SPK Kanıtları & Yasal Metinler",
-                  desc: "SPKn Md. 52-53 & 5 Resmi Sözleşme",
+                  label: "SPK kanıtları ve yasal metinler",
+                  desc: "SPKn Md. 52-53 ve 5 resmi sözleşme",
                 },
                 {
                   id: "glossary_econ" as const,
-                  label: "📚 Sözlük Terimleri & Ekonomik Parametreler",
-                  desc: "Finansal Sözlük & Fisher Katsayıları",
+                  label: "Sözlük ve ekonomik parametreler",
+                  desc: "Finansal sözlük ve Fisher katsayıları",
                 },
               ].map((st) => {
                 const active = contentSubTab === st.id;
@@ -1464,18 +1455,14 @@ export default function AdminHubView({
                       if (st.id === "bulletins") setActiveTab("bulletins");
                       if (st.id === "spk_legal") setActiveTab("legal");
                     }}
-                    className={`p-3 rounded-xl text-left transition-all ${
+                    className={`p-3 rounded-lg text-left transition-colors ${
                       active
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:bg-slate-100"
+                        ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+                        : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
                     }`}
                   >
-                    <div className="text-xs font-extrabold">{st.label}</div>
-                    <div
-                      className={`text-[10px] mt-0.5 ${
-                        active ? "text-blue-100" : "text-slate-500"
-                      }`}
-                    >
+                    <div className="text-xs font-medium">{st.label}</div>
+                    <div className="text-[11px] opacity-75 mt-0.5">
                       {st.desc}
                     </div>
                   </button>
@@ -1486,23 +1473,23 @@ export default function AdminHubView({
 
           {/* KATEGORİ 4 (TÜBİTAK ARAŞTIRMA & RAPOR MERKEZİ) İÇİN ALT SEKME SEÇİCİ */}
           {mainCategory === "cat_tubitak" && (
-            <div className="order-1 p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-2 shadow-sm">
+            <div className="order-1 p-1.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-4 gap-1">
               {[
                 {
                   id: "ALL" as const,
-                  label: "🌟 Tümü Birlikte (1 + 2 + 3)",
+                  label: "Tümü birlikte",
                 },
                 {
                   id: "REPORT" as const,
-                  label: "📝 1. Otomatik TÜBİTAK Rapor Bulguları Üretici",
+                  label: "1. TÜBİTAK rapor bulguları",
                 },
                 {
                   id: "SURVEY" as const,
-                  label: "📊 2. Anket Sonuçları & Grafikleri",
+                  label: "2. Anket sonuçları",
                 },
                 {
                   id: "TELEMETRY" as const,
-                  label: "👁️ 3. Fon ve Modül Tıklama Telemetrisi",
+                  label: "3. Tıklama telemetrisi",
                 },
               ].map((st) => {
                 const active = tubitakSubTab === st.id;
@@ -1511,10 +1498,10 @@ export default function AdminHubView({
                     key={st.id}
                     type="button"
                     onClick={() => setTubitakSubTab(st.id)}
-                    className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all text-center ${
+                    className={`h-9 px-3 rounded-lg text-xs font-medium transition-colors text-center ${
                       active
-                        ? "bg-indigo-600 text-white shadow-sm"
-                        : "bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:bg-slate-100"
+                        ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+                        : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
                     }`}
                   >
                     {st.label}

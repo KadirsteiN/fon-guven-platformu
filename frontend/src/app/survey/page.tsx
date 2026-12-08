@@ -609,21 +609,21 @@ export default function SurveyPage() {
       </div>
 
       {/* ÜST 2 BÖLÜMLÜ KOMPAKT SEKME YAPISI */}
-      <div className="p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-2 shadow-sm">
+      <div className="p-1.5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] grid grid-cols-1 md:grid-cols-2 gap-1.5">
         <button
           type="button"
           onClick={() => setActiveTab("tubitak_survey")}
-          className={`p-3 rounded-xl text-left transition-all flex items-center gap-3 ${
+          className={`p-3 rounded-lg text-left transition-colors flex items-center gap-3 ${
             activeTab === "tubitak_survey"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100"
+              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+              : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
           }`}
         >
-          <GraduationCap className="w-5 h-5 shrink-0" />
+          <GraduationCap className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           <div>
-            <div className="text-[11px] font-bold opacity-85">1. Sekme • TÜBİTAK 2209-A</div>
-            <div className="text-xs sm:text-sm font-extrabold">
-              📊 Finansal Okuryazarlık Anketi
+            <div className="text-[11px] font-mono opacity-75">Bölüm 1 · TÜBİTAK 2209-A</div>
+            <div className="text-xs sm:text-sm font-medium">
+              Finansal okuryazarlık anketi
             </div>
           </div>
         </button>
@@ -631,17 +631,17 @@ export default function SurveyPage() {
         <button
           type="button"
           onClick={() => setActiveTab("spk_risk_test")}
-          className={`p-3 rounded-xl text-left transition-all flex items-center gap-3 ${
+          className={`p-3 rounded-lg text-left transition-colors flex items-center gap-3 ${
             activeTab === "spk_risk_test"
-              ? "bg-teal-600 text-white shadow-sm"
-              : "bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100"
+              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+              : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#232428]"
           }`}
         >
-          <ShieldCheck className="w-5 h-5 shrink-0" />
+          <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           <div>
-            <div className="text-[11px] font-bold opacity-85">2. Sekme • SPK Uygunluk</div>
-            <div className="text-xs sm:text-sm font-extrabold">
-              🛡️ SPK Kişisel Risk Profili Testi (1-7)
+            <div className="text-[11px] font-mono opacity-75">Bölüm 2 · SPK uygunluk</div>
+            <div className="text-xs sm:text-sm font-medium">
+              SPK kişisel risk profili testi (1-7)
             </div>
           </div>
         </button>
@@ -649,39 +649,39 @@ export default function SurveyPage() {
 
       {/* 2. BÖLÜM / SEKME: SPK KİŞİSEL RİSK PROFİLİ VE YATIRIMCI UYGUNLUK TESTİ */}
       {activeTab === "spk_risk_test" && (
-        <div className="space-y-6">
-          <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+        <div className="space-y-5">
+          <div className="p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-xs font-bold">
-                  <ShieldCheck className="w-4 h-4" />
-                  SPK Yatırım Hizmetleri Tebliği • 1-7 Ölçeği Uygunluk Simülasyonu
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+                  <span>SPK Yatırım Hizmetleri Tebliği · 1-7 ölçeği uygunluk simülasyonu</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-                  🛡️ SPK Kişisel Risk Profili ve Yatırımcı Uygunluk Testi
+                <h1 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+                  SPK kişisel risk profili ve yatırımcı uygunluk testi
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  Aşağıdaki 5 soruyu yanıtlayarak 1 (En Düşük Risk) ile 7 (En Yüksek Risk) arasındaki kişisel SPK risk profilinizi belirleyin. Belirlediğiniz skor otomatik olarak kaydedilir ve tüm fon inceleme sayfalarında (<code>/transparency</code>, <code>/analytics</code>) size özel <strong>SPK Risk Uyumu Rozeti</strong> olarak gösterilir.
+                <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+                  Aşağıdaki 5 soruyu yanıtlayarak 1 (en düşük risk) ile 7 (en yüksek risk) arasındaki kişisel SPK risk profilinizi belirleyin. Skorunuz otomatik kaydedilir ve fon inceleme ekranlarında referans olarak gösterilir.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-center shrink-0">
-                <div className="text-[11px] font-bold text-teal-700 dark:text-teal-300">
-                  Mevcut Risk Skorunuz
+              <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] text-center shrink-0">
+                <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                  Mevcut risk skorunuz
                 </div>
-                <div className="text-2xl font-extrabold font-mono text-teal-700 dark:text-teal-300 mt-0.5">
+                <div className="text-2xl font-medium font-mono tabular-nums text-[#171717] dark:text-[#ededed] mt-1">
                   {spkRiskScore} / 7
                 </div>
-                <div className="flex items-center justify-center gap-1 mt-2">
+                <div className="flex items-center justify-center gap-1 mt-2.5">
                   {[1, 2, 3, 4, 5, 6, 7].map((r) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => saveSpkRiskProfile(r)}
-                      className={`w-6 h-6 rounded-lg font-mono font-bold text-xs transition-all ${
+                      className={`w-6 h-6 rounded-md font-mono tabular-nums font-medium text-xs transition-colors ${
                         spkRiskScore === r
-                          ? "bg-teal-600 text-white shadow-sm scale-105"
-                          : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                          ? "bg-[#1d4ed8] text-white"
+                          : "bg-white dark:bg-[#191a1e] text-[#525252] dark:text-[#a1a1a6] border border-black/[0.08] dark:border-white/[0.08]"
                       }`}
                     >
                       {r}
@@ -695,9 +695,9 @@ export default function SurveyPage() {
               {SPK_SUITABILITY_QUESTIONS.map((q) => (
                 <div
                   key={q.id}
-                  className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-3"
+                  className="p-4 sm:p-5 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-3"
                 >
-                  <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                  <div className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#ededed]">
                     {q.question}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -710,17 +710,17 @@ export default function SurveyPage() {
                           onClick={() =>
                             setSpkAnswers((prev) => ({ ...prev, [q.id]: opt.points }))
                           }
-                          className={`p-3 rounded-xl border text-left text-xs font-medium transition-all flex items-start gap-2.5 ${
+                          className={`p-3 rounded-lg border text-left text-xs transition-colors flex items-start gap-2.5 ${
                             active
-                              ? "border-teal-600 bg-teal-50 dark:bg-teal-950/50 text-teal-950 dark:text-teal-200 font-bold ring-2 ring-teal-500/20"
-                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-teal-400"
+                              ? "border-[#1d4ed8] dark:border-[#3b82f6] bg-[#1d4ed8]/[0.05] dark:bg-[#3b82f6]/[0.1] text-[#171717] dark:text-[#ededed] font-medium"
+                              : "border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#191a1e] text-[#525252] dark:text-[#a1a1a6] hover:border-black/20 dark:hover:border-white/20"
                           }`}
                         >
                           <div
                             className={`w-4 h-4 rounded-full border shrink-0 mt-0.5 flex items-center justify-center ${
                               active
-                                ? "border-teal-600 bg-teal-600 text-white"
-                                : "border-slate-300 dark:border-slate-600"
+                                ? "border-[#1d4ed8] dark:border-[#3b82f6] bg-[#1d4ed8] dark:bg-[#3b82f6]"
+                                : "border-black/20 dark:border-white/20"
                             }`}
                           >
                             {active && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -738,71 +738,73 @@ export default function SurveyPage() {
               <button
                 type="button"
                 onClick={handleCalculateSpkQuiz}
-                className="px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm shadow-md inline-flex items-center gap-2 transition-all"
+                className="h-10 px-5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-medium text-xs inline-flex items-center gap-2 transition-colors"
               >
-                <ShieldCheck className="w-4 h-4" />
-                Risk Profilimi Hesapla ve Karnemi Oluştur
+                <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+                <span>Risk profilini hesapla</span>
               </button>
             </div>
           </div>
 
           {/* KİŞİSEL SPK RİSK PROFİLİ KARNESİ */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-teal-700 to-emerald-800 text-white space-y-5 shadow-xl">
+          <div className="p-6 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6] space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold">
-                  <Award className="w-4 h-4" />
-                  Kişisel SPK Uygunluk &amp; Risk Karnesi (Tarayıcınıza Kaydedildi ✅)
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+                  <Award className="w-3.5 h-3.5 text-[#16a34a] dark:text-[#4cc38a]" strokeWidth={1.5} />
+                  <span>Kişisel SPK uygunluk ve risk karnesi · Tarayıcıda kayıtlı</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold">
+                <h2 className="text-lg sm:text-xl font-medium text-[#171717] dark:text-[#ededed]">
                   {spkProfileDetails.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-teal-100 leading-relaxed max-w-2xl">
+                <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed max-w-2xl">
                   {spkProfileDetails.desc}
                 </p>
               </div>
-              <div className="p-4 rounded-2xl bg-white/15 border border-white/25 text-center shrink-0 min-w-[130px]">
-                <div className="text-[11px] font-semibold text-teal-100">SPK Risk Ölçeği</div>
-                <div className="text-4xl font-extrabold font-mono mt-0.5">
+              <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] text-center shrink-0 min-w-[120px]">
+                <div className="text-xs text-[#737373] dark:text-[#85858b]">SPK ölçeği</div>
+                <div className="text-3xl font-medium font-mono tabular-nums text-[#171717] dark:text-[#ededed] mt-1">
                   {spkRiskScore}/7
                 </div>
-                <div className="text-[10px] text-teal-100 mt-1">
-                  {spkQuizCompleted ? "Kayıtlı Profil" : "Varsayılan Profil"}
+                <div className="text-[11px] text-[#737373] dark:text-[#85858b] mt-1">
+                  {spkQuizCompleted ? "Kayıtlı profil" : "Varsayılan"}
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              <div className="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-2">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-teal-200">
-                  📌 Size Uygun SPK Fon Şemsiye Türleri
+              <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-2.5">
+                <div className="text-xs font-medium text-[#737373] dark:text-[#85858b]">
+                  Size uygun SPK fon şemsiye türleri
                 </div>
-                <ul className="space-y-1.5 text-xs text-white">
+                <ul className="space-y-2 text-xs text-[#171717] dark:text-[#ededed]">
                   {spkProfileDetails.suitableTypes.map((t) => (
                     <li key={t} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#16a34a] dark:text-[#4cc38a] shrink-0 mt-0.5" strokeWidth={1.5} />
                       <span>{t}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-2">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-teal-200">
-                  🔍 Profilinize Uygun Örnek TEFAS Fonları
+              <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-2.5">
+                <div className="text-xs font-medium text-[#737373] dark:text-[#85858b]">
+                  Profilinize uygun örnek TEFAS fonları
                 </div>
                 <div className="space-y-2">
                   {spkProfileDetails.sampleFunds.map((f) => (
                     <div
                       key={f.code}
-                      className="p-2.5 rounded-xl bg-white/10 flex items-center justify-between text-xs"
+                      className="p-2.5 rounded-lg bg-white dark:bg-[#191a1e] border border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-xs gap-2"
                     >
-                      <div>
-                        <span className="font-extrabold text-amber-300 mr-1.5">[{f.code}]</span>
-                        <span className="font-semibold">{f.name}</span>
+                      <div className="min-w-0 truncate">
+                        <span className="font-mono font-medium text-[#1d4ed8] dark:text-[#3b82f6] mr-1.5">
+                          {f.code}
+                        </span>
+                        <span className="text-[#171717] dark:text-[#ededed]">{f.name}</span>
                       </div>
-                      <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white/20">
-                        Risk: {f.risk} • {f.valor}
+                      <span className="font-mono tabular-nums text-[11px] text-[#737373] dark:text-[#85858b] shrink-0">
+                        Risk {f.risk} · {f.valor}
                       </span>
                     </div>
                   ))}
@@ -810,20 +812,20 @@ export default function SurveyPage() {
               </div>
             </div>
 
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-wrap gap-2.5">
               <Link
                 href="/transparency"
-                className="px-4 py-2.5 rounded-xl bg-white text-teal-900 font-extrabold text-xs inline-flex items-center gap-1.5 shadow-sm hover:bg-teal-50"
+                className="h-9 px-4 rounded-lg bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316] font-medium text-xs inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
               >
-                Şeffaflık &amp; Fon Karnelerinde Uyumumu Gör
-                <ArrowRight className="w-4 h-4" />
+                <span>Şeffaflık karnelerinde uyumu gör</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
               </Link>
               <Link
                 href="/analytics"
-                className="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs inline-flex items-center gap-1.5"
+                className="h-9 px-4 rounded-lg bg-[#f4f4f5] dark:bg-[#232428] border border-black/[0.08] dark:border-white/[0.08] text-[#171717] dark:text-[#ededed] font-medium text-xs inline-flex items-center gap-1.5 hover:bg-[#eaeaec] dark:hover:bg-[#2c2d33] transition-colors"
               >
-                Fiyat &amp; Risk Analizine Git
-                <ArrowRight className="w-4 h-4" />
+                <span>Performans analizine git</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#737373]" strokeWidth={1.5} />
               </Link>
             </div>
           </div>
@@ -831,65 +833,68 @@ export default function SurveyPage() {
       )}
 
       {activeTab === "tubitak_survey" && alreadyParticipatedMsg && (
-        <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm text-indigo-900 dark:text-indigo-200 font-semibold flex items-center gap-2.5">
-          <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0" />
+        <div className="p-4 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6] text-xs sm:text-sm text-[#171717] dark:text-[#ededed] font-medium flex items-center gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6] shrink-0" strokeWidth={1.5} />
           <span>{alreadyParticipatedMsg}</span>
         </div>
       )}
 
       {/* 1. GİRİŞ (INTRO) EKRANI */}
       {activeTab === "tubitak_survey" && step === "intro" && (
-        <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold">
-            <GraduationCap className="w-4 h-4" />
-            TÜBİTAK 2209-A Üniversite Öğrencileri Araştırma Projesi
+        <div className="p-6 sm:p-8 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            <GraduationCap className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+            <span>TÜBİTAK 2209-A Üniversite Öğrencileri Araştırma Projesi</span>
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-              Yatırımcı Okuryazarlık ve Algı Araştırma Anketi
+            <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
+              Yatırımcı okuryazarlık ve algı araştırma anketi
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Bu bilimsel anket; bireysel fon yatırımcılarının <strong>SPK mevzuatı</strong>, <strong>Takasbank saklama güvencesi</strong>, <strong>yönetim ücretleri</strong> ve <strong>reel getiri dinamikleri</strong> hakkındaki bilgi düzeyini ve şeffaflık algısını ölçmek amacıyla hazırlanmıştır.
+            <p className="text-sm text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+              Bu bilimsel anket, bireysel fon yatırımcılarının SPK mevzuatı, Takasbank saklama güvencesi, yönetim ücretleri ve reel getiri dinamikleri hakkındaki bilgi düzeyini ve şeffaflık algısını ölçmek amacıyla hazırlanmıştır.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-1">
-              <div className="text-xs font-bold text-slate-500">Bölüm 1</div>
-              <div className="text-sm font-bold text-slate-900 dark:text-white">
-                8 Bilgi Sorusu (Test)
+            <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-1">
+              <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">Bölüm 1</div>
+              <div className="text-sm font-medium text-[#171717] dark:text-[#ededed]">
+                8 bilgi sorusu (test)
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-[#525252] dark:text-[#a1a1a6]">
                 Finansal okuryazarlık, stopaj ve yasal güvenceler
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-1">
-              <div className="text-xs font-bold text-slate-500">Bölüm 2</div>
-              <div className="text-sm font-bold text-slate-900 dark:text-white">
-                6 Algı Sorusu (Likert)
+            <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-1">
+              <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">Bölüm 2</div>
+              <div className="text-sm font-medium text-[#171717] dark:text-[#ededed]">
+                6 algı sorusu (Likert)
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-[#525252] dark:text-[#a1a1a6]">
                 Şeffaflık beklentisi ve karar destek araçları
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-1">
-              <div className="text-xs font-bold text-slate-500">Anında Sonuç</div>
-              <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                Kişiselleştirilmiş Karne
+            <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] space-y-1">
+              <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">Anında sonuç</div>
+              <div className="text-sm font-medium text-[#16a34a] dark:text-[#4cc38a]">
+                Kişiselleştirilmiş karne
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-[#525252] dark:text-[#a1a1a6]">
                 Doğru açıklamalar ve katılımcı sıralaması
               </div>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] border-l-2 border-l-[#d97706] text-xs text-[#525252] dark:text-[#a1a1a6] flex items-start gap-3">
+            <ShieldCheck className="w-4 h-4 text-[#d97706] shrink-0 mt-0.5" strokeWidth={1.5} />
             <div>
-              <strong>KVKK ve Anonimlik Taahhüdü:</strong> Yanıtlarınız tamamen anonim kimlik kodlarıyla saklanır; ad, soyad veya iletişim bilgisi talep edilmez. Veriler yalnızca TÜBİTAK 2209-A akademik araştırma sonuç raporunda toplu istatistik olarak kullanılacaktır.
+              <span className="font-medium text-[#171717] dark:text-[#ededed]">
+                KVKK ve anonimlik taahhüdü:
+              </span>{" "}
+              Yanıtlarınız tamamen anonim kimlik kodlarıyla saklanır; ad, soyad veya iletişim bilgisi talep edilmez. Veriler yalnızca TÜBİTAK 2209-A araştırma sonuç raporunda toplu istatistik olarak kullanılır.
             </div>
           </div>
 
@@ -897,10 +902,10 @@ export default function SurveyPage() {
             <button
               type="button"
               onClick={handleStartSurvey}
-              className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md inline-flex items-center gap-2 transition-all"
+              className="h-10 px-5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-medium text-sm inline-flex items-center gap-2 transition-colors"
             >
-              Araştırmaya Başla
-              <ArrowRight className="w-4 h-4" />
+              <span>Araştırmaya başla</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -908,29 +913,29 @@ export default function SurveyPage() {
 
       {/* 2. DEMOGRAFİK BİLGİLER ADIMI */}
       {activeTab === "tubitak_survey" && step === "demographics" && (
-        <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+        <div className="p-6 sm:p-8 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">
-              <UserCheck className="w-4 h-4" />
-              Adım 1 / 2 • Katılımcı Demografik Profili
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+              <UserCheck className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+              <span>Adım 1 / 2 · Katılımcı demografik profili</span>
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Bilimsel Değerlendirme İçin Kısa Bilgiler
+            <h2 className="text-xl font-medium text-[#171717] dark:text-[#ededed]">
+              Bilimsel değerlendirme için kısa bilgiler
             </h2>
-            <p className="text-xs text-slate-500">
-              Bu bilgiler TÜBİTAK raporunda yaş ve eğitim seviyesine göre finansal okuryazarlık dağılımını analiz etmek için kullanılacaktır.
+            <p className="text-xs text-[#525252] dark:text-[#a1a1a6]">
+              Bu bilgiler TÜBİTAK raporunda yaş ve eğitim seviyesine göre finansal okuryazarlık dağılımını analiz etmek için kullanılır.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                Yaş Grubunuz:
+              <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1.5">
+                Yaş grubunuz
               </label>
               <select
                 value={ageGroup}
                 onChange={(e) => setAgeGroup(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold"
+                className="w-full h-10 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-xs sm:text-sm text-[#171717] dark:text-[#ededed]"
               >
                 <option value="18-25">18 - 25 Yaş (Genç / Üniversite)</option>
                 <option value="26-35">26 - 35 Yaş</option>
@@ -940,13 +945,13 @@ export default function SurveyPage() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                En Son Mezun Olunan / Devam Edilen Eğitim Düzeyi:
+              <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1.5">
+                Eğitim düzeyiniz
               </label>
               <select
                 value={educationLevel}
                 onChange={(e) => setEducationLevel(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold"
+                className="w-full h-10 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-xs sm:text-sm text-[#171717] dark:text-[#ededed]"
               >
                 <option value="Lise ve Altı">Lise veya Altı</option>
                 <option value="Ön Lisans">Ön Lisans</option>
@@ -956,13 +961,13 @@ export default function SurveyPage() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                Finansal Piyasalarda Yatırım Deneyimi Süresi:
+              <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1.5">
+                Finansal piyasalarda yatırım deneyimi süresi
               </label>
               <select
                 value={investmentExperience}
                 onChange={(e) => setInvestmentExperience(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold"
+                className="w-full h-10 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-xs sm:text-sm text-[#171717] dark:text-[#ededed]"
               >
                 <option value="Henüz Yatırım Yapmadım">Henüz Yatırım Yapmadım (Sıfır Deneyim)</option>
                 <option value="1 Yıldan Az">1 Yıldan Az</option>
@@ -973,13 +978,13 @@ export default function SurveyPage() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                Portföyünüzde Yatırım Fonu Bulundurma Durumu:
+              <label className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6] block mb-1.5">
+                Portföyünüzde yatırım fonu bulundurma durumu
               </label>
               <select
                 value={holdsFunds}
                 onChange={(e) => setHoldsFunds(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold"
+                className="w-full h-10 px-3 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#121316] text-xs sm:text-sm text-[#171717] dark:text-[#ededed]"
               >
                 <option value="Evet, Aktif Olarak Bulunduruyorum">Evet, Aktif Olarak Fon Bulunduruyorum</option>
                 <option value="Geçmişte Bulundurdum, Şu An Yok">Geçmişte Bulundurdum, Şu An Yok</option>
@@ -988,22 +993,22 @@ export default function SurveyPage() {
             </div>
           </div>
 
-          <div className="pt-4 flex justify-between items-center border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-4 flex justify-between items-center border-t border-black/[0.06] dark:border-white/[0.06]">
             <button
               type="button"
               onClick={() => setStep("intro")}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5"
+              className="h-9 px-4 rounded-lg border border-black/[0.1] dark:border-white/[0.1] text-xs font-medium text-[#525252] dark:text-[#a1a1a6] inline-flex items-center gap-1.5 hover:text-[#171717] dark:hover:text-[#ededed] transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" />
-              Geri
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Geri</span>
             </button>
             <button
               type="button"
               onClick={handleStartQuestions}
-              className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm"
+              className="h-9 px-5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-medium inline-flex items-center gap-2 transition-colors"
             >
-              Test Sorularına Geç ({questions.length} Soru)
-              <ArrowRight className="w-4 h-4" />
+              <span>Test sorularına geç ({questions.length} soru)</span>
+              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -1011,36 +1016,36 @@ export default function SurveyPage() {
 
       {/* 3. SORULAR ADIMI */}
       {activeTab === "tubitak_survey" && step === "questions" && curQ && (
-        <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+        <div className="p-6 sm:p-8 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
           {/* İlerleme Çubuğu */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-blue-600 dark:text-blue-400">
+            <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+              <span className="font-medium text-[#1d4ed8] dark:text-[#3b82f6]">
                 Soru {currentIdx + 1} / {questions.length}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <span className="text-[#737373] dark:text-[#85858b] font-sans">
                 {curQ.section === "literacy"
-                  ? "Bölüm 1 • Finansal Okuryazarlık Testi"
-                  : "Bölüm 2 • Şeffaflık & Algı Ölçeği"}
+                  ? "Bölüm 1 · Finansal okuryazarlık"
+                  : "Bölüm 2 · Şeffaflık ve algı ölçeği"}
               </span>
-              <span className="font-mono text-slate-500">%{progressPct}</span>
+              <span className="text-[#737373] dark:text-[#85858b]">%{progressPct}</span>
             </div>
-            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
               <div
-                className="h-full bg-blue-600 rounded-full transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
+                className="h-full bg-[#1d4ed8] dark:bg-[#3b82f6] rounded-full transition-transform duration-300 origin-left"
+                style={{ transform: `scaleX(${progressPct / 100})` }}
               />
             </div>
           </div>
 
           {/* Soru Metni */}
-          <div className="space-y-2 py-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
+          <div className="space-y-1.5 py-1">
+            <h2 className="text-base sm:text-lg font-medium text-[#171717] dark:text-[#ededed] leading-relaxed">
               {curQ.question_text}
             </h2>
             {curQ.section === "perception" && (
-              <p className="text-xs text-slate-500 italic">
-                Lütfen bu ifadenin sizin düşüncenizi ne derece yansıttığını 1 (Kesinlikle Katılmıyorum) ile 5 (Kesinlikle Katılıyorum) arasında seçiniz.
+              <p className="text-xs text-[#737373] dark:text-[#85858b]">
+                Bu ifadenin düşüncenizi ne derece yansıttığını 1 (Kesinlikle Katılmıyorum) ile 5 (Kesinlikle Katılıyorum) arasında seçiniz.
               </p>
             )}
           </div>
@@ -1054,21 +1059,21 @@ export default function SurveyPage() {
                   key={optIdx}
                   type="button"
                   onClick={() => handleSelectOption(curQ.id, optIdx)}
-                  className={`w-full p-4 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all flex items-center justify-between gap-3 ${
+                  className={`w-full p-4 rounded-xl border text-left text-xs sm:text-sm transition-colors flex items-center justify-between gap-3 ${
                     selected
-                      ? "border-blue-600 bg-blue-50/80 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 ring-2 ring-blue-500/30"
-                      : "border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                      ? "border-[#1d4ed8] dark:border-[#3b82f6] bg-[#1d4ed8]/[0.05] dark:bg-[#3b82f6]/[0.1] text-[#171717] dark:text-[#ededed] font-medium"
+                      : "border-black/[0.08] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#121316] hover:border-black/20 dark:hover:border-white/20 text-[#525252] dark:text-[#a1a1a6]"
                   }`}
                 >
                   <span>{opt}</span>
                   <div
-                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                       selected
-                        ? "border-blue-600 bg-blue-600 text-white"
-                        : "border-slate-300 dark:border-slate-600"
+                        ? "border-[#1d4ed8] dark:border-[#3b82f6] bg-[#1d4ed8] dark:bg-[#3b82f6]"
+                        : "border-black/20 dark:border-white/20"
                     }`}
                   >
-                    {selected && <div className="w-2 h-2 rounded-full bg-white" />}
+                    {selected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                   </div>
                 </button>
               );
@@ -1076,29 +1081,31 @@ export default function SurveyPage() {
           </div>
 
           {/* Navigasyon Butonları */}
-          <div className="pt-4 flex justify-between items-center border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-4 flex justify-between items-center border-t border-black/[0.06] dark:border-white/[0.06]">
             <button
               type="button"
               onClick={handlePrev}
               disabled={currentIdx === 0}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 disabled:opacity-30 inline-flex items-center gap-1.5"
+              className="h-9 px-4 rounded-lg border border-black/[0.1] dark:border-white/[0.1] text-xs font-medium text-[#525252] dark:text-[#a1a1a6] disabled:opacity-30 inline-flex items-center gap-1.5 transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" />
-              Önceki Soru
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Önceki soru</span>
             </button>
 
             <button
               type="button"
               onClick={handleNext}
               disabled={answers[String(curQ.id)] === undefined || submitting}
-              className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm disabled:opacity-40"
+              className="h-9 px-5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-medium inline-flex items-center gap-2 disabled:opacity-40 transition-colors"
             >
-              {submitting
-                ? "Sonuçlar Değerlendiriliyor..."
-                : currentIdx === questions.length - 1
-                ? "Anketi Tamamla ve Karnemi Gör"
-                : "Sonraki Soru"}
-              <ArrowRight className="w-4 h-4" />
+              <span>
+                {submitting
+                  ? "Değerlendiriliyor"
+                  : currentIdx === questions.length - 1
+                  ? "Anketi tamamla ve karneyi gör"
+                  : "Sonraki soru"}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -1108,53 +1115,53 @@ export default function SurveyPage() {
       {activeTab === "tubitak_survey" && step === "result" && result && (
         <div className="space-y-6">
           {/* Üst Başarı Kartı */}
-          <div className="p-8 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white space-y-6 shadow-xl relative overflow-hidden">
-            <div className="relative z-10 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold">
-                <Award className="w-4 h-4" />
-                TÜBİTAK 2209-A Finansal Okuryazarlık Karnesi
+          <div className="p-6 sm:p-8 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6] space-y-6">
+            <div className="space-y-4">
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+                <Award className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+                <span>TÜBİTAK 2209-A finansal okuryazarlık karnesi</span>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold">
+                  <h2 className="text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
                     {result.badge}
                   </h2>
-                  <p className="text-xs sm:text-sm text-blue-100 max-w-xl mt-1 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6] max-w-xl mt-1 leading-relaxed">
                     {result.badge_desc}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center shrink-0 min-w-[140px]">
-                  <div className="text-[11px] text-blue-200 font-semibold">
-                    Okuryazarlık Puanı
+                <div className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] text-center shrink-0 min-w-[140px]">
+                  <div className="text-xs text-[#737373] dark:text-[#85858b]">
+                    Okuryazarlık puanı
                   </div>
-                  <div className="text-4xl font-extrabold font-mono mt-0.5">
+                  <div className="text-3xl font-medium font-mono tabular-nums text-[#1d4ed8] dark:text-[#3b82f6] mt-1">
                     %{result.literacy_score}
                   </div>
-                  <div className="text-[10px] text-blue-200 mt-1">
-                    {result.correct_count} / {result.total_literacy_questions} Doğru
+                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#85858b] mt-1">
+                    {result.correct_count} / {result.total_literacy_questions} doğru
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md text-xs">
-                  <div className="text-blue-200">Başarı Dilimi:</div>
-                  <div className="font-bold mt-0.5">
-                    Katılımcıların %{result.percentile}&apos;sinden Yüksek
+                <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] text-xs">
+                  <div className="text-[#737373] dark:text-[#85858b]">Başarı dilimi</div>
+                  <div className="font-medium font-mono tabular-nums text-[#171717] dark:text-[#ededed] mt-0.5">
+                    Katılımcıların %{result.percentile}&apos;sinden yüksek
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md text-xs">
-                  <div className="text-blue-200">Platform Ortalaması:</div>
-                  <div className="font-bold mt-0.5">
+                <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] text-xs">
+                  <div className="text-[#737373] dark:text-[#85858b]">Platform ortalaması</div>
+                  <div className="font-medium font-mono tabular-nums text-[#171717] dark:text-[#ededed] mt-0.5">
                     %{result.avg_platform_score}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md text-xs">
-                  <div className="text-blue-200">Şeffaflık Algı Puanı:</div>
-                  <div className="font-bold mt-0.5">
-                    {result.perception_score} / 5.0
+                <div className="p-3.5 rounded-lg bg-[#fafafa] dark:bg-[#121316] border border-black/[0.06] dark:border-white/[0.06] text-xs">
+                  <div className="text-[#737373] dark:text-[#85858b]">Şeffaflık algı puanı</div>
+                  <div className="font-medium font-mono tabular-nums text-[#171717] dark:text-[#ededed] mt-0.5">
+                    {result.perception_score} / 5,0
                   </div>
                 </div>
               </div>
@@ -1162,14 +1169,14 @@ export default function SurveyPage() {
           </div>
 
           {/* Soru Bazlı Değerlendirme ve Bilimsel Açıklamalar */}
-          <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+          <div className="p-6 sm:p-8 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-blue-600" />
-                Detaylı Soru Çözümlemesi ve Bilimsel &amp; Yasal Gerekçeler
+              <h3 className="text-base sm:text-lg font-medium text-[#171717] dark:text-[#ededed] flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+                <span>Detaylı soru çözümlemesi ve yasal gerekçeler</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Verdiğiniz yanıtları SPK mevzuatı ve Takasbank resmi kurallarıyla karşılaştırarak eksiklerinizi pekiştirin.
+              <p className="text-xs text-[#737373] dark:text-[#85858b] mt-0.5">
+                Yanıtlarınızı SPK mevzuatı ve Takasbank kurallarıyla karşılaştırın.
               </p>
             </div>
 
@@ -1179,21 +1186,21 @@ export default function SurveyPage() {
                 return (
                   <div
                     key={ev.question_id}
-                    className={`p-5 rounded-2xl border space-y-3 ${
+                    className={`p-5 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#121316] space-y-3 border-l-2 ${
                       isLit
                         ? ev.is_correct
-                          ? "border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20"
-                          : "border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20"
-                        : "border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20"
+                          ? "border-l-[#16a34a] dark:border-l-[#4cc38a]"
+                          : "border-l-[#dc2626] dark:border-l-[#e5484d]"
+                        : "border-l-black/20 dark:border-l-white/20"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <div className="text-[11px] font-bold text-slate-500">
-                          Soru {idx + 1} •{" "}
-                          {isLit ? "Finansal Okuryazarlık Testi" : "Şeffaflık & Algı Ölçeği"}
+                        <div className="text-xs font-mono text-[#737373] dark:text-[#85858b]">
+                          Soru {idx + 1} ·{" "}
+                          {isLit ? "Finansal okuryazarlık" : "Şeffaflık algı ölçeği"}
                         </div>
-                        <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                        <h4 className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#ededed]">
                           {ev.question_text}
                         </h4>
                       </div>
@@ -1201,30 +1208,32 @@ export default function SurveyPage() {
                       {isLit && (
                         <div className="shrink-0">
                           {ev.is_correct ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Doğru
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#16a34a] dark:text-[#4cc38a]">
+                              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              <span>Doğru</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300 text-xs font-bold">
-                              <XCircle className="w-3.5 h-3.5" /> Hatalı
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#dc2626] dark:text-[#e5484d]">
+                              <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              <span>Hatalı</span>
                             </span>
                           )}
                         </div>
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div className="p-3 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/80">
-                        <span className="text-slate-500 block text-[11px] font-semibold">
-                          Sizin Yanıtınız:
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div className="p-3 rounded-lg bg-white dark:bg-[#191a1e] border border-black/[0.06] dark:border-white/[0.06]">
+                        <span className="text-[#737373] dark:text-[#85858b] block text-[11px] mb-0.5">
+                          Sizin yanıtınız
                         </span>
                         <span
-                          className={`font-semibold ${
+                          className={`font-medium ${
                             isLit
                               ? ev.is_correct
-                                ? "text-emerald-700 dark:text-emerald-400"
-                                : "text-rose-700 dark:text-rose-400"
-                              : "text-slate-800 dark:text-slate-200"
+                                ? "text-[#16a34a] dark:text-[#4cc38a]"
+                                : "text-[#dc2626] dark:text-[#e5484d]"
+                              : "text-[#171717] dark:text-[#ededed]"
                           }`}
                         >
                           {ev.user_choice_text}
@@ -1232,49 +1241,52 @@ export default function SurveyPage() {
                       </div>
 
                       {isLit && !ev.is_correct && (
-                        <div className="p-3 rounded-xl bg-white dark:bg-slate-900/80 border border-emerald-300 dark:border-emerald-800">
-                          <span className="text-emerald-600 block text-[11px] font-semibold">
-                            Doğru Yanıt:
+                        <div className="p-3 rounded-lg bg-white dark:bg-[#191a1e] border border-[#16a34a]/30">
+                          <span className="text-[#16a34a] dark:text-[#4cc38a] block text-[11px] mb-0.5">
+                            Doğru yanıt
                           </span>
-                          <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                          <span className="font-medium text-[#171717] dark:text-[#ededed]">
                             {ev.correct_choice_text}
                           </span>
                         </div>
                       )}
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60 text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
-                      <strong>💡 Bilimsel &amp; Yasal Gerekçe:</strong> {ev.explanation}
+                    <div className="p-3.5 rounded-lg bg-white dark:bg-[#191a1e] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#525252] dark:text-[#a1a1a6] leading-relaxed">
+                      <span className="font-medium text-[#171717] dark:text-[#ededed]">
+                        Bilimsel ve yasal gerekçe:
+                      </span>{" "}
+                      {ev.explanation}
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] dark:border-white/[0.06]">
               <button
                 type="button"
                 onClick={handleRestart}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 inline-flex items-center gap-2"
+                className="h-9 px-4 rounded-lg border border-black/[0.1] dark:border-white/[0.1] hover:bg-[#f4f4f5] dark:hover:bg-[#232428] text-xs font-medium text-[#525252] dark:text-[#a1a1a6] inline-flex items-center gap-1.5 transition-colors"
               >
-                <RotateCcw className="w-4 h-4" />
-                Testi Yeniden Çöz
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Testi yeniden çöz</span>
               </button>
 
               <div className="flex gap-2">
                 <Link
                   href="/glossary"
-                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-lg bg-[#f4f4f5] hover:bg-[#eaeaec] dark:bg-[#232428] dark:hover:bg-[#2c2d33] text-xs font-medium text-[#171717] dark:text-[#ededed] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <BookOpen className="w-4 h-4" />
-                  Finansal Sözlük
+                  <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Finansal sözlük</span>
                 </Link>
                 <Link
                   href="/evidence"
-                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                  className="h-9 px-4 rounded-lg bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316] text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
                 >
-                  <ShieldCheck className="w-4 h-4" />
-                  15 Resmi Kanıt Kartı
+                  <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>15 resmi kanıt kartı</span>
                 </Link>
               </div>
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import { ShieldCheck, Loader2 } from "lucide-react";
 import { API_BASE_URL, apiFetch } from "@/lib/api";
 
 interface SplashSettingsResponse {
@@ -131,76 +131,65 @@ export default function SplashScreen() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-between px-6 py-12 select-none bg-gradient-to-br from-slate-50 via-emerald-50/70 to-slate-100 dark:from-slate-950 dark:via-emerald-950/60 dark:to-slate-900 transition-opacity duration-700 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-between px-6 py-12 select-none bg-[#fafafa] dark:bg-[#121316] transition-opacity duration-500 ${
         fadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      {/* Üst Kurumsal Rozet */}
-      <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 dark:bg-slate-900/80 border border-emerald-200/80 dark:border-emerald-800/60 shadow-sm backdrop-blur-md">
-        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-        <span className="text-xs font-semibold tracking-wide text-emerald-800 dark:text-emerald-300 uppercase">
-          SPK & TEFAS & KAP Resmi Veri Doğrulama Mimarisi
+      {/* Üst Kurumsal Bilgi */}
+      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08]">
+        <ShieldCheck className="w-4 h-4 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+        <span className="text-xs font-mono text-[#525252] dark:text-[#a1a1a6]">
+          SPK · TEFAS · KAP doğrulamalı mimari
         </span>
       </div>
 
-      {/* Merkez Görsel + Site Başlığı + İlham Verici Söz */}
-      <div className="max-w-2xl w-full flex flex-col items-center text-center my-auto space-y-7">
-        {/* Nefes Alan / Parlayan Logo veya FG Amblemi */}
-        <div className="relative flex items-center justify-center">
-          <div className="absolute -inset-4 rounded-3xl bg-emerald-500/20 dark:bg-emerald-400/15 blur-xl animate-pulse" />
-          <div className="relative w-24 h-24 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 dark:from-emerald-500 dark:to-teal-700 shadow-2xl shadow-emerald-600/30 border-2 border-white/80 dark:border-slate-800 flex items-center justify-center overflow-hidden transition-transform duration-700 scale-100 animate-pulse">
-            {resolvedLogoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={resolvedLogoUrl}
-                alt={siteTitle}
-                className="w-full h-full object-contain p-2.5 bg-white dark:bg-slate-900"
-              />
-            ) : (
-              <span className="text-3xl font-black tracking-tighter text-white drop-shadow">
-                FG
-              </span>
-            )}
-          </div>
+      {/* Merkez Amblem, Başlık ve İlke Metni */}
+      <div className="max-w-xl w-full flex flex-col items-center text-center my-auto space-y-6">
+        <div className="w-16 h-16 rounded-2xl bg-[#171717] dark:bg-[#ededed] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center overflow-hidden">
+          {resolvedLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={resolvedLogoUrl}
+              alt={siteTitle}
+              className="w-full h-full object-contain p-2 bg-white dark:bg-[#191a1e]"
+            />
+          ) : (
+            <span className="text-xl font-mono font-semibold text-white dark:text-[#121316]">
+              FG
+            </span>
+          )}
         </div>
 
-        {/* Site Başlığı ve Alt Başlığı */}
-        <div className="space-y-1.5">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <div className="space-y-1">
+          <h1 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#ededed]">
             {siteTitle}
           </h1>
-          <p className="text-sm sm:text-base font-medium text-emerald-700 dark:text-emerald-400">
+          <p className="text-sm text-[#525252] dark:text-[#a1a1a6]">
             {siteSubtitle}
           </p>
         </div>
 
-        {/* Motive Edici / İlham Verici Söz Kartı */}
-        <div className="relative w-full max-w-xl px-7 py-6 rounded-2xl bg-white/85 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800/90 shadow-lg backdrop-blur-md">
-          <div className="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400 mb-2">
-            <Sparkles className="w-4 h-4" />
-            <span className="text-[11px] font-bold uppercase tracking-widest">
-              Finansal Okuryazarlık İlkesi
-            </span>
+        <div className="w-full px-6 py-5 rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] text-left border-l-2 border-l-[#1d4ed8] dark:border-l-[#3b82f6]">
+          <div className="text-xs font-mono text-[#737373] dark:text-[#85858b] mb-2">
+            Finansal okuryazarlık ilkesi
           </div>
-          <blockquote className="text-base sm:text-lg font-serif italic text-slate-800 dark:text-slate-100 leading-relaxed">
+          <blockquote className="text-sm sm:text-base text-[#171717] dark:text-[#ededed] leading-relaxed">
             “{selectedQuote}”
           </blockquote>
         </div>
       </div>
 
-      {/* Alt Yüklenme Göstergesi ve İlerleme Çubuğu */}
-      <div className="w-full max-w-md flex flex-col items-center space-y-3">
-        <div className="w-full h-2 rounded-full bg-slate-200/90 dark:bg-slate-800 overflow-hidden p-0.5">
+      {/* Alt Yüklenme Göstergesi */}
+      <div className="w-full max-w-sm flex flex-col items-center space-y-2.5">
+        <div className="w-full h-1 rounded-full bg-black/[0.08] dark:bg-white/[0.08] overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 transition-all duration-200 ease-out"
-            style={{ width: `${Math.min(100, Math.max(10, progress))}%` }}
+            className="h-full bg-[#1d4ed8] dark:bg-[#3b82f6] transition-transform duration-200 origin-left"
+            style={{ transform: `scaleX(${Math.min(100, Math.max(10, progress)) / 100})` }}
           />
         </div>
-        <div className="flex items-center justify-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-          <Loader2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 animate-spin" />
-          <span>
-            Resmi Finansal Veriler ve Güvenlik Protokolleri Doğrulanıyor...
-          </span>
+        <div className="flex items-center justify-center gap-2 text-xs text-[#737373] dark:text-[#85858b]">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+          <span>Finansal veriler doğrulanıyor</span>
         </div>
       </div>
     </div>

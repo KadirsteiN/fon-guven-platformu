@@ -88,7 +88,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [syncInfo, setSyncInfo] = useState<any>(null);
   const [announcement, setAnnouncement] = useState<any>({
     enabled: true,
-    text: "🎓 TÜBİTAK 2209-A Finansal Okuryazarlık & Fon Algı Araştırmamız yayında! Testi çözün ve seviyenizi anında öğrenin.",
+    text: "TÜBİTAK 2209-A Finansal Okuryazarlık ve Fon Algı Araştırması yayında. Testi çözerek seviyenizi görüntüleyin.",
     badge: "TÜBİTAK 2209-A",
     bg_color: "indigo",
     link_url: "/survey",
@@ -258,54 +258,56 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isLandingFullscreen) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100">
+      <div className="min-h-screen bg-[#121316] text-[#ededed]">
         {children}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex bg-[#fafafa] dark:bg-[#121316] text-[#171717] dark:text-[#ededed]">
       {/* Masaüstü Yan Menü (Sidebar) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-72 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
-          {/* Sol Menünün En Üstü: 🏠 Tanıtım Ekranına Dön Butonu (BÖLÜM 1) */}
-          <button
-            type="button"
-            onClick={returnToLanding}
-            className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600/10 via-blue-600/10 to-emerald-600/10 dark:from-indigo-500/20 dark:via-blue-500/20 dark:to-emerald-500/20 border border-indigo-200 dark:border-indigo-800/80 hover:border-indigo-400 text-xs font-extrabold text-indigo-700 dark:text-indigo-300 transition-all shadow-sm group"
-          >
-            <span className="flex items-center gap-2">
-              <Home className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>🏠 Tanıtım Ekranına Dön</span>
-            </span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-
+      <aside className="hidden lg:flex lg:flex-col lg:w-[264px] border-r border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0f1013] shrink-0">
+        <div className="p-4 border-b border-black/[0.08] dark:border-white/[0.08] space-y-3">
           <Link href="/dashboard" className="flex items-center gap-2.5">
             {resolvedLogoSrc ? (
               <img
                 src={resolvedLogoSrc}
                 alt={branding.site_title}
-                className="w-9 h-9 rounded-xl object-contain bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0"
+                className="w-8 h-8 rounded-lg object-contain bg-[#f4f4f5] dark:bg-[#191a1e] p-0.5 border border-black/[0.08] dark:border-white/[0.08] shrink-0"
               />
             ) : (
-              <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#171717] dark:bg-[#ededed] flex items-center justify-center text-white dark:text-[#121316] font-mono text-xs font-semibold shrink-0">
                 FG
               </div>
             )}
             <div className="min-w-0">
-              <div className="font-bold text-sm leading-tight text-slate-900 dark:text-white truncate">
+              <div className="font-semibold text-sm leading-tight text-[#171717] dark:text-[#ededed] truncate">
                 {branding.site_title}
               </div>
-              <div className="text-[11px] font-medium text-blue-600 dark:text-blue-400 truncate">
+              <div className="text-xs text-[#737373] dark:text-[#85858b] truncate mt-0.5">
                 {branding.site_subtitle}
               </div>
             </div>
           </Link>
+
+          <button
+            type="button"
+            onClick={returnToLanding}
+            className="w-full h-8 flex items-center justify-between px-3 rounded-lg bg-[#f4f4f5] dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] hover:bg-[#eaeaec] dark:hover:bg-[#232428] text-xs font-medium text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed] transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <Home className="w-4 h-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+              <span>Tanıtım ekranına dön</span>
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+          </button>
         </div>
 
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          <div className="px-2.5 pt-1 pb-2 text-xs text-[#737373] dark:text-[#85858b]">
+            Modüller
+          </div>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || (item.href === "/" && pathname === "/dashboard");
@@ -314,59 +316,71 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={enterDashboard}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                className={`relative h-9 flex items-center gap-2.5 px-2.5 rounded-lg text-[13.5px] transition-colors ${
                   active
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-[#171717]/[0.06] dark:bg-white/[0.08] text-[#171717] dark:text-[#ededed] font-medium"
+                    : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#171717]/[0.04] dark:hover:bg-white/[0.04] hover:text-[#171717] dark:hover:text-[#ededed]"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#1d4ed8] dark:bg-[#3b82f6]"
+                  />
+                )}
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    active
+                      ? "text-[#1d4ed8] dark:text-[#3b82f6]"
+                      : "text-[#737373] dark:text-[#85858b]"
+                  }`}
+                  strokeWidth={1.5}
+                />
                 <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
-          {/* Sol Menü Tema Değiştirici (BÖLÜM 2) */}
+        <div className="p-3 border-t border-black/[0.08] dark:border-white/[0.08] space-y-2.5 text-xs">
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-sm"
+            className="w-full h-9 flex items-center justify-between px-3 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-[#f4f4f5] dark:bg-[#191a1e] hover:bg-[#eaeaec] dark:hover:bg-[#232428] text-xs font-medium text-[#171717] dark:text-[#ededed] transition-colors"
             title="Açık / Koyu Tema Değiştir"
           >
             <span className="flex items-center gap-2">
               {darkMode ? (
                 <>
-                  <Sun className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>☀️ Açık Tema</span>
+                  <Sun className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
+                  <span>Açık tema</span>
                 </>
               ) : (
                 <>
-                  <Moon className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span>🌙 Koyu Tema</span>
+                  <Moon className="w-4 h-4 text-[#737373] shrink-0" strokeWidth={1.5} />
+                  <span>Koyu tema</span>
                 </>
               )}
             </span>
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
-              {darkMode ? "Koyu Aktif" : "Açık Aktif"}
+            <span className="font-mono text-[11px] text-[#737373] dark:text-[#85858b]">
+              {darkMode ? "Koyu" : "Açık"}
             </span>
           </button>
 
-          <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60">
-            <div className="flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-300">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              Gerçek Veri İlkesi Aktif
+          <div className="p-3 rounded-xl bg-[#fafafa] dark:bg-[#16171b] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
+            <div className="flex items-center gap-1.5 font-medium text-[#171717] dark:text-[#ededed]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#16a34a] dark:text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+              <span>Gerçek veri ilkesi</span>
             </div>
-            <p className="mt-0.5 text-[11px] text-emerald-700 dark:text-emerald-400 leading-snug">
-              Tüm fon fiyatları canlı TEFAS/PostgreSQL kayıtlarından; hukuki iddialar
-              6362 sayılı SPKn ve SPK Tebliğlerinden beslenir.
+            <p className="text-[11px] text-[#525252] dark:text-[#85858b] leading-relaxed">
+              Fon fiyatları TEFAS/PostgreSQL kayıtlarından, hukuki atıflar 6362 sayılı SPKn ve SPK tebliğlerinden beslenir.
             </p>
             {syncInfo?.database_state?.latest_price_date && (
-              <div className="mt-1.5 pt-1.5 border-t border-emerald-200/60 dark:border-emerald-800/50 flex items-center gap-1 text-[10px] text-emerald-800 dark:text-emerald-300 font-medium">
-                <RefreshCw className="w-3 h-3" />
-                Son TEFAS Verisi: {syncInfo.database_state.latest_price_date} (
-                {syncInfo.database_state.tracked_funds_count} Fon)
+              <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#85858b]">
+                <RefreshCw className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                <span>
+                  {syncInfo.database_state.latest_price_date} · {syncInfo.database_state.tracked_funds_count} fon
+                </span>
               </div>
             )}
           </div>
@@ -380,24 +394,30 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col z-10 p-4">
-            <div className="pb-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+          <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-[#0f1013] h-full flex flex-col z-10 p-4 border-r border-black/[0.08] dark:border-white/[0.08]">
+            <div className="pb-3 border-b border-black/[0.08] dark:border-white/[0.08] space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-sm">{branding.site_title}</span>
+                <span className="font-semibold text-sm text-[#171717] dark:text-[#ededed]">
+                  {branding.site_title}
+                </span>
                 <button
                   onClick={() => setMobileOpen(false)}
-                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="p-1.5 rounded-lg hover:bg-[#f4f4f5] dark:hover:bg-[#191a1e] text-[#525252] dark:text-[#a1a1a6]"
+                  aria-label="Menüyü kapat"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
               <button
                 type="button"
                 onClick={returnToLanding}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs font-extrabold text-indigo-700 dark:text-indigo-300"
+                className="w-full h-9 flex items-center justify-between px-3 rounded-lg bg-[#f4f4f5] dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-[#525252] dark:text-[#a1a1a6]"
               >
-                <span>🏠 Tanıtım Ekranına Dön</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span className="flex items-center gap-2">
+                  <Home className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Tanıtım ekranına dön</span>
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </div>
             <nav className="flex-1 py-3 space-y-1 overflow-y-auto">
@@ -409,39 +429,44 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     onClick={enterDashboard}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                    className={`h-9 flex items-center gap-2.5 px-3 rounded-lg text-sm transition-colors ${
                       active
-                        ? "bg-blue-600 text-white"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        ? "bg-[#171717]/[0.06] dark:bg-white/[0.08] text-[#171717] dark:text-[#ededed] font-medium"
+                        : "text-[#525252] dark:text-[#a1a1a6] hover:bg-[#f4f4f5] dark:hover:bg-[#191a1e]"
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? "text-[#1d4ed8] dark:text-[#3b82f6]" : "text-[#737373] dark:text-[#85858b]"
+                      }`}
+                      strokeWidth={1.5}
+                    />
                     <span>{item.label}</span>
                   </Link>
                 );
               })}
             </nav>
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="pt-3 border-t border-black/[0.08] dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200"
+                className="w-full h-9 flex items-center justify-between px-3 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-[#f4f4f5] dark:bg-[#191a1e] text-xs font-medium text-[#171717] dark:text-[#ededed]"
               >
                 <span className="flex items-center gap-2">
                   {darkMode ? (
                     <>
-                      <Sun className="w-4 h-4 text-amber-400" />
-                      <span>☀️ Açık Tema</span>
+                      <Sun className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                      <span>Açık tema</span>
                     </>
                   ) : (
                     <>
-                      <Moon className="w-4 h-4 text-indigo-600" />
-                      <span>🌙 Koyu Tema</span>
+                      <Moon className="w-4 h-4 text-[#737373]" strokeWidth={1.5} />
+                      <span>Koyu tema</span>
                     </>
                   )}
                 </span>
-                <span className="text-[10px] text-slate-500">
-                  {darkMode ? "Koyu Aktif" : "Açık Aktif"}
+                <span className="font-mono text-[11px] text-[#737373] dark:text-[#85858b]">
+                  {darkMode ? "Koyu" : "Açık"}
                 </span>
               </button>
             </div>
@@ -453,68 +478,68 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Canlı Duyuru & Bilgi Bandı (Admin Kontrollü) */}
         {announcement?.enabled && !announcementDismissed && (
-          <div className="bg-gradient-to-r from-indigo-700 via-blue-700 to-indigo-800 text-white text-xs font-medium py-2 px-4 px-lg-8 flex items-center justify-between gap-3 shadow-inner z-40">
+          <div className="bg-[#17181c] dark:bg-[#191a1e] text-[#ededed] text-xs py-2 px-4 lg:px-6 flex items-center justify-between gap-3 border-b border-white/[0.08] z-40">
             <Link
               href={announcement.link_url || "/survey"}
-              className="flex items-center gap-2 hover:underline min-w-0 flex-1"
+              className="flex items-center gap-2.5 hover:text-white min-w-0 flex-1 transition-colors"
             >
-              <span className="px-2 py-0.5 rounded-full bg-white/20 text-white font-bold text-[10px] shrink-0">
+              <span className="px-2 py-0.5 rounded bg-white/[0.1] text-[#ededed] font-mono text-[11px] shrink-0">
                 {announcement.badge || "TÜBİTAK 2209-A"}
               </span>
-              <span className="truncate">{announcement.text}</span>
-              <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-80" />
+              <span className="truncate text-[#d4d4d8]">
+                {String(announcement.text || "").replace(/[🎓🚀✨📊💎]/g, "").trim()}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#a1a1a6]" strokeWidth={1.5} />
             </Link>
             <button
               type="button"
               onClick={() => setAnnouncementDismissed(true)}
-              className="p-1 rounded hover:bg-white/10 shrink-0 text-white/80 hover:text-white"
+              className="p-1 rounded hover:bg-white/10 shrink-0 text-[#a1a1a6] hover:text-white transition-colors"
               title="Kapat"
+              aria-label="Duyuruyu kapat"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         )}
 
         {/* Üst Bilgi Çubuğu (Header) */}
-        <header className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur px-4 lg:px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+        <header className="h-14 border-b border-black/[0.08] dark:border-white/[0.08] bg-white/95 dark:bg-[#121316]/95 backdrop-blur px-4 lg:px-6 flex items-center justify-between sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800"
+              className="lg:hidden p-2 rounded-lg border border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#a1a1a6]"
               aria-label="Menüyü Aç"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" strokeWidth={1.5} />
             </button>
-            <div>
-              <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="min-w-0">
+              <h1 className="text-sm font-semibold text-[#171717] dark:text-[#ededed] flex items-center gap-2 truncate">
                 {resolvedLogoSrc && (
                   <img
                     src={resolvedLogoSrc}
                     alt={branding.site_title}
-                    className="w-6 h-6 rounded-lg object-contain lg:hidden shrink-0"
+                    className="w-5 h-5 rounded object-contain lg:hidden shrink-0"
                   />
                 )}
-                <span>
-                  {branding.site_title} — {branding.site_subtitle}
+                <span className="truncate">{branding.site_title}</span>
+                <span className="text-[#737373] dark:text-[#85858b] font-normal hidden md:inline">
+                  · {branding.site_subtitle}
                 </span>
               </h1>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                Fonlara Güven & Kanıt Merkezi • Fon Şeffaflık Kontrolü • Fon
-                Bültenleri & Raporlar • Fon Performans Analizi • Sanal Sepet
-                Laboratuvarı
-              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-medium">
-              SPKn Md. 52-53 & TEFAS Doğrulamalı
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-md bg-[#f4f4f5] dark:bg-[#191a1e] text-[#525252] dark:text-[#a1a1a6] border border-black/[0.08] dark:border-white/[0.08]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] dark:bg-[#4cc38a]" />
+              SPKn Md. 52-53 · TEFAS
             </span>
           </div>
         </header>
 
         {/* Sayfa İçeriği */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
 

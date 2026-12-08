@@ -398,19 +398,20 @@ export default function RealReturnSimulator({
 
   if (!open) {
     return (
-      <div className="p-5 rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-          <strong className="text-slate-900 dark:text-white">
+      <div className="p-5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#191a1e] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="text-xs sm:text-sm text-[#525252] dark:text-[#a1a1a6]">
+          <span className="font-medium text-[#171717] dark:text-[#ededed]">
             Bu getiri enflasyon (TÜFE), yönetim ücreti ve stopaj vergisi sonrası net ne kadar?
-          </strong>{" "}
-          Aynı dönemde Gram Altın, Dolar, Euro, BIST 100, S&amp;P 500 ve Mevduat ile anında kıyaslayın.
+          </span>{" "}
+          Aynı dönemde Gram Altın, Dolar, Euro, BIST 100, S&amp;P 500 ve Mevduat ile kıyaslayın.
         </div>
         <button
           type="button"
           onClick={handleOpen}
-          className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm inline-flex items-center gap-2 shrink-0"
+          className="h-9 px-4 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-medium inline-flex items-center gap-2 shrink-0 transition-colors"
         >
-          📊 Reel Getiri &amp; Küresel Benchmark Simülatörünü Aç
+          <Calculator className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>Reel getiri ve benchmark simülatörünü aç</span>
         </button>
       </div>
     );
@@ -485,26 +486,25 @@ export default function RealReturnSimulator({
   );
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-300 dark:border-blue-800 p-5 sm:p-6 space-y-6 shadow-sm">
+    <div className="rounded-xl bg-white dark:bg-[#191a1e] border border-black/[0.08] dark:border-white/[0.08] p-5 sm:p-6 space-y-6">
       {/* Üst Başlık */}
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full mb-1.5">
-            <Calculator className="w-3.5 h-3.5" />
-            Canlı Reel Getiri &amp; Küresel Benchmark Simülatörü (Anlık Hesaplama)
-          </span>
-          <h3 className="text-base sm:text-lg font-bold">
-            {fundLabel} • {sim.actual_start_date} &rarr; {sim.actual_end_date} (
-            {sim.days} Takvim Günü / {formatNumberTR(sim.years, 2)} Yıl)
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#85858b]">
+            <Calculator className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#3b82f6]" strokeWidth={1.5} />
+            <span>Reel getiri ve küresel benchmark simülatörü</span>
+          </div>
+          <h3 className="text-base sm:text-lg font-medium text-[#171717] dark:text-[#ededed]">
+            {fundLabel} · {sim.actual_start_date} &rarr; {sim.actual_end_date} ({sim.days} gün / {formatNumberTR(sim.years, 2)} yıl)
           </h3>
         </div>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+          className="p-1.5 rounded-lg text-[#737373] hover:bg-[#f4f4f5] dark:hover:bg-[#232428] transition-colors"
           aria-label="Kapat"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
@@ -664,42 +664,42 @@ export default function RealReturnSimulator({
       </div>
 
       {/* Sekme Seçiciler */}
-      <div className="flex flex-wrap gap-2">
+      <div className="p-1 rounded-xl bg-[#fafafa] dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] flex flex-wrap gap-1">
         <button
           type="button"
           onClick={() => setTab("A")}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all ${
+          className={`flex-1 min-w-[200px] h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
             tab === "A"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
+              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+              : "text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
           }`}
         >
-          <Percent className="w-4 h-4" />
-          Bölüm 1: Net Reel Getiri &amp; Kesinti Analizi
+          <Percent className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>Net reel getiri ve kesinti analizi</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("B")}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all ${
+          className={`flex-1 min-w-[200px] h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
             tab === "B"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
+              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+              : "text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
           }`}
         >
-          <Globe2 className="w-4 h-4" />
-          Bölüm 2: Küresel &amp; Yerel Yatırım Araçları Benchmark Kıyaslaması
+          <Globe2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>Küresel ve yerel benchmark kıyaslaması</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("C")}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all ${
+          className={`flex-1 min-w-[200px] h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
             tab === "C"
-              ? "bg-amber-600 text-white shadow-sm"
-              : "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 hover:bg-amber-100"
+              ? "bg-[#171717] dark:bg-[#ededed] text-white dark:text-[#121316]"
+              : "text-[#525252] dark:text-[#a1a1a6] hover:text-[#171717] dark:hover:text-[#ededed]"
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
-          📉 Bölüm 3: 10 Yıllık Bileşik Yönetim Ücreti Erimesi (Servet Projeksiyonu)
+          <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>10 yıllık bileşik yönetim ücreti erimesi</span>
         </button>
       </div>
 
