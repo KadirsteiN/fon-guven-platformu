@@ -1458,16 +1458,16 @@ export default function RealReturnSimulator({
         );
       })()}
 
-      {/* Akademik Metodoloji ve Fisher Denklemi Kutusu (TÜBİTAK 2209-A) — Varsayılan Kapalı */}
+      {/* Metodoloji ve Fisher Denklemi Kutusu — Varsayılan Kapalı */}
       <details
-        className="group rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-indigo-200 dark:border-indigo-900/60 p-4 sm:p-5 space-y-3"
+        className="group rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] p-4 sm:p-5 space-y-3"
       >
-        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-indigo-800 dark:text-indigo-300">
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
           <span>
-            📐 Metodoloji ve Formülleri Gör (Fisher Denklemi &amp; Akademik Metrikler)
+            Metodoloji ve formüller (Fisher denklemi ve kesinti adımları)
           </span>
-          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-            Tıkla &amp; Aç
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#9aa4b2]">
+            Aç / kapat
           </span>
         </summary>
 

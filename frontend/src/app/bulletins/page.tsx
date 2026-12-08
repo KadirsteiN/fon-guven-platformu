@@ -16,6 +16,10 @@ import {
   formatNumberTR,
   trackTelemetryEvent,
 } from "@/lib/api";
+import { sanitizePublicText } from "@/lib/publicText";
+import KnowledgeHubNav from "@/components/KnowledgeHubNav";
+import AnimatedList from "@/components/motion/AnimatedList";
+import { DataTag, PageHeader, SourceNote } from "@/components/ui";
 
 const FALLBACK_BULLETINS: any[] = [
   {
@@ -301,7 +305,10 @@ export default function BulletinsPage() {
             : FALLBACK_BULLETINS.map((item, i) => normalizeBulletinItem(item, i));
 
         setBulletins(normalized);
-        if (normalized.length > 0) {
+        const qId = Number(new URLSearchParams(window.location.search).get("id") || 0);
+        if (qId && normalized.some((x: any) => x.id === qId)) {
+          setSelectedBulletinId(qId);
+        } else if (normalized.length > 0) {
           setSelectedBulletinId(normalized[0]?.id ?? 1);
         }
 
@@ -447,19 +454,12 @@ export default function BulletinsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Başlık */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-1">
-        <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
-          <FileText className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-          <span>Fon bültenleri ve raporlar · 7 başlıklı kaynak atıflı özet · {safeBulletins.length} belge</span>
-        </div>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-          Fon bültenleri, resmi KAP/SPK duyuruları ve dönem karşılaştırma
-        </h2>
-        <p className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2]">
-          Her bülten özetinde kesin resmi veriler ile kurum veya yönetici yorumları birbirinden ayrılır.
-        </p>
-      </div>
+      <PageHeader
+        title="Bilgi Merkezi · Fon Bültenleri"
+        description="Fonların dönemsel KAP/SPK bültenlerini kaynak atıflı yedi başlıkta okuyun; kesin veriler ile kurum beklentilerini ayrı görün ve dönemler arası değişimi karşılaştırın."
+      />
+
+      <KnowledgeHubNav />
 
       {/* BÖLÜM 1: Dönem Karşılaştırma Motoru */}
       <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
@@ -583,50 +583,57 @@ export default function BulletinsPage() {
         <div className="p-6 text-sm text-[#737373] dark:text-[#7b8696]">Bültenler yükleniyor</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Sol: Bülten Listesi */}
-          <div className="lg:col-span-5 space-y-2 max-h-[750px] overflow-y-auto pr-1">
-            {(filteredBulletins || []).map((b, idx) => {
-              const active = activeBulletin?.id === b?.id;
-              return (
-                <button
-                  key={b?.id ?? idx}
-                  type="button"
-                  onClick={() => {
-                    setSelectedBulletinId(b?.id);
-                    trackTelemetryEvent({
-                      event_type: "BULLETIN_OPEN",
-                      module_name: "bulletins",
-                      fund_code: b?.fund_code || null,
-                      bulletin_id: b?.id,
-                      metadata: {
-                        bulletin_title: b?.title || "",
-                        institution: b?.source_institution || "",
-                      },
-                    });
-                  }}
-                  className={`w-full text-left p-4 rounded-xl border transition-colors ${
-                    active
-                      ? "bg-[#1d4ed8]/[0.06] dark:bg-[#5b9cff]/[0.12] border-[#1d4ed8] dark:border-[#5b9cff]"
-                      : "bg-white dark:bg-[#101722] border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#737373] dark:text-[#7b8696] mb-1">
-                    <span className="truncate">
-                      {b?.period_covered || "2026-10"} · {b?.fund_code || "KAP"}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] shrink-0">
-                      Resmi özet
-                    </span>
-                  </div>
-                  <div className="font-medium text-xs sm:text-sm leading-snug text-[#171717] dark:text-[#e8ebf0]">
-                    {b?.title || "Resmi Fon Bülteni"}
-                  </div>
-                  <div className="mt-1.5 text-xs text-[#737373] dark:text-[#7b8696]">
-                    {b?.source_institution || "KAP"} · {b?.publish_date || "2026-10-16"}
-                  </div>
-                </button>
-              );
-            })}
+          {/* Sol: Bülten Listesi (AnimatedList) */}
+          <div
+            data-lenis-prevent
+            className="lg:col-span-5 max-h-[750px] overflow-y-auto pr-1"
+          >
+            <AnimatedList
+              items={filteredBulletins || []}
+              keyOf={(b, idx) => b?.id ?? idx}
+              className="space-y-2"
+              renderItem={(b) => {
+                const active = activeBulletin?.id === b?.id;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedBulletinId(b?.id);
+                      trackTelemetryEvent({
+                        event_type: "BULLETIN_OPEN",
+                        module_name: "bulletins",
+                        fund_code: b?.fund_code || null,
+                        bulletin_id: b?.id,
+                        metadata: {
+                          bulletin_title: b?.title || "",
+                          institution: b?.source_institution || "",
+                        },
+                      });
+                    }}
+                    className={`w-full text-left p-4 rounded-xl border transition-colors ${
+                      active
+                        ? "bg-[#1d4ed8]/[0.06] dark:bg-[#5b9cff]/[0.12] border-[#1d4ed8] dark:border-[#5b9cff]"
+                        : "bg-white dark:bg-[#101722] border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#737373] dark:text-[#7b8696] mb-1">
+                      <span className="truncate">
+                        {b?.period_covered || "2026-10"} · {b?.fund_code || "KAP"}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] shrink-0">
+                        Resmî özet
+                      </span>
+                    </div>
+                    <div className="font-medium text-xs sm:text-sm leading-snug text-[#171717] dark:text-[#e8ebf0]">
+                      {sanitizePublicText(b?.title || "Resmî Fon Bülteni")}
+                    </div>
+                    <div className="mt-1.5 text-xs text-[#737373] dark:text-[#7b8696]">
+                      {b?.source_institution || "KAP"} · {b?.publish_date || "2026-10-16"}
+                    </div>
+                  </button>
+                );
+              }}
+            />
           </div>
 
           {/* Sağ: 7 Zorunlu Başlıklı Kaynak Atıflı Özet */}

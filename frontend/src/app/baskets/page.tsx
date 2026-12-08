@@ -1,18 +1,43 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, Play, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import {
-  Briefcase,
-  Play,
-  AlertTriangle,
-  Plus,
-  Trash2,
-  Grid,
-  ShieldCheck,
-} from "lucide-react";
-import { apiFetch, formatCurrencyTL, formatNumberTR, trackTelemetryEvent } from "@/lib/api";
+  apiFetch,
+  formatCurrencyTL,
+  formatNumberTR,
+  trackTelemetryEvent,
+} from "@/lib/api";
+import { signedPct } from "@/lib/marketData";
 import SvgLineChart from "@/components/SvgLineChart";
 import RealReturnSimulator from "@/components/RealReturnSimulator";
+import CountUp from "@/components/motion/CountUp";
+import {
+  Card,
+  DataTag,
+  ErrorBox,
+  PageHeader,
+  PosNeg,
+  SourceNote,
+  Tabs,
+  btnPrimary,
+} from "@/components/ui";
+
+const ALLOC_COLORS = [
+  "#5b9cff",
+  "#2dd4bf",
+  "#d97706",
+  "#9aa4b2",
+  "#e06c75",
+  "#16a34a",
+];
+
+const PORTFOLIO_TABS = [
+  { key: "SIM_CHART", label: "Performans ve Getiri Katkısı" },
+  { key: "CORRELATION", label: "Korelasyon Matrisi ve Çeşitlendirme" },
+  { key: "REAL_RETURN", label: "Reel Getiri ve Benchmark" },
+];
 
 export default function BasketsPage() {
   const [availableFunds, setAvailableFunds] = useState<string[]>([
@@ -22,11 +47,11 @@ export default function BasketsPage() {
     "MAC",
     "IPB",
   ]);
-  const [basketName, setBasketName] = useState(
-    "TÜBİTAK 2209-A Dengeli Test Sepeti (40.000 TL)"
-  );
+  const [basketName, setBasketName] = useState("Dengeli Sanal Portföy");
   const [startDate, setStartDate] = useState("2026-01-03");
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [endDate, setEndDate] = useState(
+    () => new Date().toISOString().split("T")[0]
+  );
   const [allocations, setAllocations] = useState([
     { fund_code: "AFT", amount_tl: 10000 },
     { fund_code: "TTA", amount_tl: 12000 },
@@ -35,36 +60,42 @@ export default function BasketsPage() {
   ]);
   const [simResult, setSimResult] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeRightTab, setActiveRightTab] = useState<"SIM_CHART" | "CORRELATION" | "REAL_RETURN">(
-    "SIM_CHART"
-  );
+  const [error, setError] = useState<string | null>(null);
+  const [activeRightTab, setActiveRightTab] = useState<string>("SIM_CHART");
 
-  const runSimulation = async (customStart?: string, customEnd?: string) => {
+  const runSimulation = async (
+    customAlloc?: Array<{ fund_code: string; amount_tl: number }>,
+    customStart?: string,
+    customEnd?: string
+  ) => {
+    const allocs = customAlloc || allocations;
     const sDate = customStart || startDate;
     const eDate = customEnd || endDate;
     setLoading(true);
+    setError(null);
     try {
       const res = await apiFetch<any>("/api/baskets/simulate", {
         method: "POST",
         body: JSON.stringify({
-          allocations,
+          allocations: allocs,
           start_date: sDate,
           end_date: eDate,
         }),
       });
       setSimResult(res);
-      // Arka planda telemetri için fon kodları ve tutar kaydedilir
       trackTelemetryEvent({
         event_type: "BASKET_SIMULATE",
         module_name: "baskets",
         metadata: {
-          fund_codes: allocations.map((a) => a.fund_code),
-          total_amount: allocations.reduce(
+          fund_codes: allocs.map((a) => a.fund_code),
+          total_amount: allocs.reduce(
             (sum, a) => sum + (Number(a.amount_tl) || 0),
             0
           ),
         },
       });
+    } catch (e: any) {
+      setError(e?.message || "Portföy simülasyonu çalıştırılamadı.");
     } finally {
       setLoading(false);
     }
@@ -78,16 +109,35 @@ export default function BasketsPage() {
     const pastStr = past.toISOString().split("T")[0];
     setStartDate(pastStr);
     setEndDate(todayStr);
-    runSimulation(pastStr, todayStr);
+    runSimulation(allocations, pastStr, todayStr);
   };
 
   useEffect(() => {
-    apiFetch<any>("/api/funds").then((res) => {
-      if (res?.funds?.length > 0) {
-        setAvailableFunds(res.funds.map((f: any) => f.fund_code));
-      }
-    });
+    apiFetch<any>("/api/funds")
+      .then((res) => {
+        if (res?.funds?.length > 0) {
+          setAvailableFunds(res.funds.map((f: any) => f.fund_code));
+        }
+      })
+      .catch(() => {});
+
+    const sp = new URLSearchParams(window.location.search);
+    const addCode = (sp.get("add") || "").trim().toUpperCase();
+    if (addCode) {
+      setAvailableFunds((prev) =>
+        prev.includes(addCode) ? prev : [addCode, ...prev]
+      );
+      const exists = allocations.some((a) => a.fund_code === addCode);
+      const nextAllocs = exists
+        ? allocations
+        : [...allocations, { fund_code: addCode, amount_tl: 10000 }];
+      setAllocations(nextAllocs);
+      runSimulation(nextAllocs);
+      return;
+    }
+
     runSimulation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateAllocation = (
@@ -113,6 +163,12 @@ export default function BasketsPage() {
     setAllocations(allocations.filter((_, i) => i !== idx));
   };
 
+  const totalInputAmount = useMemo(
+    () =>
+      allocations.reduce((sum, a) => sum + Math.max(0, Number(a.amount_tl) || 0), 0),
+    [allocations]
+  );
+
   const chartData =
     simResult?.daily_series?.map((d: any) => ({
       date: d.date,
@@ -120,16 +176,20 @@ export default function BasketsPage() {
       normalized_100: d.normalized_100,
     })) || [];
 
-  // MODÜL 4: Pearson Korelasyon Katsayısı Matrisi (r) ve Sahte Çeşitlendirme (Overlap) Analizi
   const correlationAnalysis = useMemo(() => {
     const uniqueCodes = Array.from(
-      new Set(allocations.map((a) => String(a.fund_code || "").trim().toUpperCase()).filter(Boolean))
+      new Set(
+        allocations
+          .map((a) => String(a.fund_code || "").trim().toUpperCase())
+          .filter(Boolean)
+      )
     );
     if (uniqueCodes.length < 2) return null;
 
-    const series = Array.isArray(simResult?.daily_series) ? simResult.daily_series : [];
+    const series = Array.isArray(simResult?.daily_series)
+      ? simResult.daily_series
+      : [];
 
-    // Bilinen fon çiftleri için referans korelasyon tablosu (gerçek günlük seriyi destekler)
     const fallbackPairCorr = (c1: string, c2: string): number => {
       if (c1 === c2) return 1.0;
       const pair = [c1, c2].sort().join("_");
@@ -153,11 +213,11 @@ export default function BasketsPage() {
       };
       if (known[pair] !== undefined) return known[pair];
       let h = 0;
-      for (let i = 0; i < pair.length; i++) h = (h * 31 + pair.charCodeAt(i)) % 1000;
+      for (let i = 0; i < pair.length; i++)
+        h = (h * 31 + pair.charCodeAt(i)) % 1000;
       return Number(((h % 85) / 100 + 0.08).toFixed(2));
     };
 
-    // Günlük getiri serilerinden gerçek Pearson r hesaplama
     const dailyReturnsByFund: Record<string, number[]> = {};
     uniqueCodes.forEach((c) => {
       dailyReturnsByFund[c] = [];
@@ -224,11 +284,15 @@ export default function BasketsPage() {
     }
 
     const avgPositiveCorr = pairCount > 0 ? pairSum / pairCount : 0.35;
-    // Ağırlık yoğunlaşması (HHI) cezası + ortalama korelasyon cezası ile 0-100 Çeşitlendirme Kalitesi Skoru
-    const totalAmt = allocations.reduce((s, a) => s + (Number(a.amount_tl) || 0), 0);
+    const totalAmt = allocations.reduce(
+      (s, a) => s + (Number(a.amount_tl) || 0),
+      0
+    );
     const maxWeight =
       totalAmt > 0
-        ? Math.max(...allocations.map((a) => (Number(a.amount_tl) || 0) / totalAmt))
+        ? Math.max(
+            ...allocations.map((a) => (Number(a.amount_tl) || 0) / totalAmt)
+          )
         : 0.5;
     const concentrationPenalty = Math.max(0, (maxWeight - 0.4) * 35);
     const overlapPenalty = highOverlapPairs.length * 14;
@@ -248,44 +312,37 @@ export default function BasketsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Üst Başlık Bandı */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
-              <Briefcase className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-              <span>Sanal sepet laboratuvarı · Portföy simülasyonu ve korelasyon</span>
-            </div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-              Özel TL tutarlarıyla sanal sepet kurulumu ve korelasyon (r) analizi
-            </h2>
-          </div>
-          <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] border border-black/[0.06] dark:border-white/[0.06]">
-            Senaryo simülasyonu
+      <PageHeader
+        title="Portföyüm"
+        description="Fon ağırlıklarını TL tutarıyla belirleyerek geçmiş gerçek TEFAS fiyatları üzerinde sanal portföy simülasyonu çalıştırın ve fonlar arası korelasyonu inceleyin."
+        right={
+          <span className="inline-flex items-center h-7 px-2.5 rounded-md font-mono text-xs border border-black/[0.1] dark:border-white/[0.12] bg-[#eeeeea] dark:bg-[#101722] text-[#525252] dark:text-[#9aa4b2]">
+            Sanal simülasyon · gerçek alım-satım emri oluşturmaz
           </span>
-        </div>
-      </div>
+        }
+      />
 
-      {/* YAN YANA 2 SÜTUNLU MİMARİ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* SOL SÜTUN (4/12): SEPET KURULUM FORMU */}
-        <div className="lg:col-span-4 p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4 lg:sticky lg:top-20">
+      {error && <ErrorBox message={error} onRetry={() => runSimulation()} />}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* SOL SÜTUN: Portföy Kurulumu */}
+        <Card className="lg:col-span-4 p-5 space-y-4 lg:sticky lg:top-20">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-            <span className="text-xs font-medium text-[#171717] dark:text-[#e8ebf0]">
-              Sepet oluşturucu
+            <span className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
+              Portföy bileşimi
             </span>
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="inline-flex rounded-md border border-black/[0.08] dark:border-white/[0.08] p-0.5">
               {[
-                { label: "1 ay", months: 1 },
-                { label: "3 ay", months: 3 },
-                { label: "6 ay", months: 6 },
-                { label: "1 yıl", months: 12 },
+                { label: "1A", months: 1 },
+                { label: "3A", months: 3 },
+                { label: "6A", months: 6 },
+                { label: "1Y", months: 12 },
               ].map((p) => (
                 <button
                   key={p.label}
                   type="button"
                   onClick={() => applyQuickPeriod(p.months)}
-                  className="h-7 px-2.5 rounded-md bg-[#eeeeea] hover:bg-[#171717] hover:text-white dark:bg-[#151e2c] dark:hover:bg-[#e8ebf0] dark:hover:text-[#0b1018] text-xs font-medium text-[#525252] dark:text-[#9aa4b2] transition-colors"
+                  className="h-6 px-2 rounded text-xs font-mono text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
                 >
                   {p.label}
                 </button>
@@ -295,8 +352,8 @@ export default function BasketsPage() {
 
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1">
-                Sanal sepet adı
+              <label className="text-xs text-[#737373] dark:text-[#7b8696] block mb-1">
+                Sanal portföy adı
               </label>
               <input
                 type="text"
@@ -307,7 +364,7 @@ export default function BasketsPage() {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1">
+                <label className="text-xs text-[#737373] dark:text-[#7b8696] block mb-1">
                   Başlangıç
                 </label>
                 <input
@@ -318,7 +375,7 @@ export default function BasketsPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1">
+                <label className="text-xs text-[#737373] dark:text-[#7b8696] block mb-1">
                   Bitiş
                 </label>
                 <input
@@ -331,13 +388,49 @@ export default function BasketsPage() {
             </div>
           </div>
 
+          {/* Dağılım Çubuğu */}
+          {totalInputAmount > 0 && (
+            <div className="space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#737373] dark:text-[#7b8696]">
+                  Ağırlık dağılımı
+                </span>
+                <span className="font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
+                  {formatCurrencyTL(totalInputAmount)}
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-black/[0.06] dark:bg-white/[0.06]">
+                {allocations.map((a, idx) => {
+                  const w =
+                    totalInputAmount > 0
+                      ? (Math.max(0, Number(a.amount_tl) || 0) /
+                          totalInputAmount) *
+                        100
+                      : 0;
+                  return (
+                    <div
+                      key={`${a.fund_code}-${idx}`}
+                      style={{
+                        width: `${w}%`,
+                        backgroundColor:
+                          ALLOC_COLORS[idx % ALLOC_COLORS.length],
+                      }}
+                      title={`${a.fund_code}: %${w.toFixed(1)}`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Fon Kalemleri */}
-          <div className="space-y-2.5 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <div className="space-y-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2]">
-                Sepetteki fonlar ve tutar (TL)
+              <span className="text-xs text-[#737373] dark:text-[#7b8696]">
+                Fonlar ve tutar (TL)
               </span>
               <button
+                type="button"
                 onClick={addRow}
                 className="text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] inline-flex items-center gap-1 hover:underline"
               >
@@ -346,402 +439,398 @@ export default function BasketsPage() {
               </button>
             </div>
 
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
-              {allocations.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-2 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] flex items-center gap-2"
-                >
-                  <select
-                    value={item.fund_code}
-                    onChange={(e) =>
-                      updateAllocation(idx, "fund_code", e.target.value)
-                    }
-                    className="h-8 px-2 rounded-md bg-white dark:bg-[#101722] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono font-medium text-[#171717] dark:text-[#e8ebf0]"
+            <div
+              data-lenis-prevent
+              className="space-y-2 max-h-64 overflow-y-auto pr-0.5"
+            >
+              {allocations.map((item, idx) => {
+                const weightPct =
+                  totalInputAmount > 0
+                    ? ((Number(item.amount_tl) || 0) / totalInputAmount) * 100
+                    : 0;
+                return (
+                  <div
+                    key={idx}
+                    className="p-2 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] flex items-center gap-2"
                   >
-                    {availableFunds.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    value={item.amount_tl}
-                    min={100}
-                    step={1000}
-                    onChange={(e) =>
-                      updateAllocation(
-                        idx,
-                        "amount_tl",
-                        Number(e.target.value) || 0
-                      )
-                    }
-                    className="w-full h-8 px-2.5 rounded-md bg-white dark:bg-[#101722] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]"
-                  />
-                  <button
-                    onClick={() => removeRow(idx)}
-                    className="p-1.5 text-[#737373] hover:text-[#dc2626] dark:hover:text-[#e5484d] transition-colors"
-                    title="Kaldır"
-                  >
-                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                  </button>
-                </div>
-              ))}
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0 ml-0.5"
+                      style={{
+                        backgroundColor:
+                          ALLOC_COLORS[idx % ALLOC_COLORS.length],
+                      }}
+                    />
+                    <select
+                      value={item.fund_code}
+                      onChange={(e) =>
+                        updateAllocation(idx, "fund_code", e.target.value)
+                      }
+                      className="h-8 px-2 rounded-md bg-white dark:bg-[#101722] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono font-medium text-[#171717] dark:text-[#e8ebf0]"
+                    >
+                      {availableFunds.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      value={item.amount_tl}
+                      min={100}
+                      step={1000}
+                      onChange={(e) =>
+                        updateAllocation(
+                          idx,
+                          "amount_tl",
+                          Number(e.target.value) || 0
+                        )
+                      }
+                      className="w-full h-8 px-2.5 rounded-md bg-white dark:bg-[#101722] border border-black/[0.1] dark:border-white/[0.1] text-xs font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]"
+                    />
+                    <span className="font-mono text-[11px] tabular-nums text-[#737373] dark:text-[#7b8696] w-11 text-right shrink-0">
+                      %{weightPct.toFixed(0)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeRow(idx)}
+                      className="p-1 text-[#737373] hover:text-[#b42318] dark:hover:text-[#f0706a] transition-colors"
+                      aria-label="Fonu kaldır"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => runSimulation()}
             disabled={loading}
-            className="w-full h-9 px-4 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+            className={`${btnPrimary} w-full !h-9 !text-xs`}
           >
             <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>{loading ? "Simüle ediliyor" : "Sepeti simüle et"}</span>
+            <span>{loading ? "Hesaplanıyor" : "Portföyü simüle et"}</span>
           </button>
 
-          {/* Kompakt Yasal Koruma Notu */}
-          <div className="p-3 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
-            <span className="font-medium text-[#171717] dark:text-[#e8ebf0]">
-              Simülasyon notu:
-            </span>{" "}
-            Sonuçlar geçmiş gerçek TEFAS fiyatlarına dayalı teorik senaryodur; yatırım tavsiyesi değildir (YTD).
-          </div>
-        </div>
+          <p className="text-xs leading-relaxed text-[#737373] dark:text-[#7b8696]">
+            Bu araç sanal bir simülasyondur. Hesaplamalar TEFAS brüt birim pay fiyatlarına dayanır; yatırım danışmanlığı kapsamında değildir.
+          </p>
+        </Card>
 
-        {/* SAĞ SÜTUN (8/12): SİMÜLASYON SONUÇLARI, KORELASYON MATRİSİ VE REEL GETİRİ */}
-        <div className="lg:col-span-8 space-y-5">
+        {/* SAĞ SÜTUN: Sonuçlar */}
+        <div className="lg:col-span-8 space-y-6">
           {simResult && (
             <>
-              {/* 4 KPI Kartı */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+              {/* Özet toplamlar (CountUp ile gerçek API verisi) */}
+              <Card className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-5">
+                <div className="space-y-1">
                   <div className="text-xs text-[#737373] dark:text-[#7b8696]">
-                    Başlangıç sermayesi
+                    Başlangıç tutarı
                   </div>
-                  <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
-                    {formatCurrencyTL(simResult.total_initial_amount_tl)}
+                  <div className="text-xl font-medium tracking-[-0.02em] tabular-nums">
+                    <CountUp
+                      to={Number(simResult.total_initial_amount_tl || 0)}
+                      decimals={0}
+                      suffix=" TL"
+                    />
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#7b8696] mt-0.5">
+                  <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
                     {simResult.actual_start_date}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                <div className="space-y-1">
                   <div className="text-xs text-[#737373] dark:text-[#7b8696]">
                     Dönem sonu değer
                   </div>
-                  <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#1d4ed8] dark:text-[#5b9cff]">
-                    {formatCurrencyTL(simResult.total_final_value_tl)}
+                  <div className="text-xl font-medium tracking-[-0.02em] tabular-nums text-[#1d4ed8] dark:text-[#5b9cff]">
+                    <CountUp
+                      to={Number(simResult.total_final_value_tl || 0)}
+                      decimals={0}
+                      suffix=" TL"
+                    />
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#7b8696] mt-0.5">
+                  <div className="text-xs font-mono text-[#737373] dark:text-[#7b8696]">
                     {simResult.actual_end_date} · {simResult.trading_days_count} gün
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                <div className="space-y-1">
                   <div className="text-xs text-[#737373] dark:text-[#7b8696]">
-                    Toplam brüt kâr / zarar
+                    Toplam getiri
                   </div>
                   <div
-                    className={`text-lg font-medium mt-1 font-mono tabular-nums ${
-                      simResult.total_net_profit_tl >= 0
-                        ? "text-[#16a34a] dark:text-[#4cc38a]"
-                        : "text-[#dc2626] dark:text-[#e5484d]"
+                    className={`text-xl font-medium tracking-[-0.02em] tabular-nums ${
+                      simResult.weighted_return_pct >= 0
+                        ? "text-[#16794a] dark:text-[#4cc38a]"
+                        : "text-[#b42318] dark:text-[#f0706a]"
                     }`}
                   >
-                    {simResult.total_net_profit_tl >= 0 ? "+" : ""}
-                    {formatNumberTR(simResult.weighted_return_pct)}%
+                    <CountUp
+                      to={Math.abs(Number(simResult.weighted_return_pct || 0))}
+                      decimals={2}
+                      prefix={simResult.weighted_return_pct >= 0 ? "+%" : "−%"}
+                    />
                   </div>
-                  <div className="text-[11px] text-[#737373] dark:text-[#7b8696] mt-0.5 font-mono tabular-nums">
+                  <div className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
                     {simResult.total_net_profit_tl >= 0 ? "+" : ""}
                     {formatCurrencyTL(simResult.total_net_profit_tl)}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
+                <div className="space-y-1">
                   <div className="text-xs text-[#737373] dark:text-[#7b8696]">
-                    Max Drawdown
+                    Azami düşüş
                   </div>
-                  <div className="text-lg font-medium mt-1 font-mono tabular-nums text-[#dc2626] dark:text-[#e5484d]">
-                    -{formatNumberTR(simResult.basket_max_drawdown_pct)}%
+                  <div className="text-xl font-medium tracking-[-0.02em] tabular-nums text-[#b42318] dark:text-[#f0706a]">
+                    −%{formatNumberTR(Math.abs(simResult.basket_max_drawdown_pct), 2)}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#737373] dark:text-[#7b8696] mt-0.5">
-                    Volatilite: %{formatNumberTR(simResult.basket_annualized_volatility_pct)}
+                  <div className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
+                    Vol. %{formatNumberTR(simResult.basket_annualized_volatility_pct, 2)}
                   </div>
                 </div>
-              </div>
+              </Card>
 
-              {/* SAĞ SÜTUN SEKMELERİ */}
-              <div className="p-1.5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
-                  {[
-                    {
-                      id: "SIM_CHART",
-                      label: "Sepet grafiği ve katkı tablosu",
-                    },
-                    {
-                      id: "CORRELATION",
-                      label: "Korelasyon matrisi (r) ve overlap",
-                    },
-                    {
-                      id: "REAL_RETURN",
-                      label: "Sepet reel getiri ve benchmark",
-                    },
-                  ].map((t) => {
-                    const isActive = activeRightTab === t.id;
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setActiveRightTab(t.id as any)}
-                        className={`h-9 px-3 rounded-lg text-xs font-medium transition-colors text-center ${
-                          isActive
-                            ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
-                            : "text-[#525252] dark:text-[#9aa4b2] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <Tabs
+                tabs={PORTFOLIO_TABS}
+                active={activeRightTab}
+                onChange={setActiveRightTab}
+                ariaLabel="Portföy sonuç sekmeleri"
+              />
 
-              {/* SAĞ SEKME 1: Sepet Grafiği & Katkı Payı Tablosu */}
+              {/* SEKME 1: Performans ve Getiri Katkısı */}
               {activeRightTab === "SIM_CHART" && (
-                <div className="space-y-4">
-                  <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-3">
-                    <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
-                      Günlük sepet toplam değeri (TL) zaman serisi
-                    </h3>
-                    <SvgLineChart
-                      data={chartData}
-                      xKey="date"
-                      series={[
-                        {
-                          key: "total_value_tl",
-                          label: "Sepet toplam değeri (TL)",
-                          color: "#2563eb",
-                        },
-                      ]}
-                      yUnit=" TL"
-                      referenceLineValue={simResult.total_initial_amount_tl}
-                      referenceLineLabel="Başlangıç sermayesi"
+                <div className="space-y-6">
+                  <Card className="p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
+                          {basketName} · günlük portföy değeri (TL)
+                        </h3>
+                        <p className="text-xs text-[#737373] dark:text-[#7b8696]">
+                          Her fonun başlangıç gününde alınan pay adedi dönem boyunca sabit tutularak günlük değerlenir
+                        </p>
+                      </div>
+                      <DataTag kind="calc" />
+                    </div>
+                    <div className="[&_svg]:w-full">
+                      <SvgLineChart
+                        data={chartData}
+                        xKey="date"
+                        series={[
+                          {
+                            key: "total_value_tl",
+                            label: "Portföy değeri (TL)",
+                            color: "#5b9cff",
+                          },
+                        ]}
+                        yUnit=" TL"
+                        referenceLineValue={simResult.total_initial_amount_tl}
+                        referenceLineLabel="Başlangıç"
+                      />
+                    </div>
+                    <SourceNote
+                      source="TEFAS (Neon PostgreSQL)"
+                      range={`${simResult.actual_start_date} → ${simResult.actual_end_date}`}
+                      method="Değer_t = Σ (Tutar_i / Fiyat_{i,0}) × Fiyat_{i,t}"
                     />
-                  </div>
+                  </Card>
 
-                  <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
-                    <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0] mb-3">
-                      Fon bazlı pay adedi, getiri ve toplam kâra katkı tablosu
-                    </h3>
+                  <Card className="overflow-hidden">
+                    <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+                      <h3 className="text-sm font-medium">
+                        Fon bazlı ağırlık, alınan pay adedi ve getiri katkısı
+                      </h3>
+                      <DataTag kind="calc" />
+                    </div>
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse text-xs">
+                      <table className="w-full text-xs min-w-[680px]">
                         <thead>
-                          <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[#737373] dark:text-[#7b8696]">
-                            <th className="py-2.5 pr-3 font-medium">Fon</th>
-                            <th className="py-2.5 px-3 font-medium text-right">Başlangıç TL</th>
-                            <th className="py-2.5 px-3 font-medium text-right">Ağırlık</th>
-                            <th className="py-2.5 px-3 font-medium text-right">Pay adedi</th>
-                            <th className="py-2.5 px-3 font-medium text-right">Bitiş TL</th>
-                            <th className="py-2.5 px-3 font-medium text-right">Getiri</th>
-                            <th className="py-2.5 px-3 font-medium text-right">Net katkı (TL)</th>
-                            <th className="py-2.5 pl-3 font-medium text-right">Kâr payı</th>
+                          <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[#737373] dark:text-[#7b8696] bg-[#f6f6f3]/60 dark:bg-white/[0.02]">
+                            <th className="py-3 px-4 text-left font-normal">Fon</th>
+                            <th className="py-3 px-3 text-right font-normal">Başlangıç</th>
+                            <th className="py-3 px-3 text-right font-normal">Ağırlık</th>
+                            <th className="py-3 px-3 text-right font-normal">Pay adedi</th>
+                            <th className="py-3 px-3 text-right font-normal">Dönem sonu</th>
+                            <th className="py-3 px-3 text-right font-normal">Fon getirisi</th>
+                            <th className="py-3 px-4 text-right font-normal">Portföy katkısı</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-                          {simResult.items_breakdown?.map((item: any) => {
-                            const pos = item.profit_contribution_tl >= 0;
-                            return (
-                              <tr key={item.fund_code} className="hover:bg-[#f6f6f3] dark:hover:bg-white/[0.03] transition-colors">
-                                <td className="py-2.5 pr-3 font-mono font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
+                          {simResult.items_breakdown?.map((item: any) => (
+                            <tr
+                              key={item.fund_code}
+                              className="hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
+                            >
+                              <td className="py-2.5 px-4 font-mono font-medium">
+                                <Link
+                                  href={`/funds/${item.fund_code}`}
+                                  className="text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
+                                >
                                   {item.fund_code}
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
-                                  {formatCurrencyTL(item.initial_amount_tl)}
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
-                                  %{formatNumberTR(item.initial_weight_pct)}
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
-                                  {formatNumberTR(item.shares, 2)}
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
-                                  {formatCurrencyTL(item.final_value_tl)}
-                                </td>
-                                <td
-                                  className={`py-2.5 px-3 text-right font-mono tabular-nums font-medium ${
-                                    item.individual_return_pct >= 0
-                                      ? "text-[#16a34a] dark:text-[#4cc38a]"
-                                      : "text-[#dc2626] dark:text-[#e5484d]"
-                                  }`}
-                                >
-                                  {item.individual_return_pct >= 0 ? "+" : ""}
-                                  {formatNumberTR(item.individual_return_pct)}%
-                                </td>
-                                <td
-                                  className={`py-2.5 px-3 text-right font-mono tabular-nums font-medium ${
-                                    pos
-                                      ? "text-[#16a34a] dark:text-[#4cc38a]"
-                                      : "text-[#dc2626] dark:text-[#e5484d]"
-                                  }`}
-                                >
-                                  {pos ? "+" : ""}
+                                </Link>
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                                {formatCurrencyTL(item.initial_amount_tl)}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                                %{formatNumberTR(item.initial_weight_pct, 1)}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
+                                {formatNumberTR(item.shares, 2)}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium">
+                                {formatCurrencyTL(item.final_value_tl)}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono">
+                                <PosNeg value={item.individual_return_pct}>
+                                  {signedPct(item.individual_return_pct)}
+                                </PosNeg>
+                              </td>
+                              <td className="py-2.5 px-4 text-right font-mono tabular-nums">
+                                <PosNeg value={item.profit_contribution_tl}>
+                                  {item.profit_contribution_tl >= 0 ? "+" : ""}
                                   {formatCurrencyTL(item.profit_contribution_tl)}
-                                </td>
-                                <td className="py-2.5 pl-3 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
-                                  {pos ? "+" : ""}
-                                  {formatNumberTR(item.profit_contribution_share_pct)}%
-                                </td>
-                              </tr>
-                            );
-                          })}
+                                </PosNeg>
+                              </td>
+                            </tr>
+                          ))}
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  </Card>
                 </div>
               )}
 
-              {/* SAĞ SEKME 2: Korelasyon Matrisi (r) & Overlap */}
-              {activeRightTab === "CORRELATION" && correlationAnalysis && (
-                <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
-                        <Grid className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-                        <span>Markowitz portföy teorisi · Pearson korelasyon matrisi (r)</span>
-                      </span>
-                      <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
-                        Sahte çeşitlendirme (overlap) ve korelasyon ısı haritası
-                      </h3>
-                      <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
-                        İki fon arasında <span className="font-mono font-medium text-[#171717] dark:text-[#e8ebf0]">r &gt; 0,80</span> olması sahte çeşitlendirme riskini gösterir.
-                      </p>
-                    </div>
+              {/* SEKME 2: Korelasyon Matrisi */}
+              {activeRightTab === "CORRELATION" && (
+                <Card className="p-5 space-y-5">
+                  {!correlationAnalysis ? (
+                    <p className="text-sm text-[#737373] dark:text-[#7b8696]">
+                      Korelasyon matrisi için portföye en az iki farklı fon ekleyin.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
+                              Pearson korelasyon matrisi (r) ve çeşitlendirme skoru
+                            </h3>
+                            <DataTag kind="calc" />
+                          </div>
+                          <p className="text-xs text-[#737373] dark:text-[#7b8696]">
+                            İki fon arasında r &gt; 0,80 olması portföyde binişme (overlap) riskine işaret eder.
+                          </p>
+                        </div>
 
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.08] shrink-0">
-                      <div className="text-right">
-                        <div className="text-xs text-[#737373] dark:text-[#7b8696]">
-                          Çeşitlendirme skoru
-                        </div>
-                        <div
-                          className={`text-xs font-extrabold ${
-                            correlationAnalysis.diversificationScore >= 75
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : correlationAnalysis.diversificationScore >= 50
-                              ? "text-amber-600 dark:text-amber-400"
-                              : "text-rose-600 dark:text-rose-400"
-                          }`}
-                        >
-                          {correlationAnalysis.diversificationScore >= 75
-                            ? "🟢 Yüksek Kaliteli"
-                            : correlationAnalysis.diversificationScore >= 50
-                            ? "🟡 Orta Düzey"
-                            : "🔴 Overlap Riskli"}
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
-                          Ort. r = {formatNumberTR(correlationAnalysis.avgCorr, 2)}
+                        <div className="px-4 py-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3] dark:bg-[#0b1018] text-right shrink-0">
+                          <div className="text-xs text-[#737373] dark:text-[#7b8696]">
+                            Çeşitlendirme skoru
+                          </div>
+                          <div className="text-xl font-medium font-mono tabular-nums">
+                            {correlationAnalysis.diversificationScore} / 100
+                          </div>
+                          <div className="text-[11px] font-mono text-[#737373] dark:text-[#7b8696]">
+                            Ortalama r = {formatNumberTR(correlationAnalysis.avgCorr, 2)}
+                          </div>
                         </div>
                       </div>
-                      <div
-                        className={`w-14 h-14 rounded-2xl text-white flex flex-col items-center justify-center font-extrabold shadow-sm ${
-                          correlationAnalysis.diversificationScore >= 75
-                            ? "bg-emerald-600"
-                            : correlationAnalysis.diversificationScore >= 50
-                            ? "bg-amber-500"
-                            : "bg-rose-600"
-                        }`}
-                      >
-                        <span className="text-base">
-                          {correlationAnalysis.diversificationScore}
-                        </span>
-                        <span className="text-[9px] opacity-85">/ 100</span>
-                      </div>
-                    </div>
-                  </div>
 
-                  {correlationAnalysis.highOverlapPairs.length > 0 ? (
-                    <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-400 dark:border-rose-700 space-y-1">
-                      {correlationAnalysis.highOverlapPairs.map((pair) => (
-                        <div
-                          key={`${pair.f1}_${pair.f2}`}
-                          className="flex items-start gap-2 text-xs text-rose-900 dark:text-rose-200 font-semibold"
-                        >
-                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      {correlationAnalysis.highOverlapPairs.length > 0 ? (
+                        <div className="rounded-lg border border-[#b42318]/30 dark:border-[#f0706a]/30 bg-[#b42318]/[0.04] dark:bg-[#f0706a]/[0.06] p-3.5 space-y-1.5 text-xs">
+                          {correlationAnalysis.highOverlapPairs.map((pair) => (
+                            <div
+                              key={`${pair.f1}_${pair.f2}`}
+                              className="flex items-start gap-2 text-[#b42318] dark:text-[#f0706a]"
+                            >
+                              <AlertTriangle
+                                className="w-4 h-4 shrink-0 mt-0.5"
+                                strokeWidth={1.5}
+                              />
+                              <span>
+                                Yüksek binişme: {pair.f1} ve {pair.f2} günlük getirileri yüksek korelasyon göstermektedir (r ={" "}
+                                {formatNumberTR(pair.r, 2)}).
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="rounded-lg border border-[#16794a]/30 dark:border-[#4cc38a]/30 bg-[#16794a]/[0.04] dark:bg-[#4cc38a]/[0.06] p-3.5 flex items-center gap-2 text-xs text-[#16794a] dark:text-[#4cc38a]">
+                          <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                           <span>
-                            <strong>⚠️ Sahte Çeşitlendirme (Overlap):</strong>{" "}
-                            <strong>{pair.f1}</strong> ve <strong>{pair.f2}</strong> fonları aynı yönde hareket etmektedir (<strong>r = {formatNumberTR(pair.r, 2)}</strong>).
+                            Fon çiftleri arasında kritik binişme eşiği (r &gt; 0,80) tespit edilmedi.
                           </span>
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-200 font-semibold">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>
-                        ✅ <strong>Gerçek Risk Dağılımı Doğrulandı:</strong> Kritik binişme eşiği (<code>r &gt; 0.80</code>) bulunmamaktadır (Ort: <strong>r = {formatNumberTR(correlationAnalysis.avgCorr, 2)}</strong>).
-                      </span>
-                    </div>
-                  )}
+                      )}
 
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                    <table className="w-full text-center border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
-                          <th className="p-2.5 text-left font-bold text-slate-500">
-                            Fon Kodu (r Matrisi)
-                          </th>
-                          {correlationAnalysis.codes.map((c) => (
-                            <th key={c} className="p-2.5 font-mono font-extrabold text-blue-600 dark:text-blue-400">
-                              {c}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {correlationAnalysis.codes.map((rowCode) => (
-                          <tr key={rowCode}>
-                            <td className="p-2.5 text-left font-mono font-extrabold text-blue-600 dark:text-blue-400 bg-slate-50/60 dark:bg-slate-800/40">
-                              {rowCode}
-                            </td>
-                            {correlationAnalysis.codes.map((colCode) => {
-                              const val = correlationAnalysis.matrix[rowCode]?.[colCode] ?? 0;
-                              const isDiag = rowCode === colCode;
-                              const isHigh = !isDiag && val > 0.8;
-                              const isMed = !isDiag && val > 0.5 && val <= 0.8;
-                              const cellClass = isDiag
-                                ? "bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-                                : isHigh
-                                ? "bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 font-extrabold"
-                                : isMed
-                                ? "bg-amber-100/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 font-bold"
-                                : "bg-emerald-100/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 font-bold";
-
-                              return (
-                                <td key={colCode} className={`p-2.5 font-mono ${cellClass}`}>
-                                  {formatNumberTR(val, 2)}
-                                  {isHigh && (
-                                    <span className="block text-[9px] font-bold text-rose-600 dark:text-rose-300">
-                                      OVERLAP
-                                    </span>
-                                  )}
+                      <div className="overflow-x-auto rounded-lg border border-black/[0.08] dark:border-white/[0.08]">
+                        <table className="w-full text-center text-xs">
+                          <thead>
+                            <tr className="border-b border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3] dark:bg-[#0b1018]">
+                              <th className="p-2.5 text-left font-normal text-[#737373] dark:text-[#7b8696]">
+                                Fon kodu
+                              </th>
+                              {correlationAnalysis.codes.map((c) => (
+                                <th
+                                  key={c}
+                                  className="p-2.5 font-mono font-medium text-[#171717] dark:text-[#e8ebf0]"
+                                >
+                                  {c}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                            {correlationAnalysis.codes.map((rowCode) => (
+                              <tr key={rowCode}>
+                                <td className="p-2.5 text-left font-mono font-medium bg-[#f6f6f3]/60 dark:bg-[#0b1018]/60">
+                                  {rowCode}
                                 </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                                {correlationAnalysis.codes.map((colCode) => {
+                                  const val =
+                                    correlationAnalysis.matrix[rowCode]?.[
+                                      colCode
+                                    ] ?? 0;
+                                  const isDiag = rowCode === colCode;
+                                  const isHigh = !isDiag && val > 0.8;
+                                  const isMed =
+                                    !isDiag && val > 0.5 && val <= 0.8;
+                                  const cellClass = isDiag
+                                    ? "bg-black/[0.04] dark:bg-white/[0.04] text-[#737373] dark:text-[#7b8696]"
+                                    : isHigh
+                                    ? "bg-[#b42318]/[0.1] dark:bg-[#f0706a]/[0.14] text-[#b42318] dark:text-[#f0706a] font-medium"
+                                    : isMed
+                                    ? "bg-[#d97706]/[0.08] text-[#b45309] dark:text-[#fbbf24]"
+                                    : "bg-[#16794a]/[0.07] text-[#16794a] dark:text-[#4cc38a]";
+                                  return (
+                                    <td
+                                      key={colCode}
+                                      className={`p-2.5 font-mono tabular-nums ${cellClass}`}
+                                    >
+                                      {formatNumberTR(val, 2)}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </Card>
               )}
 
-              {/* SAĞ SEKME 3: 💰 Sepet Reel Getiri & Küresel Benchmark Simülatörü */}
+              {/* SEKME 3: Reel Getiri ve Benchmark */}
               {activeRightTab === "REAL_RETURN" && (
                 <RealReturnSimulator
                   fundCodes={allocations.map((a) => a.fund_code)}
-                  weightsPct={simResult.items_breakdown?.map((item: any) => item.initial_weight_pct)}
+                  weightsPct={simResult.items_breakdown?.map(
+                    (item: any) => item.initial_weight_pct
+                  )}
                   startDate={simResult.actual_start_date || startDate}
                   endDate={simResult.actual_end_date || endDate}
                   defaultAmount={simResult.total_initial_amount_tl || 100000}

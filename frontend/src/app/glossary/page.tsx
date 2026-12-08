@@ -12,6 +12,8 @@ import {
   SearchX,
 } from "lucide-react";
 import { apiFetch, trackTelemetryEvent } from "@/lib/api";
+import KnowledgeHubNav from "@/components/KnowledgeHubNav";
+import { PageHeader } from "@/components/ui";
 import {
   GLOSSARY_CATEGORIES,
   GLOSSARY_TERMS,
@@ -93,19 +95,14 @@ export default function GlossaryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
-            <BookOpen className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-            <span>Finansal sözlük ve SPK rehberi · {GLOSSARY_TERMS.length} terim</span>
-          </div>
-          <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-            Finansal terimler ve SPK mevzuat sözlüğü
-          </h2>
-          <p className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2]">
-            Her terim için sadeleştirilmiş özet, 6362 sayılı SPKn ve ilgili tebliğlerdeki resmi karşılığı ve yatırımcı için önemi üç katmanda açıklanır.
-          </p>
-        </div>
+      <PageHeader
+        title="Bilgi Merkezi · Finansal Sözlük"
+        description="Her terim için sadeleştirilmiş özet, 6362 sayılı SPKn ve ilgili tebliğlerdeki resmî karşılığı ve yatırımcı için pratik önemi üç katmanda açıklanır."
+      />
+
+      <KnowledgeHubNav />
+
+      <div className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
 
         <div className="relative">
           <Search className="w-4 h-4 text-[#737373] dark:text-[#7b8696] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
@@ -227,8 +224,8 @@ export default function GlossaryPage() {
         </div>
       )}
 
-      <div className="p-4 rounded-xl bg-[#f6f6f3] dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-xs text-[#525252] dark:text-[#9aa4b2]">
-        Bu sözlük finansal okuryazarlık ve TÜBİTAK 2209-A araştırma amacıyla hazırlanmıştır; yatırım danışmanlığı değildir. Güncel mevzuat için SPK (spk.gov.tr), KAP (kap.org.tr) ve GİB kaynaklarını esas alınız.
+      <div className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-xs text-[#525252] dark:text-[#9aa4b2]">
+        Bu sözlük finansal okuryazarlık ve yatırımcı araştırması kapsamında bilgilendirme amacıyla hazırlanmıştır; yatırım danışmanlığı değildir. Güncel mevzuat için SPK (spk.gov.tr), KAP (kap.org.tr) ve GİB kaynaklarını esas alınız.
       </div>
     </div>
   );

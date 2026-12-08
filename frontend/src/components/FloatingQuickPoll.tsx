@@ -3,15 +3,14 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  GraduationCap,
-  X,
-  CheckCircle2,
   AlertCircle,
-  HelpCircle,
   ArrowRight,
-  TrendingUp,
+  CheckCircle2,
+  HelpCircle,
+  X,
 } from "lucide-react";
 import { apiFetch, getTelemetrySessionId } from "@/lib/api";
+import { sanitizePublicText } from "@/lib/publicText";
 
 export default function FloatingQuickPoll() {
   const [open, setOpen] = useState(false);
@@ -23,26 +22,28 @@ export default function FloatingQuickPoll() {
     openSec: 8,
     waitSec: 25,
   });
+
   const [pollData, setPollData] = useState<any>({
     question_id: 3,
     question_text:
       "Bir fonun Takasbank saklamasında olması piyasadaki olası fiyat zararlarına karşı güvence sağlar mı?",
     options: [
-      { text: "Evet, fon zarar ederse Takasbank karşılar.", is_correct: false },
+      { text: "Evet, fon zarar ederse Takasbank karşılar.", code: "B", is_correct: false },
       {
         text: "Hayır, Takasbank piyasa zararına değil; şirket iflasına ve varlık suistimaline karşı korur.",
+        code: "A",
         is_correct: true,
       },
-      { text: "Kararsızım / Bilmiyorum.", is_correct: false },
+      { text: "Kararsızım / Bilmiyorum.", code: "C", is_correct: false },
     ],
     correct_index: 1,
     explanation:
       "6362 sayılı SPKn Md. 53 uyarınca Takasbank, portföy yöneticisi iflas etse dahi varlıkların yatırımcı adına korunmasını güvenceye alır; ancak piyasa kaynaklı fiyat düşüşlerine karşı sermaye garantisi sunmaz.",
-    total_votes: 68,
+    total_votes: 8,
     distribution: {
-      0: { count: 38, pct: 56 },
-      1: { count: 22, pct: 32 },
-      2: { count: 8, pct: 12 },
+      0: { count: 2, pct: 25 },
+      1: { count: 5, pct: 62.5 },
+      2: { count: 1, pct: 12.5 },
     },
   });
 
@@ -64,21 +65,44 @@ export default function FloatingQuickPoll() {
       .catch(() => {});
   };
 
+  const applyServerStats = (res: any) => {
+    if (!res) return;
+    if (res.question_text) {
+      setPollData((prev: any) => ({
+        ...prev,
+        ...res,
+        question_text: sanitizePublicText(res.question_text),
+        explanation: sanitizePublicText(res.explanation || prev.explanation),
+      }));
+      return;
+    }
+    if (res.option_percentages && typeof res.total_votes === "number") {
+      const cnt = res.option_counts || {};
+      const pct = res.option_percentages || {};
+      setPollData((prev: any) => ({
+        ...prev,
+        total_votes: res.total_votes,
+        distribution: {
+          0: { count: Number(cnt.B ?? 2), pct: Number(pct.B ?? 25) },
+          1: { count: Number(cnt.A ?? 5), pct: Number(pct.A ?? 62.5) },
+          2: { count: Number(cnt.C ?? 1), pct: Number(pct.C ?? 12.5) },
+        },
+      }));
+    }
+  };
+
   useEffect(() => {
     let alreadyVoted = false;
     let alreadyDismissed = false;
-    if (typeof window !== "undefined") {
-      const savedVote = localStorage.getItem("quick_poll_voted_3");
-      if (savedVote !== null) {
-        alreadyVoted = true;
-        setHasVoted(true);
-        setSelectedIdx(Number(savedVote));
-      }
-      const isDismissed = sessionStorage.getItem("quick_poll_dismissed");
-      if (isDismissed === "true") {
-        alreadyDismissed = true;
-        setDismissed(true);
-      }
+    const savedVote = localStorage.getItem("quick_poll_voted_3");
+    if (savedVote !== null) {
+      alreadyVoted = true;
+      setHasVoted(true);
+      setSelectedIdx(Number(savedVote));
+    }
+    if (sessionStorage.getItem("quick_poll_dismissed") === "true") {
+      alreadyDismissed = true;
+      setDismissed(true);
     }
 
     loadSettings();
@@ -86,17 +110,12 @@ export default function FloatingQuickPoll() {
     window.addEventListener("branding-updated", onBrandingUpdate);
 
     apiFetch<any>("/api/survey/quick-poll")
-      .then((res) => {
-        if (res?.question_text) setPollData(res);
-      })
+      .then(applyServerStats)
       .catch(() => {});
 
-    // İlk yüklemede (kullanıcı oy vermediyse ve kapatmadıysa) 2 saniye sonra yumuşak animasyonla aç
-    let initTimer: any = null;
+    let initTimer: ReturnType<typeof setTimeout> | null = null;
     if (!alreadyVoted && !alreadyDismissed) {
-      initTimer = setTimeout(() => {
-        setOpen(true);
-      }, 2000);
+      initTimer = setTimeout(() => setOpen(true), 2200);
     }
 
     return () => {
@@ -105,28 +124,22 @@ export default function FloatingQuickPoll() {
     };
   }, []);
 
-  // Otomatik Açılma / Küçülme Döngüsü (Admin süre ayarlarına göre, hover durumunda duraklar)
   useEffect(() => {
-    if (!widgetConfig.enabled || dismissed || manualClosed || hasVoted || isHovered) {
+    if (
+      !widgetConfig.enabled ||
+      dismissed ||
+      manualClosed ||
+      hasVoted ||
+      isHovered
+    ) {
       return;
     }
 
-    let timer: any = null;
-    if (open) {
-      // Açık kalma süresi sonunda otomatik küçült
-      timer = setTimeout(() => {
-        setOpen(false);
-      }, widgetConfig.openSec * 1000);
-    } else {
-      // Kapandıktan sonra bekleme süresi sonunda tekrar aç
-      timer = setTimeout(() => {
-        setOpen(true);
-      }, widgetConfig.waitSec * 1000);
-    }
-
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
+    const timer = setTimeout(
+      () => setOpen((prev) => !prev),
+      (open ? widgetConfig.openSec : widgetConfig.waitSec) * 1000
+    );
+    return () => clearTimeout(timer);
   }, [
     open,
     widgetConfig.enabled,
@@ -142,9 +155,16 @@ export default function FloatingQuickPoll() {
     if (selectedIdx === null) return;
     setSubmitting(true);
     setHasVoted(true);
-    if (typeof window !== "undefined") {
+    try {
       localStorage.setItem("quick_poll_voted_3", String(selectedIdx));
-    }
+    } catch {}
+
+    const optCode =
+      selectedIdx === pollData.correct_index
+        ? "A"
+        : selectedIdx === 0
+        ? "B"
+        : "C";
 
     try {
       const sessionId = getTelemetrySessionId();
@@ -154,10 +174,15 @@ export default function FloatingQuickPoll() {
           session_id: sessionId,
           poll_question_id: pollData.question_id || 3,
           selected_option_index: selectedIdx,
+          selected_option: optCode,
         }),
       });
+      const latest = await apiFetch<any>("/api/survey/quick-poll").catch(
+        () => null
+      );
+      if (latest) applyServerStats(latest);
     } catch {
-      // offline fallback
+      // Çevrimdışıysa yerel durum korunur
     } finally {
       setSubmitting(false);
     }
@@ -165,9 +190,9 @@ export default function FloatingQuickPoll() {
 
   const handleDismiss = () => {
     setDismissed(true);
-    if (typeof window !== "undefined") {
+    try {
       sessionStorage.setItem("quick_poll_dismissed", "true");
-    }
+    } catch {}
   };
 
   if (!widgetConfig.enabled || dismissed) return null;
@@ -178,23 +203,6 @@ export default function FloatingQuickPoll() {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <style jsx>{`
-        @keyframes quickPollSlideUp {
-          0% {
-            opacity: 0;
-            transform: translateY(24px) scale(0.96);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-        .quick-poll-card-anim {
-          animation: quickPollSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-      `}</style>
-
-      {/* Kapalı Hal */}
       {!open && (
         <button
           type="button"
@@ -202,20 +210,22 @@ export default function FloatingQuickPoll() {
             setOpen(true);
             setManualClosed(false);
           }}
-          className="h-10 px-4 rounded-xl bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] font-medium text-xs shadow-md border border-black/[0.08] dark:border-white/[0.12] inline-flex items-center gap-2 transition-colors hover:opacity-95"
+          className="h-10 px-4 rounded-xl bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] font-medium text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] border border-black/[0.08] dark:border-white/[0.12] inline-flex items-center gap-2 transition-colors hover:opacity-95"
         >
-          <GraduationCap className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-          <span>Hızlı akademik soru</span>
+          <HelpCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          <span>Hızlı araştırma sorusu</span>
         </button>
       )}
 
-      {/* Açık Hal: İnteraktif Mini Soru Kartı */}
       {open && (
-        <div className="quick-poll-card-anim w-[340px] sm:w-[376px] p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.1] shadow-xl space-y-4">
+        <div className="animate-fade-rise w-[340px] sm:w-[376px] p-5 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.1] dark:border-white/[0.12] shadow-[0_12px_32px_rgba(0,0,0,0.12)] space-y-4">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#525252] dark:text-[#9aa4b2]">
-              <GraduationCap className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-              TÜBİTAK 2209-A · Hızlı soru
+              <HelpCircle
+                className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]"
+                strokeWidth={1.5}
+              />
+              Yatırımcı Araştırması · Hızlı soru
             </span>
             <div className="flex items-center gap-2">
               {!hasVoted && !manualClosed && (
@@ -230,7 +240,6 @@ export default function FloatingQuickPoll() {
                   setManualClosed(true);
                 }}
                 className="p-1 text-[#737373] hover:text-[#171717] dark:hover:text-[#e8ebf0] rounded-md transition-colors"
-                title="Simge durumuna küçült"
                 aria-label="Küçült"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
@@ -242,7 +251,6 @@ export default function FloatingQuickPoll() {
             {pollData.question_text}
           </h4>
 
-          {/* Henüz Oy Verilmediyse Seçenekler */}
           {!hasVoted && (
             <div className="space-y-2">
               {pollData.options.map((opt: any, idx: number) => {
@@ -259,15 +267,17 @@ export default function FloatingQuickPoll() {
                     }`}
                   >
                     <span>{opt.text}</span>
-                    <div
+                    <span
                       className={`w-4 h-4 rounded-full border shrink-0 flex items-center justify-center ${
                         isSel
                           ? "border-[#1d4ed8] dark:border-[#5b9cff] bg-[#1d4ed8] dark:bg-[#5b9cff]"
                           : "border-black/20 dark:border-white/20"
                       }`}
                     >
-                      {isSel && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                    </div>
+                      {isSel && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -278,13 +288,13 @@ export default function FloatingQuickPoll() {
                   onClick={handleDismiss}
                   className="text-xs text-[#737373] dark:text-[#7b8696] hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors"
                 >
-                  Gösterme
+                  Gizle
                 </button>
                 <button
                   type="button"
                   onClick={handleVote}
                   disabled={selectedIdx === null || submitting}
-                  className="h-9 px-4 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-40 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                  className="h-9 px-4 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] disabled:opacity-40 text-white dark:text-[#0b1018] text-xs font-medium inline-flex items-center gap-1.5 transition-opacity"
                 >
                   {submitting ? "Kaydediliyor" : "Yanıtı gönder"}
                 </button>
@@ -292,57 +302,63 @@ export default function FloatingQuickPoll() {
             </div>
           )}
 
-          {/* Oy Verildikten Sonra Sonuç ve Dağılım */}
           {hasVoted && (
             <div className="space-y-3">
               <div
                 className={`p-3 rounded-lg border text-xs leading-relaxed ${
                   selectedIdx === pollData.correct_index
-                    ? "border-[#16a34a]/30 bg-[#16a34a]/[0.06] text-[#171717] dark:text-[#e8ebf0]"
-                    : "border-[#dc2626]/30 bg-[#dc2626]/[0.06] text-[#171717] dark:text-[#e8ebf0]"
+                    ? "border-[#16794a]/30 bg-[#16794a]/[0.06]"
+                    : "border-[#b42318]/30 bg-[#b42318]/[0.06]"
                 }`}
               >
-                <div className="font-medium flex items-center gap-1.5 mb-1">
+                <div className="font-medium flex items-center gap-1.5 mb-1 text-[#171717] dark:text-[#e8ebf0]">
                   {selectedIdx === pollData.correct_index ? (
                     <>
-                      <CheckCircle2 className="w-4 h-4 text-[#16a34a] dark:text-[#4cc38a]" strokeWidth={1.5} />
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#16794a] dark:text-[#4cc38a]"
+                        strokeWidth={1.5}
+                      />
                       <span>Doğru yanıt</span>
                     </>
                   ) : (
                     <>
-                      <AlertCircle className="w-4 h-4 text-[#dc2626] dark:text-[#e5484d]" strokeWidth={1.5} />
-                      <span>Yaygın yanılgı · Doğru cevap: &ldquo;Hayır&rdquo;</span>
+                      <AlertCircle
+                        className="w-4 h-4 text-[#b42318] dark:text-[#f0706a]"
+                        strokeWidth={1.5}
+                      />
+                      <span>Yaygın yanılgı · doğru yanıt: Hayır</span>
                     </>
                   )}
                 </div>
-                <div className="text-[#525252] dark:text-[#9aa4b2]">{pollData.explanation}</div>
+                <div className="text-[#525252] dark:text-[#9aa4b2]">
+                  {pollData.explanation}
+                </div>
               </div>
 
-              {/* Katılımcı Dağılımı */}
               <div className="space-y-2 text-xs">
-                <div className="text-xs font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
-                  Katılımcı dağılımı ({pollData.total_votes || 68} kişi)
+                <div className="font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
+                  Katılımcı dağılımı ({pollData.total_votes} oy)
                 </div>
                 {pollData.options.map((opt: any, idx: number) => {
-                  const dist = pollData.distribution?.[idx] || { pct: idx === 0 ? 56 : idx === 1 ? 32 : 12 };
+                  const dist = pollData.distribution?.[idx] || { pct: 33 };
                   return (
                     <div key={idx} className="space-y-1">
-                      <div className="flex justify-between text-xs gap-2">
+                      <div className="flex justify-between gap-2">
                         <span className="truncate text-[#525252] dark:text-[#9aa4b2]">
                           {opt.text}
                         </span>
                         <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0] shrink-0">
-                          %{dist.pct}
+                          %{Number(dist.pct).toFixed(1).replace(".", ",")}
                         </span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
                             idx === pollData.correct_index
-                              ? "bg-[#16a34a] dark:bg-[#4cc38a]"
+                              ? "bg-[#16794a] dark:bg-[#4cc38a]"
                               : "bg-[#737373] dark:bg-[#52525b]"
                           }`}
-                          style={{ width: `${Math.max(6, dist.pct)}%` }}
+                          style={{ width: `${Math.max(5, Number(dist.pct))}%` }}
                         />
                       </div>
                     </div>
@@ -354,9 +370,9 @@ export default function FloatingQuickPoll() {
                 <Link
                   href="/survey"
                   onClick={() => setOpen(false)}
-                  className="w-full h-9 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] text-xs font-medium text-center inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+                  className="w-full h-9 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
                 >
-                  <span>Tüm anketi çöz (14 soru)</span>
+                  <span>14 soruluk araştırmaya geç</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </Link>
               </div>

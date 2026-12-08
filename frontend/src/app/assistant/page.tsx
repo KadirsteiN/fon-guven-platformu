@@ -1,40 +1,69 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, LineChart, Send, ShieldCheck } from "lucide-react";
+import { apiFetch, formatNumberTR } from "@/lib/api";
+import { signedPct } from "@/lib/marketData";
+import { sanitizePublicText } from "@/lib/publicText";
 import {
-  Bot,
-  Send,
-  ShieldCheck,
-  LineChart,
-  Wallet,
-  AlertTriangle,
-  Sparkles,
-} from "lucide-react";
-import { apiFetch, formatCurrencyTL, formatNumberTR } from "@/lib/api";
+  Card,
+  DataTag,
+  ErrorBox,
+  PageHeader,
+  PosNeg,
+  Skeleton,
+  btnPrimary,
+} from "@/components/ui";
 
 const PRESET_QUESTIONS = [
-  "1. Fonu yöneten şirket batarsa param yanar mı ve fon malvarlığının hukuki güvencesi nedir?",
-  "2. AFT fonunun risk değeri, valörü ve yapısal şeffaflık değerlendirmesi nasıldır?",
-  "3. AFT ile TI1 fonlarının 2026 yılı tarihsel performans farkı, volatilitesi ve Max Drawdown riski nedir?",
-  "4. AFT bu ayki bültende öne çıkan noktalar ve 2026-07 ile 2026-10 dönem değişimi nedir?",
-  "5. Bütçemde birikimimi en çok etkileyen giderler hangileri ve 250.000 TL hedefime ne zaman ulaşırım?",
-  "6. Tasarruf ve getiri senaryolarıma göre sepetim stres testinde ne kadar etkilenir?",
+  "Fonu yöneten şirket batarsa param yanar mı; fon malvarlığının yasal güvencesi nedir?",
+  "AFT fonunun risk değeri, valörü ve son dönem performans göstergeleri nasıldır?",
+  "AFT ile TI1 fonlarının tarihsel getiri, volatilite ve azami düşüş farkı nedir?",
+  "TTA altın fonunun şeffaflık puanı ve saklama yapısı nedir?",
+  "Hisse senedi yoğun fonlarda (ör. MAC) stopaj ve yönetim ücreti nasıl işler?",
+  "Portföy çeşitlendirmesinde korelasyon (r) neden önemlidir?",
 ];
+
+function extractFundCodes(text: string): string[] {
+  const matches = text.toUpperCase().match(/\b[A-Z]{2}[A-Z0-9]\b/g) || [];
+  const stop = new Set(["SPK", "KAP", "YBF", "TGO", "GVK", "MDD", "TRY", "USD", "EUR", "VAR"]);
+  return Array.from(new Set(matches.filter((m) => !stop.has(m)))).slice(0, 4);
+}
 
 export default function AssistantPage() {
   const [query, setQuery] = useState(PRESET_QUESTIONS[0]);
   const [response, setResponse] = useState<any>(null);
+  const [liveFundMetrics, setLiveFundMetrics] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const askQuestion = async (qText: string) => {
     setQuery(qText);
     setLoading(true);
+    setError(null);
     try {
-      const res = await apiFetch<any>("/api/assistant/ask", {
-        method: "POST",
-        body: JSON.stringify({ user_query: qText }),
-      });
+      const codes = extractFundCodes(qText);
+      const [res, cmp] = await Promise.all([
+        apiFetch<any>("/api/assistant/ask", {
+          method: "POST",
+          body: JSON.stringify({ user_query: qText }),
+        }),
+        codes.length > 0
+          ? apiFetch<any>("/api/analytics/compare", {
+              method: "POST",
+              body: JSON.stringify({
+                fund_codes: codes,
+                start_date: "2026-01-03",
+                end_date: new Date().toISOString().slice(0, 10),
+              }),
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       setResponse(res);
+      setLiveFundMetrics(cmp?.funds_summary || []);
+    } catch (e: any) {
+      setError(e?.message || "Yanıt alınamadı.");
     } finally {
       setLoading(false);
     }
@@ -42,43 +71,56 @@ export default function AssistantPage() {
 
   useEffect(() => {
     askQuestion(PRESET_QUESTIONS[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Hem route.ts (official_evidence_layer / historical_data_layer / limitations_and_warnings)
+  // hem eski şema (answer_summary / official_legal_evidence / data_limitations_warning) uyumu
+  const evidenceSummary =
+    response?.official_evidence_layer?.summary ||
+    response?.answer_summary ||
+    "";
+  const evidenceRef =
+    response?.official_evidence_layer?.source_ref ||
+    "6362 sayılı SPKn Md. 52–56 · Takasbank Saklama Rejimi";
+  const historicalSummary = response?.historical_data_layer?.summary || "";
+  const legacyEvidenceList: any[] = Array.isArray(
+    response?.official_legal_evidence
+  )
+    ? response.official_legal_evidence
+    : [];
+  const warnings: string[] = Array.isArray(response?.limitations_and_warnings)
+    ? response.limitations_and_warnings
+    : response?.data_limitations_warning
+    ? [String(response.data_limitations_warning)]
+    : [
+        "Bu yanıt yatırım danışmanlığı kapsamında değildir.",
+        "Geçmiş dönem performansları gelecek dönem getirilerinin garantisi değildir.",
+      ];
 
   return (
     <div className="space-y-6">
-      {/* Başlık */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full mb-2">
-          <Bot className="w-3.5 h-3.5" />
-          Modül H • Doğrulanabilir Finansal Bilgi ve Karar Asistanı
-        </span>
-        <h2 className="text-xl font-bold">
-          Kanıt, Gerçek TEFAS Verisi ve Kişisel Senaryo Tabanlı Karar Asistanı
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Bu asistan sayısal verileri asla tahmin etmez; doğrudan{" "}
-          <strong>Modül A..G</strong> motorlarını çalıştırarak yanıtı{" "}
-          <em>Resmi Hukuki Kanıt</em>, <em>Tarihsel TEFAS Verisi</em>,{" "}
-          <em>Kişisel Senaryo</em> ve <em>Varsayım/Sınırlılık Uyarısı</em>{" "}
-          katmanlarına ayırır.
-        </p>
-      </div>
+      <PageHeader
+        title="Karar Asistanı"
+        description="Sorularınızı sayısal tahmin yapmadan; resmî mevzuat dayanağı, doğrulanmış TEFAS fiyat serisi ve metodolojik sınır katmanlarına ayırarak yanıtlar."
+      />
 
-      {/* Hazır 6 Soru Arketipi ve Sorgu Kutusu */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-        <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-blue-600" />
-          Örnek Doğrulanabilir Soru Tipleri (Tıklayarak Sorgulayın):
+      {error && <ErrorBox message={error} onRetry={() => askQuestion(query)} />}
+
+      <Card className="p-5 space-y-4">
+        <div className="text-xs text-[#737373] dark:text-[#7b8696]">
+          Örnek sorular (tıklayarak sorgulayın veya fon kodu içeren kendi sorunuzu yazın)
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {PRESET_QUESTIONS.map((pq, idx) => (
+          {PRESET_QUESTIONS.map((pq) => (
             <button
-              key={idx}
+              key={pq}
+              type="button"
               onClick={() => askQuestion(pq)}
-              className={`text-left p-3 rounded-xl border text-xs font-medium transition-colors ${
+              className={`text-left p-3 rounded-lg border text-xs transition-colors ${
                 query === pq
-                  ? "bg-blue-50 dark:bg-blue-950/50 border-blue-500 text-blue-900 dark:text-blue-200"
-                  : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-blue-400"
+                  ? "bg-[#1d4ed8]/[0.06] dark:bg-[#5b9cff]/[0.12] border-[#1d4ed8] dark:border-[#5b9cff] text-[#171717] dark:text-[#e8ebf0] font-medium"
+                  : "bg-[#f6f6f3] dark:bg-[#0b1018] border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#9aa4b2] hover:border-black/20 dark:hover:border-white/20"
               }`}
             >
               {pq}
@@ -89,124 +131,148 @@ export default function AssistantPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            askQuestion(query);
+            if (query.trim()) askQuestion(query.trim());
           }}
-          className="flex gap-2 pt-2"
+          className="flex gap-2 pt-1"
         >
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Fonlar, mevzuat, bültenler veya bütçeniz hakkında soru sorun..."
-            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm"
+            placeholder="Fon kodu (ör. AFT, MAC, TI1) veya mevzuat konusu yazın"
+            className="flex-1 h-10 px-3.5 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-sm text-[#171717] dark:text-[#e8ebf0]"
           />
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shrink-0"
+            className={`${btnPrimary} !h-10 shrink-0`}
           >
-            <Send className="w-4 h-4" />
-            {loading ? "Yanıtlanıyor..." : "Sor"}
+            <Send className="w-4 h-4" strokeWidth={1.5} />
+            <span>{loading ? "Sorgulanıyor" : "Sor"}</span>
           </button>
         </form>
-      </div>
+      </Card>
 
-      {/* Ayrıştırılmış Yanıt Katmanları */}
-      {response && (
+      {loading && !response ? (
+        <Skeleton className="h-56" />
+      ) : response ? (
         <div className="space-y-4">
-          {/* 1. Doğrudan Yanıt Özeti */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-500/40 space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              1. Doğrudan Sentezlenmiş Yanıt (answer_summary)
-            </div>
-            <p className="text-sm sm:text-base font-medium leading-relaxed text-slate-900 dark:text-white">
-              {response.answer_summary}
-            </p>
-          </div>
-
-          {/* 2. Resmi Hukuki Kanıtlar (Varsa) */}
-          {response.official_legal_evidence?.length > 0 && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600">
-                <ShieldCheck className="w-4 h-4" />
-                2. Resmi Mevzuat ve Kurumsal Kanıt Dayanakları (official_legal_evidence)
+          {/* Katman 1: Resmî Mevzuat ve Hukuki Kanıt */}
+          <Card className="p-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#16794a] dark:text-[#4cc38a]">
+                <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+                <span>1. Resmî mevzuat ve kurumsal kanıt katmanı</span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {response.official_legal_evidence.map((ev: any, i: number) => (
+              <DataTag kind="source" />
+            </div>
+            <p className="text-sm leading-relaxed text-[#171717] dark:text-[#e8ebf0]">
+              {sanitizePublicText(evidenceSummary)}
+            </p>
+            <div className="font-mono text-[11px] text-[#737373] dark:text-[#7b8696]">
+              Dayanak: {evidenceRef}
+            </div>
+
+            {legacyEvidenceList.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                {legacyEvidenceList.map((ev: any, i: number) => (
                   <div
                     key={i}
-                    className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs space-y-1.5"
+                    className="p-3.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] text-xs space-y-1"
                   >
-                    <div className="font-bold text-emerald-950 dark:text-emerald-200">
-                      {ev.question}
+                    <div className="font-medium text-[#171717] dark:text-[#e8ebf0]">
+                      {sanitizePublicText(ev.question)}
                     </div>
-                    <p className="text-emerald-900 dark:text-emerald-300">
-                      {ev.claim_summary}
+                    <p className="text-[#525252] dark:text-[#9aa4b2]">
+                      {sanitizePublicText(ev.claim_summary)}
                     </p>
-                    <div className="pt-1 font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
-                      Dayanak: {ev.regulation_ref} ({ev.source_date})
-                    </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </Card>
 
-          {/* 3. Doğrulanmış Tarihsel TEFAS & Bülten Metrikleri (Varsa) */}
-          {Object.keys(response.verified_historical_metrics || {}).length >
-            0 && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600">
-                <LineChart className="w-4 h-4" />
-                3. Doğrulanmış Gerçek TEFAS & Bülten Verileri (verified_historical_metrics)
+          {/* Katman 2: Doğrulanmış Tarihsel TEFAS Verisi */}
+          <Card className="p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
+                <LineChart className="w-4 h-4" strokeWidth={1.5} />
+                <span>2. Doğrulanabilir tarihsel TEFAS veri katmanı</span>
               </div>
-              <pre className="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono overflow-x-auto max-h-80">
-                {JSON.stringify(response.verified_historical_metrics, null, 2)}
-              </pre>
+              <DataTag kind="calc" />
             </div>
-          )}
 
-          {/* 4. Kişisel Bütçe ve Senaryo Hesaplamaları (Varsa) */}
-          {Object.keys(response.personal_budget_and_scenarios || {}).length >
-            0 && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600">
-                <Wallet className="w-4 h-4" />
-                4. Kişisel Bütçe ve Senaryo Motoru Çıktıları (personal_budget_and_scenarios)
+            {historicalSummary && (
+              <p className="text-sm leading-relaxed text-[#525252] dark:text-[#9aa4b2]">
+                {sanitizePublicText(historicalSummary)}
+              </p>
+            )}
+
+            {liveFundMetrics.length > 0 && (
+              <div className="overflow-x-auto rounded-lg border border-black/[0.08] dark:border-white/[0.08]">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#737373] dark:text-[#7b8696]">
+                      <th className="py-2.5 px-3 text-left font-normal">Sorgulanan fon</th>
+                      <th className="py-2.5 px-3 text-right font-normal">Son fiyat</th>
+                      <th className="py-2.5 px-3 text-right font-normal">Dönem getirisi</th>
+                      <th className="py-2.5 px-3 text-right font-normal">Azami düşüş</th>
+                      <th className="py-2.5 px-3 text-right font-normal">Yıllık vol.</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                    {liveFundMetrics.map((f: any) => (
+                      <tr key={f.fund_code}>
+                        <td className="py-2.5 px-3 font-mono font-medium">
+                          <Link
+                            href={`/funds/${f.fund_code}`}
+                            className="text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
+                          >
+                            {f.fund_code}
+                          </Link>{" "}
+                          <span className="font-sans font-normal text-[#737373] dark:text-[#7b8696]">
+                            · {f.actual_start_date} → {f.actual_end_date}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                          {Number(f.end_price).toFixed(6).replace(".", ",")} TL
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono">
+                          <PosNeg value={f.return_pct}>
+                            {signedPct(f.return_pct)}
+                          </PosNeg>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#b42318] dark:text-[#f0706a]">
+                          −%{formatNumberTR(Math.abs(f.max_drawdown_pct), 2)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                          %{formatNumberTR(f.annualized_volatility_pct, 2)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <pre className="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono overflow-x-auto max-h-80">
-                {JSON.stringify(
-                  response.personal_budget_and_scenarios,
-                  null,
-                  2
-                )}
-              </pre>
-            </div>
-          )}
+            )}
+          </Card>
 
-          {/* 5 & 6. Kesin Veri vs Varsayım Ayrımı ve Sınırlılık Uyarısı */}
-          <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 space-y-2 text-xs text-amber-950 dark:text-amber-200">
-            <div className="font-bold flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4" />
-              5. Kesin Veri vs. Varsayım Ayrımı & Metodolojik Sınırlar
+          {/* Katman 3: Sınırlılıklar */}
+          <Card className="p-5 border-l-2 border-l-[#d97706] space-y-2 text-xs">
+            <div className="font-medium flex items-center gap-1.5 text-[#171717] dark:text-[#e8ebf0]">
+              <AlertTriangle
+                className="w-4 h-4 text-[#d97706]"
+                strokeWidth={1.5}
+              />
+              <span>3. Kesin veri ve varsayım sınırları</span>
             </div>
-            <p>
-              <strong>Kesin Veriler:</strong>{" "}
-              {response.ai_interpretation_vs_assumptions?.verified_data_note}
-            </p>
-            <p>
-              <strong>Varsayım ve Yorumlar:</strong>{" "}
-              {
-                response.ai_interpretation_vs_assumptions
-                  ?.assumptions_and_commentary_note
-              }
-            </p>
-            <p className="pt-1 border-t border-amber-200 dark:border-amber-800">
-              <strong>Zorunlu Uyarı:</strong> {response.data_limitations_warning}
-            </p>
-          </div>
+            <ul className="list-disc list-inside space-y-1 text-[#525252] dark:text-[#9aa4b2]">
+              {warnings.map((w, i) => (
+                <li key={i}>{sanitizePublicText(w)}</li>
+              ))}
+            </ul>
+          </Card>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

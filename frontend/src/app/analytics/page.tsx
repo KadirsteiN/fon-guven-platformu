@@ -1,21 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  LineChart,
   AlertTriangle,
+  Download,
   Play,
-  CheckSquare,
   Search,
   X,
-  Download,
-  FileSpreadsheet,
+  ArrowUpRight,
 } from "lucide-react";
-import { API_BASE_URL, apiFetch, formatNumberTR } from "@/lib/api";
+import { API_BASE_URL, apiFetch, formatCurrencyTL, formatNumberTR } from "@/lib/api";
+import { loadFundMeta, signedPct, type FundMeta } from "@/lib/marketData";
 import SvgLineChart from "@/components/SvgLineChart";
 import RealReturnSimulator from "@/components/RealReturnSimulator";
 import {
-  AcademicPdfReportButton,
   BehavioralFinanceSimulator,
   ClosetIndexingDetective,
   HistoricalStressTestLab,
@@ -25,21 +24,51 @@ import {
   UnderwaterDrawdownChart,
   WhaleLiquidityRadar,
 } from "@/components/AcademicModules";
+import {
+  Card,
+  DataTag,
+  ErrorBox,
+  PageHeader,
+  PosNeg,
+  Skeleton,
+  SourceNote,
+  Tabs,
+  btnPrimary,
+  btnSecondary,
+} from "@/components/ui";
 
 const PALETTE = [
-  "#2563eb",
-  "#dc2626",
+  "#5b9cff",
+  "#2dd4bf",
   "#d97706",
-  "#7c3aed",
-  "#059669",
-  "#db2777",
-  "#0891b2",
-  "#4f46e5",
-  "#ca8a04",
+  "#e06c75",
+  "#9aa4b2",
   "#16a34a",
-  "#9333ea",
-  "#e11d48",
+  "#0284c7",
+  "#ca8a04",
 ];
+
+const ANALYTICS_TABS = [
+  { key: "performance", label: "Performans Analizi" },
+  { key: "risk", label: "Risk Analizi" },
+  { key: "costs", label: "Maliyet Analizi" },
+  { key: "simulation", label: "Simülasyon Merkezi" },
+  { key: "advanced", label: "İleri Analiz" },
+];
+
+type TabKey = "performance" | "risk" | "costs" | "simulation" | "advanced";
+
+function mapQueryTab(raw: string | null): TabKey {
+  const v = (raw || "").trim();
+  const up = v.toUpperCase();
+  if (v === "performance" || up === "PERF_HEATMAP") return "performance";
+  if (v === "risk" || up === "RISK_UNDERWATER") return "risk";
+  if (v === "costs") return "costs";
+  if (v === "simulation" || up === "BEHAVIORAL" || up === "REAL_RETURN")
+    return "simulation";
+  if (v === "advanced" || up === "AUDIT_RADAR") return "advanced";
+  return "performance";
+}
 
 export default function AnalyticsPage() {
   const [availableFunds, setAvailableFunds] = useState<any[]>([
@@ -50,7 +79,7 @@ export default function AnalyticsPage() {
     },
     {
       fund_code: "MAC",
-      fund_title: "Marmara Capital Portföy Hisse Senedi (TL) Fonu (Hisse Yoğun)",
+      fund_title: "Marmara Capital Portföy Hisse Senedi (TL) Fonu",
       fund_type: "Hisse Senedi Yoğun Fon",
     },
     {
@@ -73,21 +102,36 @@ export default function AnalyticsPage() {
     "AFT",
     "MAC",
     "TTA",
-    "IPB",
     "TI1",
   ]);
+  const [activeCodeForAudit, setActiveCodeForAudit] = useState<string>("AFT");
   const [fundSearchQuery, setFundSearchQuery] = useState("");
   const [startDate, setStartDate] = useState("2026-01-03");
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [endDate, setEndDate] = useState(
+    () => new Date().toISOString().split("T")[0]
+  );
   const [data, setData] = useState<any>(null);
+  const [metas, setMetas] = useState<Record<string, FundMeta>>({});
   const [loading, setLoading] = useState(true);
   const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeLabTab, setActiveLabTab] = useState<
-    "PERF_HEATMAP" | "REAL_RETURN" | "RISK_UNDERWATER" | "BEHAVIORAL" | "AUDIT_RADAR"
-  >("PERF_HEATMAP");
+  const [tab, setTabState] = useState<TabKey>("performance");
 
-  const runComparison = async (codesToRun?: string[], customStart?: string, customEnd?: string) => {
+  const setTab = (next: string) => {
+    const k = mapQueryTab(next);
+    setTabState(k);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", k);
+      window.history.replaceState(null, "", url.toString());
+    } catch {}
+  };
+
+  const runComparison = async (
+    codesToRun?: string[],
+    customStart?: string,
+    customEnd?: string
+  ) => {
     const codes = codesToRun || selectedCodes;
     const sDate = customStart || startDate;
     const eDate = customEnd || endDate;
@@ -105,7 +149,7 @@ export default function AnalyticsPage() {
       });
       setData(res);
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Analiz verileri alınamadı.");
     } finally {
       setLoading(false);
     }
@@ -123,45 +167,72 @@ export default function AnalyticsPage() {
   };
 
   useEffect(() => {
-    apiFetch<any>("/api/funds").then((res) => {
-      if (res?.funds?.length > 0) {
-        setAvailableFunds(res.funds);
-      }
-    });
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      const qTab = (sp.get("tab") || "").trim().toUpperCase();
-      if (
-        qTab === "PERF_HEATMAP" ||
-        qTab === "REAL_RETURN" ||
-        qTab === "RISK_UNDERWATER" ||
-        qTab === "BEHAVIORAL" ||
-        qTab === "AUDIT_RADAR"
-      ) {
-        setActiveLabTab(qTab as any);
-      }
-      const qFund = (sp.get("fund") || "").trim().toUpperCase();
-      if (qFund) {
-        const nextCodes = Array.from(new Set([qFund, "AFT", "MAC", "TTA", "TI1"]));
-        setSelectedCodes(nextCodes);
-        runComparison(nextCodes);
+    apiFetch<any>("/api/funds")
+      .then((res) => {
+        if (res?.funds?.length > 0) setAvailableFunds(res.funds);
+      })
+      .catch(() => {});
+
+    const sp = new URLSearchParams(window.location.search);
+    setTabState(mapQueryTab(sp.get("tab")));
+
+    const qFunds = sp.get("funds");
+    const qFund = sp.get("fund");
+    if (qFunds) {
+      const parsed = Array.from(
+        new Set(
+          qFunds
+            .split(",")
+            .map((s) => s.trim().toUpperCase())
+            .filter(Boolean)
+        )
+      ).slice(0, 8);
+      if (parsed.length > 0) {
+        setSelectedCodes(parsed);
+        setActiveCodeForAudit(parsed[0]);
+        runComparison(parsed);
         return;
       }
+    } else if (qFund) {
+      const c = qFund.trim().toUpperCase();
+      const nextCodes = Array.from(new Set([c, "AFT", "MAC", "TI1"]));
+      setSelectedCodes(nextCodes);
+      setActiveCodeForAudit(c);
+      runComparison(nextCodes);
+      return;
     }
+
     runComparison();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const toggleFund = (code: string) => {
-    if (selectedCodes.includes(code)) {
-      if (selectedCodes.length > 1) {
-        setSelectedCodes(selectedCodes.filter((c) => c !== code));
-      }
-    } else {
-      setSelectedCodes([...selectedCodes, code]);
+  useEffect(() => {
+    if (!selectedCodes.includes(activeCodeForAudit) && selectedCodes.length > 0) {
+      setActiveCodeForAudit(selectedCodes[0]);
     }
+    let alive = true;
+    Promise.all(selectedCodes.map((c) => loadFundMeta(c))).then((res) => {
+      if (!alive) return;
+      setMetas((prev) => {
+        const next = { ...prev };
+        selectedCodes.forEach((c, i) => (next[c] = res[i]));
+        return next;
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [selectedCodes, activeCodeForAudit]);
+
+  const toggleFund = (code: string) => {
+    const next = selectedCodes.includes(code)
+      ? selectedCodes.length > 1
+        ? selectedCodes.filter((c) => c !== code)
+        : selectedCodes
+      : [...selectedCodes, code];
+    setSelectedCodes(next);
   };
 
-  // GÖREV 3: Analizi Excel (.xlsx) Olarak İndirme
   const handleDownloadExcel = async () => {
     if (selectedCodes.length === 0) return;
     setDownloadingExcel(true);
@@ -179,7 +250,7 @@ export default function AnalyticsPage() {
       if (!resp.ok) {
         const errBody = await resp.json().catch(() => null);
         throw new Error(
-          errBody?.detail || `Excel indirme hatası: HTTP ${resp.status}`
+          errBody?.detail || `Dışa aktarma hatası: HTTP ${resp.status}`
         );
       }
       const blob = await resp.blob();
@@ -188,33 +259,40 @@ export default function AnalyticsPage() {
       a.href = url;
       const actStart = data?.actual_start_date || startDate;
       const actEnd = data?.actual_end_date || endDate;
-      a.download = `fon_performans_analizi_${actStart}_${actEnd}.xlsx`;
+      a.download = `fon_analizi_${actStart}_${actEnd}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      setError(err.message || "Excel dosyası indirilemedi.");
+      setError(err.message || "Tablo indirilemedi.");
     } finally {
       setDownloadingExcel(false);
     }
   };
 
-  const filteredFunds = availableFunds.filter((f: any) => {
-    const q = fundSearchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (f.fund_code || "").toLowerCase().includes(q) ||
-      (f.fund_title || "").toLowerCase().includes(q) ||
-      (f.fund_type || "").toLowerCase().includes(q)
+  const filteredFunds = useMemo(() => {
+    const q = fundSearchQuery.trim().toLocaleLowerCase("tr-TR");
+    if (!q) return availableFunds.slice(0, 18);
+    return availableFunds.filter(
+      (f: any) =>
+        (f.fund_code || "").toLocaleLowerCase("tr-TR").includes(q) ||
+        (f.fund_title || "").toLocaleLowerCase("tr-TR").includes(q) ||
+        (f.fund_type || "").toLocaleLowerCase("tr-TR").includes(q)
     );
-  });
+  }, [availableFunds, fundSearchQuery]);
 
-  const chartData =
-    data?.daily_series?.map((pt: any) => ({
-      date: pt.date,
-      ...pt.normalized,
-    })) || [];
+  const summaries: any[] = data?.funds_summary || [];
+  const dailySeries: any[] = data?.daily_series || [];
+
+  const chartData = useMemo(
+    () =>
+      dailySeries.map((pt: any) => ({
+        date: pt.date,
+        ...pt.normalized,
+      })),
+    [dailySeries]
+  );
 
   const chartSeries = selectedCodes.map((code, idx) => ({
     key: code,
@@ -222,476 +300,637 @@ export default function AnalyticsPage() {
     color: PALETTE[idx % PALETTE.length],
   }));
 
+  const rangeStr = data
+    ? `${data.actual_start_date} → ${data.actual_end_date} (${data.common_trading_days_count} işlem günü)`
+    : `${startDate} → ${endDate}`;
+
+  // Risk / Getiri dağılım koordinatları (X: yıllık volatilite, Y: dönem getirisi)
+  const scatterPoints = useMemo(() => {
+    if (summaries.length === 0) return null;
+    const vols = summaries.map((s) => Number(s.annualized_volatility_pct || 0));
+    const rets = summaries.map((s) => Number(s.return_pct || 0));
+    const minX = Math.max(0, Math.min(...vols) - 2);
+    const maxX = Math.max(...vols, minX + 5) + 2;
+    const minY = Math.min(0, ...rets) - 3;
+    const maxY = Math.max(...rets, minY + 10) + 3;
+    return { summaries, minX, maxX, minY, maxY };
+  }, [summaries]);
+
   return (
     <div className="space-y-6">
-      {/* Başlık ve Kompakt Filtre Paneli */}
-      <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
-              <LineChart className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-              <span>Fon performans analizi · 100 bazlı normalizasyon · {availableFunds.length} fon</span>
-            </div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-              Çoklu fon karşılaştırma ve performans / risk analizi
-            </h2>
-            <p className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2]">
-              Farklı birim pay fiyatlarına sahip fonları adil kıyaslamak için başlangıç işlem günü{" "}
-              <span className="font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">100,00 TL</span>{" "}
-              kabul edilerek normalize edilir.
-            </p>
-          </div>
-        </div>
+      <PageHeader
+        title="Fon Analizi"
+        description="Seçtiğiniz TEFAS fonlarını aynı tarih aralığında performans, risk, maliyet, simülasyon ve ileri strateji ölçütleriyle karşılaştırın."
+        right={
+          <button
+            type="button"
+            onClick={handleDownloadExcel}
+            disabled={downloadingExcel || loading}
+            className={`${btnSecondary} !h-9 !text-xs`}
+          >
+            <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+            {downloadingExcel ? "Hazırlanıyor" : "Veriyi indir (CSV)"}
+          </button>
+        }
+      />
 
-        {/* Dinamik Fon Arama Çubuğu ve Seçim Alanı */}
-        <div className="space-y-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <label className="text-xs font-medium text-[#171717] dark:text-[#e8ebf0] block">
-                Karşılaştırılacak TEFAS fonları ({selectedCodes.length} seçili / {availableFunds.length} mevcut)
-              </label>
-              <span className="text-xs text-[#737373] dark:text-[#7b8696]">
-                Fon kodu (AFT, TTA) veya kategori (Altın, Teknoloji) yazarak filtreleyin
-              </span>
-            </div>
+      {error && <ErrorBox message={error} onRetry={() => runComparison()} />}
 
-            <div className="relative w-full md:w-72">
-              <Search className="w-4 h-4 text-[#737373] dark:text-[#7b8696] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
-              <input
-                type="text"
-                value={fundSearchQuery}
-                onChange={(e) => setFundSearchQuery(e.target.value)}
-                placeholder="Fon kodu veya kategori ara"
-                className="w-full h-9 pl-9 pr-8 text-xs rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0] placeholder:text-[#737373] dark:placeholder:text-[#7b8696] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/30"
-              />
-              {fundSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setFundSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
-                  title="Aramayı Temizle"
-                >
-                  <X className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Seçili Fonlar Şeridi */}
-          <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06]">
-            <span className="text-xs font-mono text-[#737373] dark:text-[#7b8696] mr-1">
-              Seçili ({selectedCodes.length}):
+      {/* Ortak Kontrol Paneli: Fon seçimi + Tarih aralığı */}
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-[#737373] dark:text-[#7b8696] mr-1">
+              Seçili fonlar ({selectedCodes.length}):
             </span>
-            {selectedCodes.map((code, idx) => {
-              const fObj = availableFunds.find((x) => x.fund_code === code);
-              return (
+            {selectedCodes.map((code, idx) => (
+              <span
+                key={code}
+                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-mono bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.08] dark:border-white/[0.1]"
+              >
                 <span
-                  key={code}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-white dark:bg-[#101722] text-[#171717] dark:text-[#e8ebf0] border border-black/[0.08] dark:border-white/[0.1]"
-                  title={fObj?.fund_title || code}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: PALETTE[idx % PALETTE.length] }}
-                  />
-                  <span>{code}</span>
-                  {selectedCodes.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => toggleFund(code)}
-                      className="text-[#737373] hover:text-[#171717] dark:hover:text-[#e8ebf0] ml-0.5"
-                      title={`${code} fonunu seçimden çıkar`}
-                    >
-                      <X className="w-3 h-3" strokeWidth={1.5} />
-                    </button>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-
-          {/* Filtrelenmiş Fon Seçim Listesi */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-0.5">
-            {filteredFunds.length === 0 ? (
-              <div className="col-span-full py-4 text-center text-xs text-[#737373] dark:text-[#7b8696]">
-                &ldquo;{fundSearchQuery}&rdquo; aramasına uygun TEFAS fonu bulunamadı.
-              </div>
-            ) : (
-              filteredFunds.map((f: any) => {
-                const code = f.fund_code;
-                const active = selectedCodes.includes(code);
-                return (
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: PALETTE[idx % PALETTE.length] }}
+                />
+                <Link href={`/funds/${code}`} className="hover:underline">
+                  {code}
+                </Link>
+                {selectedCodes.length > 1 && (
                   <button
-                    key={code}
                     type="button"
                     onClick={() => toggleFund(code)}
-                    className={`p-2.5 rounded-lg text-left border transition-colors flex items-start justify-between gap-2 ${
-                      active
-                        ? "bg-[#1d4ed8]/[0.07] dark:bg-[#5b9cff]/[0.14] text-[#171717] dark:text-[#e8ebf0] border-[#1d4ed8] dark:border-[#5b9cff]"
-                        : "bg-[#f6f6f3] dark:bg-[#0b1018] border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#9aa4b2] hover:border-black/20 dark:hover:border-white/20"
-                    }`}
+                    aria-label={`${code} fonunu çıkar`}
+                    className="text-[#737373] hover:text-[#b42318] dark:hover:text-[#f0706a]"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <CheckSquare
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            active ? "text-[#1d4ed8] dark:text-[#5b9cff]" : "text-[#737373] dark:text-[#7b8696]"
-                          }`}
-                          strokeWidth={1.5}
-                        />
-                        <span className="font-mono font-medium text-xs text-[#171717] dark:text-[#e8ebf0]">
-                          {code}
-                        </span>
-                        <span className="text-[11px] text-[#737373] dark:text-[#7b8696] truncate">
-                          · {f.fund_type || "Yatırım Fonu"}
-                        </span>
-                      </div>
-                      <div className="text-[11px] truncate mt-0.5 text-[#737373] dark:text-[#7b8696]">
-                        {f.fund_title || code}
-                      </div>
-                    </div>
+                    <X className="w-3 h-3" strokeWidth={1.5} />
                   </button>
-                );
-              })
+                )}
+              </span>
+            ))}
+          </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search
+              className="w-4 h-4 text-[#737373] absolute left-3 top-2.5"
+              strokeWidth={1.5}
+            />
+            <input
+              type="text"
+              value={fundSearchQuery}
+              onChange={(e) => setFundSearchQuery(e.target.value)}
+              placeholder="Fon ekle (kod veya ad)"
+              className="w-full h-9 pl-9 pr-8 text-xs rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0] focus:outline-none focus:border-[#1d4ed8] dark:focus:border-[#5b9cff]"
+            />
+            {fundSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setFundSearchQuery("")}
+                className="absolute right-2.5 top-2.5 text-[#737373]"
+                aria-label="Aramayı temizle"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
             )}
           </div>
         </div>
 
-        {/* Tarih Seçimi, Hızlı Dönem Butonları ve Analizi Çalıştır */}
-        <div className="space-y-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2]">
-              Hızlı dönem seçimi
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
+        {/* Hızlı fon ekleme çipleri */}
+        <div
+          data-lenis-prevent
+          className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-1"
+        >
+          {filteredFunds.map((f: any) => {
+            const on = selectedCodes.includes(f.fund_code);
+            return (
+              <button
+                key={f.fund_code}
+                type="button"
+                onClick={() => toggleFund(f.fund_code)}
+                title={f.fund_title}
+                className={`h-7 px-2.5 rounded-md text-xs font-mono transition-colors border ${
+                  on
+                    ? "bg-[#171717] text-white border-[#171717] dark:bg-[#e8ebf0] dark:text-[#0b1018] dark:border-[#e8ebf0]"
+                    : "bg-transparent border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#9aa4b2] hover:border-black/[0.2] dark:hover:border-white/[0.2]"
+                }`}
+              >
+                {f.fund_code}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tarih aralığı ve çalıştır */}
+        <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5 text-[#525252] dark:text-[#9aa4b2]">
+              <span>Başlangıç</span>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-8 px-2.5 rounded-md border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] font-mono text-[#171717] dark:text-[#e8ebf0]"
+              />
+            </label>
+            <label className="flex items-center gap-1.5 text-[#525252] dark:text-[#9aa4b2]">
+              <span>Bitiş</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="h-8 px-2.5 rounded-md border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] font-mono text-[#171717] dark:text-[#e8ebf0]"
+              />
+            </label>
+            <div className="inline-flex rounded-md border border-black/[0.08] dark:border-white/[0.08] p-0.5">
               {[
-                { label: "1 ay", months: 1 },
-                { label: "3 ay", months: 3 },
-                { label: "6 ay", months: 6 },
-                { label: "1 yıl", months: 12 },
+                { m: 1, l: "1A" },
+                { m: 3, l: "3A" },
+                { m: 6, l: "6A" },
+                { m: 12, l: "1Y" },
               ].map((p) => (
                 <button
-                  key={p.label}
+                  key={p.l}
                   type="button"
-                  onClick={() => applyQuickPeriod(p.months)}
-                  className="h-8 px-3 rounded-lg bg-[#eeeeea] hover:bg-[#171717] hover:text-white dark:bg-[#151e2c] dark:hover:bg-[#e8ebf0] dark:hover:text-[#0b1018] text-xs font-medium text-[#525252] dark:text-[#9aa4b2] transition-colors"
+                  onClick={() => applyQuickPeriod(p.m)}
+                  className="h-7 px-2 text-xs font-mono text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0] rounded"
                 >
-                  {p.label}
+                  {p.l}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4">
-              <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1.5">
-                Başlangıç tarihi
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full h-9 px-3 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0]"
-              />
-            </div>
-            <div className="md:col-span-4">
-              <label className="text-xs font-medium text-[#525252] dark:text-[#9aa4b2] block mb-1.5">
-                Bitiş tarihi
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full h-9 px-3 text-xs font-mono rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0]"
-              />
-            </div>
-            <div className="md:col-span-4 flex items-end gap-2">
-              <button
-                onClick={() => runComparison()}
-                disabled={loading}
-                className="w-full h-9 px-4 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
-              >
-                <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>{loading ? "Hesaplanıyor" : "Analizi çalıştır"}</span>
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => runComparison()}
+            disabled={loading}
+            className={`${btnPrimary} !h-9 !text-xs`}
+          >
+            <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
+            {loading ? "Hesaplanıyor" : "Analizi güncelle"}
+          </button>
         </div>
-      </div>
 
-      {error && (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-800 dark:text-rose-200">
-          {error}
+        {data?.date_warning && (
+          <div className="rounded-lg border border-[#d97706]/30 bg-[#d97706]/[0.05] px-3.5 py-2.5 text-xs text-[#525252] dark:text-[#9aa4b2] flex items-start gap-2">
+            <AlertTriangle
+              className="w-4 h-4 text-[#d97706] shrink-0 mt-0.5"
+              strokeWidth={1.5}
+            />
+            <span>{data.date_warning}</span>
+          </div>
+        )}
+      </Card>
+
+      {/* 5 Net Sekme */}
+      <Tabs
+        tabs={ANALYTICS_TABS}
+        active={tab}
+        onChange={setTab}
+        ariaLabel="Fon analizi bölümleri"
+      />
+
+      {/* A. PERFORMANS ANALİZİ */}
+      {tab === "performance" && (
+        <div className="space-y-6">
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
+                  100 bazlı çoklu fon performans karşılaştırması
+                </h3>
+                <p className="text-xs text-[#737373] dark:text-[#7b8696] mt-0.5">
+                  Başlangıç işlem gününde her fona yatırılan 100 birimin dönem sonundaki karşılığı
+                </p>
+              </div>
+              <DataTag kind="calc" />
+            </div>
+
+            {loading && chartData.length === 0 ? (
+              <Skeleton className="h-72" />
+            ) : (
+              <div className="[&_svg]:w-full">
+                <SvgLineChart
+                  data={chartData}
+                  xKey="date"
+                  height={310}
+                  series={chartSeries}
+                  referenceLineValue={100}
+                  referenceLineLabel="Baz 100"
+                />
+              </div>
+            )}
+
+            <SourceNote
+              source="TEFAS (Neon PostgreSQL)"
+              range={rangeStr}
+              method="Endeks_t = (Fiyat_t / Fiyat_0) × 100 · brüt birim pay fiyatı"
+            />
+          </Card>
+
+          {/* Performans ve kaynak fiyat tablosu */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
+                Dönem başı/sonu fiyatları ve hesaplanan getiri tablosu
+              </h3>
+              <div className="flex items-center gap-2">
+                <DataTag kind="source" />
+                <DataTag kind="calc" />
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[760px]">
+                <thead>
+                  <tr className="text-xs text-[#737373] dark:text-[#7b8696] border-b border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3]/60 dark:bg-white/[0.02]">
+                    <th className="py-3 px-4 text-left font-normal">Fon</th>
+                    <th className="py-3 px-3 text-right font-normal">
+                      Başlangıç fiyatı (Kaynak)
+                    </th>
+                    <th className="py-3 px-3 text-right font-normal">
+                      Son fiyat (Kaynak)
+                    </th>
+                    <th className="py-3 px-3 text-right font-normal">
+                      Baz 100 sonu (Hesaplanan)
+                    </th>
+                    <th className="py-3 px-4 text-right font-normal">
+                      Dönem getirisi (Hesaplanan)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                  {summaries.map((s: any) => (
+                    <tr
+                      key={s.fund_code}
+                      className="hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
+                    >
+                      <td className="py-3 px-4">
+                        <Link
+                          href={`/funds/${s.fund_code}`}
+                          className="font-mono font-medium text-[#171717] dark:text-[#e8ebf0] hover:underline"
+                        >
+                          {s.fund_code}
+                        </Link>
+                        <div className="text-xs text-[#737373] dark:text-[#7b8696] truncate max-w-[260px]">
+                          {s.fund_title}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono text-xs tabular-nums">
+                        {Number(s.start_price).toFixed(6).replace(".", ",")} TL
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono text-xs tabular-nums">
+                        {Number(s.end_price).toFixed(6).replace(".", ",")} TL
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono text-xs tabular-nums">
+                        {formatNumberTR(s.normalized_base_100_end, 2)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-medium">
+                        <PosNeg value={s.return_pct}>
+                          {signedPct(s.return_pct)}
+                        </PosNeg>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <RealReturnSimulator
+            fundCodes={selectedCodes}
+            startDate={data?.actual_start_date || startDate}
+            endDate={data?.actual_end_date || endDate}
+            fundsSummary={summaries}
+            dailySeries={dailySeries}
+            defaultOpen={true}
+          />
+
+          <MonthlyReturnsHeatmap
+            fundCodes={selectedCodes}
+            fundsSummary={summaries}
+          />
         </div>
       )}
 
-      {data && (
-        <>
-          {/* Tatil Günü Çözümleyici Uyarısı */}
-          {data.date_warning && (
-            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2.5">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <div>
-                <strong>Tatil ve İşlem Günü Çözümleyici:</strong>{" "}
-                {data.date_warning} (Gerçekleşen Ortak İşlem Günü Aralığı:{" "}
-                <strong>
-                  {data.actual_start_date} &rarr; {data.actual_end_date}
-                </strong>{" "}
-                • {data.common_trading_days_count} İşlem Günü)
+      {/* B. RİSK ANALİZİ */}
+      {tab === "risk" && (
+        <div className="space-y-6">
+          <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-6">
+            {/* SVG Risk / Getiri Görünümü */}
+            <Card className="p-5 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
+                    Risk ve getiri konumu
+                  </h3>
+                  <p className="text-xs text-[#737373] dark:text-[#7b8696]">
+                    Yatay eksen yıllıklandırılmış volatilite (%), dikey eksen dönem getirisi (%)
+                  </p>
+                </div>
+                <DataTag kind="calc" />
               </div>
-            </div>
-          )}
 
-          {/* 100 Bazlı Normalize Grafik ve Sağ Üst Excel İndirme Butonu */}
-          <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {scatterPoints ? (
+                <svg
+                  viewBox="0 0 560 260"
+                  className="w-full h-auto"
+                  role="img"
+                  aria-label="Fonların risk ve getiri dağılımı"
+                >
+                  {/* Eksen çizgileri */}
+                  <line
+                    x1="54"
+                    y1="20"
+                    x2="54"
+                    y2="222"
+                    stroke="currentColor"
+                    strokeOpacity="0.16"
+                  />
+                  <line
+                    x1="54"
+                    y1="222"
+                    x2="536"
+                    y2="222"
+                    stroke="currentColor"
+                    strokeOpacity="0.16"
+                  />
+                  <text
+                    x="295"
+                    y="250"
+                    textAnchor="middle"
+                    className="fill-[#737373] dark:fill-[#7b8696] text-[11px] font-mono"
+                  >
+                    Yıllıklandırılmış volatilite (%)
+                  </text>
+                  <text
+                    x="16"
+                    y="122"
+                    textAnchor="middle"
+                    transform="rotate(-90 16 122)"
+                    className="fill-[#737373] dark:fill-[#7b8696] text-[11px] font-mono"
+                  >
+                    Getiri (%)
+                  </text>
+
+                  {scatterPoints.summaries.map((s: any, idx: number) => {
+                    const vx = Number(s.annualized_volatility_pct || 0);
+                    const ry = Number(s.return_pct || 0);
+                    const px =
+                      54 +
+                      ((vx - scatterPoints.minX) /
+                        Math.max(1e-6, scatterPoints.maxX - scatterPoints.minX)) *
+                        472;
+                    const py =
+                      222 -
+                      ((ry - scatterPoints.minY) /
+                        Math.max(1e-6, scatterPoints.maxY - scatterPoints.minY)) *
+                        196;
+                    const col = PALETTE[idx % PALETTE.length];
+                    return (
+                      <g key={s.fund_code}>
+                        <circle cx={px} cy={py} r="6" fill={col} />
+                        <text
+                          x={px + 9}
+                          y={py + 4}
+                          className="fill-[#171717] dark:fill-[#e8ebf0] text-[11px] font-mono font-medium"
+                        >
+                          {s.fund_code}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              ) : (
+                <Skeleton className="h-60" />
+              )}
+
+              <SourceNote
+                source="TEFAS günlük fiyat serisi"
+                range={rangeStr}
+                method="σ_yıllık = σ_günlük × √252"
+              />
+            </Card>
+
+            {/* Tarihsel risk metrikleri tablosu */}
+            <Card className="overflow-hidden flex flex-col justify-between">
+              <div>
+                <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+                  <h3 className="text-sm font-medium">Tarihsel risk ölçümleri</h3>
+                  <DataTag kind="calc" />
+                </div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-[#737373] dark:text-[#7b8696] border-b border-black/[0.08] dark:border-white/[0.08]">
+                      <th className="py-2.5 px-4 text-left font-normal">Fon</th>
+                      <th className="py-2.5 px-3 text-right font-normal">Azami düşüş</th>
+                      <th className="py-2.5 px-3 text-right font-normal">Yıllık vol.</th>
+                      <th className="py-2.5 px-4 text-right font-normal">SPK risk</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                    {summaries.map((s: any) => (
+                      <tr key={s.fund_code}>
+                        <td className="py-2.5 px-4 font-mono font-medium">
+                          <Link
+                            href={`/funds/${s.fund_code}?tab=risk`}
+                            className="hover:underline"
+                          >
+                            {s.fund_code}
+                          </Link>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-xs tabular-nums text-[#b42318] dark:text-[#f0706a]">
+                          −%{formatNumberTR(Math.abs(s.max_drawdown_pct), 2)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-xs tabular-nums">
+                          %{formatNumberTR(s.annualized_volatility_pct, 2)}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono text-xs tabular-nums text-[#737373] dark:text-[#7b8696]">
+                          {metas[s.fund_code]?.risk
+                            ? `${metas[s.fund_code].risk} / 7`
+                            : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="p-4 border-t border-black/[0.06] dark:border-white/[0.06] text-xs text-[#737373] dark:text-[#7b8696]">
+                SPK 1–7 risk değeri kaynak beyanıdır; azami düşüş ve volatilite seçili dönemdeki fiyat serisinden hesaplanır.
+              </div>
+            </Card>
+          </div>
+
+          <UnderwaterDrawdownChart
+            fundCodes={selectedCodes}
+            dailySeries={dailySeries}
+          />
+        </div>
+      )}
+
+      {/* C. MALİYET ANALİZİ */}
+      {tab === "costs" && (
+        <div className="space-y-6">
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
-                  100 bazlı normalize performans zaman serisi
+                  Seçili fonların yönetim ücreti ve uzun vadeli maliyet karşılaştırması
                 </h3>
-                <p className="text-xs text-[#737373] dark:text-[#7b8696] mt-0.5">
-                  Grafik üzerinde gezinerek her işlem günündeki 100 bazlı endeks değerini inceleyin
+                <p className="text-xs text-[#737373] dark:text-[#7b8696]">
+                  100.000 TL başlangıç tutarı ve yıllık %25 eşit brüt büyüme varsayımıyla 10 yıllık saf ücret etkisi
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono tabular-nums px-2.5 py-1.5 rounded-md bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2] border border-black/[0.06] dark:border-white/[0.06]">
-                  {data.source} · {data.common_trading_days_count} gün
-                </span>
-                <AcademicPdfReportButton
-                  fundCode={selectedCodes[0] || "AFT"}
-                  fundTitle={data.funds_summary?.[0]?.fund_title}
-                  fundType={data.funds_summary?.[0]?.fund_type}
-                  periodReturnPct={data.funds_summary?.[0]?.return_pct}
-                />
-                <button
-                  type="button"
-                  onClick={handleDownloadExcel}
-                  disabled={downloadingExcel}
-                  className="h-8 px-3 rounded-lg bg-[#171717] dark:bg-[#e8ebf0] hover:opacity-90 text-white dark:text-[#0b1018] text-xs font-medium inline-flex items-center gap-1.5 transition-opacity"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>
-                    {downloadingExcel ? "Hazırlanıyor" : "Excel indir (.xlsx)"}
-                  </span>
-                </button>
+              <div className="flex items-center gap-2">
+                <DataTag kind="source" />
+                <DataTag kind="calc" />
               </div>
             </div>
 
-            <SvgLineChart
-              data={chartData}
-              xKey="date"
-              series={chartSeries}
-              referenceLineValue={100}
-              referenceLineLabel="Başlangıç bazı (100,0)"
-            />
-
-            {/* Yasal Koruma Notu */}
-            <div className="p-3 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] border border-black/[0.06] dark:border-white/[0.06] flex items-center gap-2.5 text-xs text-[#525252] dark:text-[#9aa4b2]">
-              <AlertTriangle className="w-4 h-4 text-[#d97706] shrink-0" strokeWidth={1.5} />
-              <span>
-                Bu analiz geçmiş TEFAS brüt fiyatları üzerinden hesaplanmıştır. Geçmiş getiri geleceğin garantisi değildir; yatırım tavsiyesi değildir (YTD).
-              </span>
-            </div>
-          </div>
-
-          {/* 5 SEKMELİ KOMPAKT ANALİZ LABORATUVARI */}
-          <div className="p-1.5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08]">
-            <div className="flex flex-wrap items-center gap-1">
-              {[
-                {
-                  id: "PERF_HEATMAP",
-                  label: "Performans ve ısı haritası",
-                },
-                {
-                  id: "REAL_RETURN",
-                  label: "Reel getiri ve benchmark",
-                },
-                {
-                  id: "RISK_UNDERWATER",
-                  label: "Risk, stres testi ve underwater",
-                },
-                {
-                  id: "BEHAVIORAL",
-                  label: "Davranışsal finans (Panik vs. DCA)",
-                },
-                {
-                  id: "AUDIT_RADAR",
-                  label: "Kurumsal denetim (Likidite ve R²)",
-                },
-              ].map((t) => {
-                const isActive = activeLabTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setActiveLabTab(t.id as any)}
-                    className={`flex-1 min-w-[180px] h-9 px-3 rounded-lg text-xs font-medium transition-colors text-center ${
-                      isActive
-                        ? "bg-[#171717] dark:bg-[#e8ebf0] text-white dark:text-[#0b1018]"
-                        : "text-[#525252] dark:text-[#9aa4b2] hover:bg-[#eeeeea] dark:hover:bg-[#151e2c] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* SEKME 1: Performans & Aylık Isı Haritası */}
-          {activeLabTab === "PERF_HEATMAP" && (
-            <div className="space-y-4">
-              {/* Performans ve Risk Tablosu */}
-              <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
-                    Performans, Max Drawdown ve volatilite tablosu
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={handleDownloadExcel}
-                    disabled={downloadingExcel}
-                    className="text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline inline-flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    <span>Özet tablo ve günlük seriyi indir (.xlsx)</span>
-                  </button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                    <thead>
-                      <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-xs text-[#737373] dark:text-[#7b8696]">
-                        <th className="py-2.5 pr-4 font-medium">Fon</th>
-                        <th className="py-2.5 px-4 font-medium">Fon ünvanı ve kategori</th>
-                        <th className="py-2.5 px-4 font-medium text-right">
-                          Başlangıç ({data.actual_start_date})
-                        </th>
-                        <th className="py-2.5 px-4 font-medium text-right">
-                          Bitiş ({data.actual_end_date})
-                        </th>
-                        <th className="py-2.5 px-4 font-medium text-right">Brüt getiri</th>
-                        <th className="py-2.5 px-4 font-medium text-right">100 bazlı bitiş</th>
-                        <th className="py-2.5 px-4 font-medium text-right">Max Drawdown</th>
-                        <th className="py-2.5 pl-4 font-medium text-right">Yıllık volatilite</th>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[720px]">
+                <thead>
+                  <tr className="text-xs text-[#737373] dark:text-[#7b8696] border-b border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3]/60 dark:bg-white/[0.02]">
+                    <th className="py-3 px-4 text-left font-normal">Fon</th>
+                    <th className="py-3 px-3 text-right font-normal">
+                      Yıllık yönetim ücr. (Kaynak)
+                    </th>
+                    <th className="py-3 px-3 text-right font-normal">
+                      10 yıl sonunda net birikim (Hesaplanan)
+                    </th>
+                    <th className="py-3 px-4 text-right font-normal">
+                      10 yıllık bileşik ücret etkisi (Hesaplanan)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                  {selectedCodes.map((c) => {
+                    const fee = metas[c]?.feePct ?? 1.95;
+                    const noFee = 100000 * Math.pow(1.25, 10);
+                    const withFee = 100000 * Math.pow(1.25 - fee / 100, 10);
+                    const erosion = noFee - withFee;
+                    return (
+                      <tr key={c}>
+                        <td className="py-3 px-4 font-mono font-medium">
+                          <Link
+                            href={`/funds/${c}?tab=costs`}
+                            className="hover:underline"
+                          >
+                            {c}
+                          </Link>
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-xs tabular-nums">
+                          %{formatNumberTR(fee, 2)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-xs tabular-nums">
+                          {formatCurrencyTL(withFee)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-xs tabular-nums text-[#b42318] dark:text-[#f0706a]">
+                          −{formatCurrencyTL(erosion)}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-                      {data.funds_summary?.map((f: any) => {
-                        const pos = f.return_pct >= 0;
-                        return (
-                          <tr key={f.fund_code} className="hover:bg-[#f6f6f3] dark:hover:bg-white/[0.03] transition-colors">
-                            <td className="py-3 pr-4 font-mono font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
-                              {f.fund_code}
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="font-medium text-[#171717] dark:text-[#e8ebf0]">
-                                {f.fund_title}
-                              </div>
-                              <div className="text-xs text-[#737373] dark:text-[#7b8696]">
-                                {f.fund_type}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
-                              {formatNumberTR(f.start_price, 6)} TL
-                            </td>
-                            <td className="py-3 px-4 text-right font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
-                              {formatNumberTR(f.end_price, 6)} TL
-                            </td>
-                            <td
-                              className={`py-3 px-4 text-right font-mono tabular-nums font-medium ${
-                                pos
-                                  ? "text-[#16a34a] dark:text-[#4cc38a]"
-                                  : "text-[#dc2626] dark:text-[#e5484d]"
-                              }`}
-                            >
-                              {pos ? "+" : ""}
-                              {formatNumberTR(f.return_pct)}%
-                            </td>
-                            <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#171717] dark:text-[#e8ebf0]">
-                              {formatNumberTR(f.normalized_base_100_end)}
-                            </td>
-                            <td className="py-3 px-4 text-right font-mono tabular-nums text-[#dc2626] dark:text-[#e5484d]">
-                              -{formatNumberTR(f.max_drawdown_pct)}%
-                            </td>
-                            <td className="py-3 pl-4 text-right font-mono tabular-nums text-[#525252] dark:text-[#9aa4b2]">
-                              {formatNumberTR(f.annualized_volatility_pct)}%
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Yan Yana 2 Sütun: Aylık Getiri Isı Haritası & 10 Yıllık Yönetim Ücreti Erimesi */}
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
-                <MonthlyReturnsHeatmap
-                  fundCodes={selectedCodes}
-                  fundsSummary={data.funds_summary}
-                />
-                <ManagementFeeErosionCard
-                  fundCodes={selectedCodes}
-                  fundsSummary={data.funds_summary}
-                />
-              </div>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          )}
-
-          {/* SEKME 2: 💰 Reel Getiri & Küresel Benchmark Simülatörü */}
-          {activeLabTab === "REAL_RETURN" && (
-            <RealReturnSimulator
-              fundCodes={selectedCodes}
-              startDate={data.actual_start_date || startDate}
-              endDate={data.actual_end_date || endDate}
-              defaultAmount={100000}
-              fundsSummary={data.funds_summary}
-              dailySeries={data.daily_series}
-              defaultOpen={true}
-            />
-          )}
-
-          {/* SEKME 3: 🌊 Risk, Stres Testi & Su Altı (Underwater) Analizi */}
-          {activeLabTab === "RISK_UNDERWATER" && (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-              <UnderwaterDrawdownChart
-                fundCodes={selectedCodes}
-                dailySeries={data.daily_series}
-              />
-              <HistoricalStressTestLab fundCodes={selectedCodes} />
-            </div>
-          )}
-
-          {/* SEKME 4: 🧠 Davranışsal Finans (Panik vs. DCA) */}
-          {activeLabTab === "BEHAVIORAL" && (
-            <BehavioralFinanceSimulator
-              fundCodes={selectedCodes}
-              dailySeries={data.daily_series}
-              initialAmount={100000}
-            />
-          )}
-
-          {/* SEKME 5: 🕵️‍♂️ Kurumsal Denetim (Balina Likidite & Gizli İndeksleme R²) */}
-          {activeLabTab === "AUDIT_RADAR" && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-                <WhaleLiquidityRadar
-                  fundCodes={selectedCodes}
-                  fundsSummary={data.funds_summary}
-                />
-                <ClosetIndexingDetective
-                  fundCodes={selectedCodes}
-                  fundsSummary={data.funds_summary}
-                />
-              </div>
-              <StyleDriftRadar
-                fundCode={selectedCodes[0] || "AFT"}
-                fundTitle={data.funds_summary?.[0]?.fund_title}
-                fundType={data.funds_summary?.[0]?.fund_type}
+            <div className="px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <SourceNote
+                source="KAP Yatırımcı Bilgi Formu / Fon Şeffaflık Kaydı"
+                method="Bileşik etki = Anapara × [(1 + r)^10 − (1 + r − ücret)^10]"
               />
             </div>
-          )}
-        </>
+          </Card>
+
+          <ManagementFeeErosionCard
+            fundCodes={selectedCodes}
+            fundsSummary={summaries}
+          />
+        </div>
+      )}
+
+      {/* D. SİMÜLASYON MERKEZİ */}
+      {tab === "simulation" && (
+        <div className="space-y-6">
+          <SourceNote
+            source="TEFAS tarihsel fiyat serisi + TÜFE / kıstas katsayıları"
+            range={rangeStr}
+            method="Senaryo ve davranışsal simülasyonlar geçmiş seriler üzerinde varsayımsal hesaplama yapar"
+          />
+
+          <HistoricalStressTestLab fundCodes={selectedCodes} />
+
+          <BehavioralFinanceSimulator
+            fundCodes={selectedCodes}
+            dailySeries={dailySeries}
+          />
+
+          <RealReturnSimulator
+            fundCodes={selectedCodes}
+            startDate={data?.actual_start_date || startDate}
+            endDate={data?.actual_end_date || endDate}
+            fundsSummary={summaries}
+            dailySeries={dailySeries}
+            defaultOpen={true}
+          />
+
+          <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
+                Kişisel birikim hedefi ve bütçe şok senaryoları
+              </div>
+              <p className="text-xs text-[#737373] dark:text-[#7b8696]">
+                250.000 TL hedef projeksiyonu, gelir/gider değişimi ve acil durum rezervi stres testini kişisel araçlarda çalıştırın.
+              </p>
+            </div>
+            <Link href="/scenarios" className={`${btnSecondary} !h-9 !text-xs shrink-0`}>
+              Finansal Senaryolar
+              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </Link>
+          </Card>
+        </div>
+      )}
+
+      {/* E. İLERİ ANALİZ */}
+      {tab === "advanced" && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SourceNote
+              source="TEFAS & KAP portföy dağılım profili"
+              range={rangeStr}
+              method="CAPM regresyonu (R², Jensen α) ve izahname hedef dağılım sapması"
+            />
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-[#737373] dark:text-[#7b8696]">
+                Strateji sapma fonu:
+              </span>
+              {selectedCodes.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setActiveCodeForAudit(c)}
+                  className={`h-7 px-2.5 rounded-md text-xs font-mono transition-colors ${
+                    activeCodeForAudit === c
+                      ? "bg-[#171717] text-white dark:bg-[#e8ebf0] dark:text-[#0b1018]"
+                      : "bg-[#eeeeea] dark:bg-[#151e2c] text-[#525252] dark:text-[#9aa4b2]"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ClosetIndexingDetective
+            fundCodes={selectedCodes}
+            fundsSummary={summaries}
+          />
+
+          <StyleDriftRadar fundCode={activeCodeForAudit} />
+
+          <WhaleLiquidityRadar
+            fundCodes={selectedCodes}
+            fundsSummary={summaries}
+          />
+        </div>
       )}
     </div>
   );

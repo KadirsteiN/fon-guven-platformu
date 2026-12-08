@@ -183,6 +183,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }) => (
     <Link
       href={href}
+      onClick={() => {
+        window.setTimeout(() => {
+          setSearch(window.location.search);
+          window.dispatchEvent(new Event("fg:nav"));
+        }, 0);
+      }}
       aria-current={active ? "page" : undefined}
       className={`${rowBase} ${active ? rowActive : rowIdle}`}
     >

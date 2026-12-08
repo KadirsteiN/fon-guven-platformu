@@ -833,7 +833,7 @@ export function AcademicPdfReportButton({
 
   <div class="header">
     <div>
-      <div class="badge">TÜBİTAK 2209-A AKADEMİK DENETİM & ŞEFFAFLIK KARNESİ</div>
+      <div class="badge">FON GÜVEN · DENETİM VE ŞEFFAFLIK KARNESİ</div>
       <h1>[${profile.fund_code}] ${profile.fund_title}</h1>
       <div class="sub">Kategori: ${profile.fund_type} • Rapor Tarihi: ${new Date().toISOString().slice(0, 10)} • Resmi KAP & TEFAS Kanıt Doğrulamalı</div>
     </div>
@@ -915,7 +915,7 @@ export function AcademicPdfReportButton({
   </div>
 
   <div class="footer">
-    TÜBİTAK 2209-A Araştırma Projesi Kapsamında Üretilmiştir — Yatırım Tavsiyesi Değildir (YTD)<br/>
+    Fon Güven Yatırımcı Araştırması Kapsamında Üretilmiştir — Yatırım Tavsiyesi Değildir (YTD)<br/>
     <span style="font-weight:400;font-size:10px;color:#64748b;">Bu belge 6362 sayılı SPKn, KAP ve TEFAS açık verileri referans alınarak yatırımcı finansal okuryazarlığını desteklemek amacıyla oluşturulmuştur.</span>
   </div>
   <script>
@@ -974,7 +974,7 @@ export function AcademicPdfReportButton({
                 <strong>Sharpe / MDD:</strong> {profile.sharpe_ratio} / -%{profile.max_drawdown_pct}
               </p>
               <p className="font-bold text-indigo-600">
-                TÜBİTAK 2209-A Araştırma Projesi Kapsamında Üretilmiştir — Yatırım Tavsiyesi Değildir (YTD)
+                Fon Güven Yatırımcı Araştırması Kapsamında Üretilmiştir — Yatırım Tavsiyesi Değildir (YTD)
               </p>
             </div>
             <div className="flex justify-end gap-2">

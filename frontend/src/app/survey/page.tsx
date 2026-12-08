@@ -20,6 +20,9 @@ import {
   BookOpen,
 } from "lucide-react";
 import { apiFetch, formatNumberTR, getTelemetrySessionId } from "@/lib/api";
+import { sanitizePublicText } from "@/lib/publicText";
+import KnowledgeHubNav from "@/components/KnowledgeHubNav";
+import { PageHeader } from "@/components/ui";
 
 interface Question {
   id: number;
@@ -304,11 +307,19 @@ export default function SurveyPage() {
   };
 
   useEffect(() => {
+    const syncTabFromUrl = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        setActiveTab(
+          params.get("tab") === "risk" ? "spk_risk_test" : "tubitak_survey"
+        );
+      } catch {}
+    };
+    syncTabFromUrl();
+    window.addEventListener("popstate", syncTabFromUrl);
+    window.addEventListener("fg:nav", syncTabFromUrl);
+
     try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("tab") === "risk") {
-        setActiveTab("spk_risk_test");
-      }
       const savedRisk = localStorage.getItem("spk_user_risk_profile_v1");
       if (savedRisk) {
         const parsed = Number(savedRisk);
@@ -317,7 +328,7 @@ export default function SurveyPage() {
           setSpkQuizCompleted(true);
         }
       }
-      const lastSub = localStorage.getItem("tubitak2209a_survey_submitted_at");
+      const lastSub = localStorage.getItem("fg_investor_survey_submitted_at");
       if (lastSub && Date.now() - Number(lastSub) < 24 * 60 * 60 * 1000) {
         setAlreadyParticipatedMsg(
           "Araştırmamıza daha önce katıldığınız için teşekkür ederiz. (24 saat içinde mükerrer kayıtlar veritabanına yeniden yazılmaz; ancak bilginizi test etmek için soruları tekrar çözebilirsiniz.)"
@@ -331,6 +342,10 @@ export default function SurveyPage() {
         }
       })
       .catch(() => {});
+    return () => {
+      window.removeEventListener("popstate", syncTabFromUrl);
+      window.removeEventListener("fg:nav", syncTabFromUrl);
+    };
   }, []);
 
   const saveSpkRiskProfile = (score: number) => {
@@ -389,7 +404,7 @@ export default function SurveyPage() {
 
     let duplicateLocal = false;
     try {
-      const lastSub = localStorage.getItem("tubitak2209a_survey_submitted_at");
+      const lastSub = localStorage.getItem("fg_investor_survey_submitted_at");
       if (lastSub && Date.now() - Number(lastSub) < 24 * 60 * 60 * 1000) {
         duplicateLocal = true;
       }
@@ -413,7 +428,7 @@ export default function SurveyPage() {
         }),
       });
       try {
-        localStorage.setItem("tubitak2209a_survey_submitted_at", String(Date.now()));
+        localStorage.setItem("fg_investor_survey_submitted_at", String(Date.now()));
       } catch {}
       if (res?.already_participated || duplicateLocal) {
         setAlreadyParticipatedMsg(
@@ -422,11 +437,11 @@ export default function SurveyPage() {
       }
       setResult({
         ...res,
-        badge: res.badge || res.badge_title || "Yetkin Finansal Okuryazar ⭐",
+        badge: sanitizePublicText(res.badge || res.badge_title || "Yetkin Finansal Okuryazar").replace(/[⭐🏆📚]/g, "").trim(),
         badge_desc:
           res.already_participated || duplicateLocal
             ? "Araştırmamıza daha önce katıldığınız için teşekkür ederiz. (Mükerrer veri koruması aktif)"
-            : res.badge_desc || "TÜBİTAK 2209-A araştırma anketini başarıyla tamamladınız.",
+            : sanitizePublicText(res.badge_desc || "Yatırımcı araştırması anketini başarıyla tamamladınız."),
         percentile: res.percentile ?? res.percentile_rank ?? 72.5,
         avg_platform_score: res.avg_platform_score ?? res.community_avg_score ?? 68.5,
       });
@@ -457,8 +472,8 @@ export default function SurveyPage() {
         status: "COMPLETED",
         literacy_score: score,
         perception_score: 3.8,
-        badge: score >= 75 ? "İleri Düzey Finansal Okuryazar 🏆" : "Gelişmekte Olan Yatırımcı 📚",
-        badge_desc: "TÜBİTAK 2209-A araştırma anketini başarıyla tamamladınız.",
+        badge: score >= 75 ? "İleri Düzey Finansal Okuryazar" : "Gelişmekte Olan Yatırımcı",
+        badge_desc: "Yatırımcı araştırması anketini başarıyla tamamladınız.",
         correct_count: cor,
         total_literacy_questions: literacyQ.length,
         percentile: 72.5,
@@ -592,7 +607,15 @@ export default function SurveyPage() {
         };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 pb-8">
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Bilgi Merkezi · Yatırımcı Araştırması"
+        description="Finansal okuryazarlık ve şeffaflık algısı anketini tamamlayarak kişisel karnenizi görün veya 1–7 ölçeğindeki SPK risk profili testini uygulayın."
+      />
+
+      <KnowledgeHubNav />
+
+      <div className="max-w-4xl space-y-5">
       {/* Görünmez Honeypot Bot Koruması */}
       <div className="hidden" aria-hidden="true">
         <label>
@@ -621,7 +644,7 @@ export default function SurveyPage() {
         >
           <GraduationCap className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           <div>
-            <div className="text-[11px] font-mono opacity-75">Bölüm 1 · TÜBİTAK 2209-A</div>
+            <div className="text-[11px] font-mono opacity-75">Bölüm 1 · Yatırımcı Araştırması</div>
             <div className="text-xs sm:text-sm font-medium">
               Finansal okuryazarlık anketi
             </div>
@@ -844,7 +867,7 @@ export default function SurveyPage() {
         <div className="p-6 sm:p-8 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-6">
           <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
             <GraduationCap className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-            <span>TÜBİTAK 2209-A Üniversite Öğrencileri Araştırma Projesi</span>
+            <span>Yatırımcı Araştırması · 14 soruluk okuryazarlık ve algı ölçeği</span>
           </div>
 
           <div className="space-y-2">
@@ -894,7 +917,7 @@ export default function SurveyPage() {
               <span className="font-medium text-[#171717] dark:text-[#e8ebf0]">
                 KVKK ve anonimlik taahhüdü:
               </span>{" "}
-              Yanıtlarınız tamamen anonim kimlik kodlarıyla saklanır; ad, soyad veya iletişim bilgisi talep edilmez. Veriler yalnızca TÜBİTAK 2209-A araştırma sonuç raporunda toplu istatistik olarak kullanılır.
+              Yanıtlarınız tamamen anonim kimlik kodlarıyla saklanır; ad, soyad veya iletişim bilgisi talep edilmez. Veriler yalnızca yatırımcı araştırması kapsamında toplu istatistik olarak kullanılır.
             </div>
           </div>
 
@@ -923,7 +946,7 @@ export default function SurveyPage() {
               Bilimsel değerlendirme için kısa bilgiler
             </h2>
             <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
-              Bu bilgiler TÜBİTAK raporunda yaş ve eğitim seviyesine göre finansal okuryazarlık dağılımını analiz etmek için kullanılır.
+              Bu bilgiler yatırımcı araştırmasında yaş ve eğitim seviyesine göre finansal okuryazarlık dağılımını analiz etmek için kullanılır.
             </p>
           </div>
 
@@ -1119,7 +1142,7 @@ export default function SurveyPage() {
             <div className="space-y-4">
               <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
                 <Award className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.5} />
-                <span>TÜBİTAK 2209-A finansal okuryazarlık karnesi</span>
+                <span>Yatırımcı araştırması · Finansal okuryazarlık karnesi</span>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -1293,6 +1316,7 @@ export default function SurveyPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
