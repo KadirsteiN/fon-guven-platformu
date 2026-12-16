@@ -59,6 +59,7 @@ import {
   formatNumberTR,
   formatCurrencyTL,
 } from "@/lib/api";
+import { invalidateMarketSnapshotCache } from "@/lib/marketData";
 import { DEFAULT_LEGAL_TEXTS, LegalTextsMap } from "@/components/Footer";
 
 export type AdminTabKey =
@@ -386,16 +387,19 @@ export default function AdminHubView({
       const res = await adminFetch<any>("/api/admin/funds/sync-now", {
         method: "POST",
       });
+      invalidateMarketSnapshotCache();
       setSyncFeedback(
         res.message ||
           "✅ Tüm fonlar başarıyla güncellendi! (Son Veri Tarihi: Bugün)"
       );
-      const [updatedSync, updatedRadar] = await Promise.all([
+      const [updatedSync, updatedRadar, updatedHealth] = await Promise.all([
         apiFetch<any>("/api/public/sync-status").catch(() => null),
         adminFetch<any>("/api/admin/funds/verification-radar").catch(() => null),
+        adminFetch<any>("/api/system/health-detail").catch(() => null),
       ]);
       if (updatedSync) setSyncData(updatedSync);
       if (updatedRadar) setVerificationRadar(updatedRadar);
+      if (updatedHealth) setSystemHealth(updatedHealth);
       window.dispatchEvent(new Event("branding-updated"));
     } catch (err: any) {
       setSyncFeedback(`Hata: ${err.message}`);
@@ -781,16 +785,22 @@ export default function AdminHubView({
           total_days: 365,
         }),
       });
+      invalidateMarketSnapshotCache();
       setFundActionMsg(
-        `[${res.fund_code}] ${res.fund_title || ""} fonu eklendi ve ${res.total_db_days} günlük gerçek TEFAS verisi kaydedildi!`
+        res.message ||
+          `[${res.fund_code}] ${res.fund_title || ""} fonu eklendi ve ${res.total_db_days ?? 0} günlük gerçek TEFAS verisi kaydedildi!`
       );
       setNewFundCode("");
-      const [fRes, sRes] = await Promise.all([
-        apiFetch<any>("/api/funds"),
+      const [fRes, sRes, hRes, rRes] = await Promise.all([
+        apiFetch<any>("/api/funds?fresh=1"),
         apiFetch<any>("/api/public/sync-status"),
+        adminFetch<any>("/api/system/health-detail").catch(() => null),
+        adminFetch<any>("/api/admin/funds/verification-radar").catch(() => null),
       ]);
       if (fRes?.funds) setFundsList(fRes.funds);
       if (sRes) setSyncData(sRes);
+      if (hRes) setSystemHealth(hRes);
+      if (rRes) setVerificationRadar(rRes);
       window.dispatchEvent(new Event("branding-updated"));
     } catch (err: any) {
       setFundActionMsg(`Fon ekleme hatası: ${err.message}`);
@@ -807,22 +817,32 @@ export default function AdminHubView({
       const res = await adminFetch<any>("/api/admin/funds/add-random-five", {
         method: "POST",
       });
+      invalidateMarketSnapshotCache();
       setRandomFiveReport(res);
+      const insertedCount = Number(
+        res.inserted_count ?? res.added_funds?.length ?? 0
+      );
       const summaryText = (res.added_funds || [])
-        .map((x: any) => `${x.fund_code || x.code} (${x.trading_days_count || 252} işlem günü)`)
+        .map((x: any) => `${x.fund_code || x.code} (${x.trading_days_count || 0} işlem günü)`)
         .join(", ");
       setFundActionMsg(
         res.message ||
-          `🎉 5 Yeni TEFAS Fonu (Kodları: ${summaryText}) ve ${res.total_records_saved || 1260} Günlük Fiyat Kaydı Başarıyla Eklendi!`
+          (insertedCount > 0
+            ? `${insertedCount} yeni TEFAS fonu eklendi (${summaryText}).`
+            : "Keşif havuzundaki tüm fonlar zaten mevcut (0 yeni fon eklendi).")
       );
-      const [fRes, sRes, bRes] = await Promise.all([
-        apiFetch<any>("/api/funds"),
+      const [fRes, sRes, bRes, hRes, rRes] = await Promise.all([
+        apiFetch<any>("/api/funds?fresh=1"),
         apiFetch<any>("/api/public/sync-status"),
         apiFetch<any>("/api/bulletins"),
+        adminFetch<any>("/api/system/health-detail").catch(() => null),
+        adminFetch<any>("/api/admin/funds/verification-radar").catch(() => null),
       ]);
       if (fRes?.funds) setFundsList(fRes.funds);
       if (sRes) setSyncData(sRes);
       if (bRes?.bulletins) setBulletinsList(bRes.bulletins);
+      if (hRes) setSystemHealth(hRes);
+      if (rRes) setVerificationRadar(rRes);
       window.dispatchEvent(new Event("branding-updated"));
     } catch (err: any) {
       setFundActionMsg(`Rastgele 5 fon keşif hatası: ${err.message}`);
@@ -848,11 +868,20 @@ export default function AdminHubView({
           body: fd,
         }
       );
+      invalidateMarketSnapshotCache();
       setFundActionMsg(
-        `CSV başarıyla içe aktarıldı: ${res.funds_imported?.join(", ")} (${res.saved_count} kayıt).`
+        res.message ||
+          `CSV başarıyla içe aktarıldı (${res.inserted_rows ?? 0} kayıt).`
       );
-      const fRes = await apiFetch<any>("/api/funds");
+      const [fRes, sRes, hRes] = await Promise.all([
+        apiFetch<any>("/api/funds?fresh=1"),
+        apiFetch<any>("/api/public/sync-status"),
+        adminFetch<any>("/api/system/health-detail").catch(() => null),
+      ]);
       if (fRes?.funds) setFundsList(fRes.funds);
+      if (sRes) setSyncData(sRes);
+      if (hRes) setSystemHealth(hRes);
+      window.dispatchEvent(new Event("branding-updated"));
     } catch (err: any) {
       setFundActionMsg(`CSV yükleme hatası: ${err.message}`);
     } finally {
@@ -3074,12 +3103,12 @@ export default function AdminHubView({
             </div>
           </div>
 
-          {randomFiveReport?.added_funds && (
+          {randomFiveReport?.added_funds && randomFiveReport.added_funds.length > 0 && (
             <div className="p-4 rounded-2xl bg-indigo-950 text-white border border-indigo-700 space-y-2.5 text-xs">
               <div className="font-bold flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  Yeni Keşfedilen ve Veritabanına Eklenen 5 TEFAS Fonu (Toplam{" "}
-                  {randomFiveReport.total_records_saved} Yeni İşlem Günü Kaydı):
+                  Yeni Keşfedilen ve Veritabanına Eklenen {randomFiveReport.added_funds.length} TEFAS Fonu (Toplam{" "}
+                  {randomFiveReport.total_records_saved} Yeni İşlem Günü Kaydı · Toplam Havuz: {randomFiveReport.total_funds_count ?? fundsList.length}):
                 </span>
                 <span className="text-blue-200">
                   Kalan Keşif Havuzu:{" "}

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import {
   dbQuery,
   withCache,
@@ -278,6 +279,7 @@ async function ensureFundInNeon(
 
   invalidateCache("funds");
   invalidateCache("compare");
+  invalidateCache("health_summary");
   return true;
 }
 
@@ -323,7 +325,78 @@ const TEFAS_DISCOVERY_POOL: Array<{
   { code: "IJC", title: "İş Portföy Yarı İletken Teknolojileri Değişken Fon", type: "Yabancı Hisse / Teknoloji Fonu", mgmt_fee_pct: 2.60, spk_risk: 6 },
   { code: "OTJ", title: "Oyak Portföy Kıymetli Madenler Fon Sepeti Fonu", type: "Kıymetli Madenler / Altın Fonu", mgmt_fee_pct: 1.90, spk_risk: 6 },
   { code: "TFF", title: "TEB Portföy Amerika Teknoloji Yabancı BYF Fon Sepeti Fonu", type: "Yabancı Hisse / Teknoloji Fonu", mgmt_fee_pct: 2.55, spk_risk: 6 },
+  { code: "YAS", title: "Yapı Kredi Portföy Koç Holding İştirak ve Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.15, spk_risk: 6 },
+  { code: "AK3", title: "Ak Portföy BIST 30 Endeksi Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 1.80, spk_risk: 6 },
+  { code: "ZFB", title: "Ziraat Portföy Birinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 1.95, spk_risk: 6 },
+  { code: "TI2", title: "İş Portföy İkinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.10, spk_risk: 6 },
+  { code: "YZH", title: "Yapı Kredi Portföy Teknoloji Temalı Değişken Fon", type: "Yabancı Hisse / Teknoloji Fonu", mgmt_fee_pct: 2.55, spk_risk: 6 },
+  { code: "KZL2", title: "Kuveyt Türk Portföy Kıymetli Madenler Katılım Fonu", type: "Katılım / Altın Fonu", mgmt_fee_pct: 1.70, spk_risk: 6 },
+  { code: "KTN", title: "Kuveyt Türk Portföy Sürdürülebilirlik Katılım Fonu", type: "Katılım / ESG Fonu", mgmt_fee_pct: 1.85, spk_risk: 5 },
+  { code: "KSV", title: "Kuveyt Türk Portföy Kısa Vadeli Sukuk Katılım Fonu", type: "Kira Sertifikası / Katılım Fonu", mgmt_fee_pct: 1.15, spk_risk: 2 },
+  { code: "KLU", title: "Kuveyt Türk Portföy İkinci Kira Sertifikaları Katılım Fonu", type: "Kira Sertifikası / Katılım Fonu", mgmt_fee_pct: 1.35, spk_risk: 3 },
+  { code: "GZH", title: "Garanti Portföy BIST 30 Endeksi Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 1.85, spk_risk: 6 },
+  { code: "GHS", title: "Garanti Portföy Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.15, spk_risk: 6 },
+  { code: "GTZ", title: "Garanti Portföy Temiz Enerji ve Su Fon Sepeti Fonu", type: "ESG / Sürdürülebilirlik Fonu", mgmt_fee_pct: 2.40, spk_risk: 6 },
+  { code: "GOH", title: "Garanti Portföy BIST 100 Dışı Şirketler Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.25, spk_risk: 6 },
+  { code: "GPG", title: "Inveo Portföy Birinci Değişken Fon", type: "Değişken / Çoklu Varlık Fonu", mgmt_fee_pct: 2.10, spk_risk: 5 },
+  { code: "GSP", title: "Azimut Portföy BIST Temettü 25 Endeksi Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.05, spk_risk: 6 },
+  { code: "ALC", title: "Ak Portföy Alternatif Enerji Yabancı Hisse Senedi Fonu", type: "Yabancı Hisse / Tematik Fon", mgmt_fee_pct: 2.50, spk_risk: 6 },
+  { code: "AFO", title: "Ak Portföy Altın Fonu", type: "Kıymetli Madenler / Altın Fonu", mgmt_fee_pct: 1.95, spk_risk: 6 },
+  { code: "AKE", title: "Ak Portföy Eurobond (Döviz) Borçlanma Araçları Fonu", type: "Eurobond / Borçlanma Fonu", mgmt_fee_pct: 1.75, spk_risk: 5 },
+  { code: "ALE", title: "Ak Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.90, spk_risk: 1 },
+  { code: "BGZ", title: "Deniz Portföy BIST 100 Endeksi Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 1.95, spk_risk: 6 },
+  { code: "BGP", title: "Deniz Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.95, spk_risk: 1 },
+  { code: "DBH", title: "Deniz Portföy Eurobond Borçlanma Araçları Fonu", type: "Eurobond / Borçlanma Fonu", mgmt_fee_pct: 1.70, spk_risk: 5 },
+  { code: "DHJ", title: "Deniz Portföy Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.15, spk_risk: 6 },
+  { code: "EC2", title: "Global MD Portföy Birinci Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.20, spk_risk: 6 },
+  { code: "EIB", title: "QNB Finans Portföy Birinci Değişken Fon", type: "Değişken / Çoklu Varlık Fonu", mgmt_fee_pct: 2.00, spk_risk: 4 },
+  { code: "EIC", title: "QNB Finans Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.85, spk_risk: 1 },
+  { code: "FUB", title: "QNB Finans Portföy Eurobond (Döviz) Borçlanma Fonu", type: "Eurobond / Borçlanma Fonu", mgmt_fee_pct: 1.65, spk_risk: 5 },
+  { code: "FYD", title: "QNB Finans Portföy Yabancı Teknoloji Fon Sepeti Fonu", type: "Yabancı Hisse / Teknoloji Fonu", mgmt_fee_pct: 2.55, spk_risk: 6 },
+  { code: "GL1", title: "Azimut Portföy Birinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.20, spk_risk: 6 },
+  { code: "GZY", title: "Garanti Portföy BIST Banka Endeksi Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 1.95, spk_risk: 7 },
+  { code: "HBV", title: "HSBC Portföy Değişken Fon", type: "Değişken / Çoklu Varlık Fonu", mgmt_fee_pct: 2.05, spk_risk: 5 },
+  { code: "HPT", title: "HSBC Portföy Kısa Vadeli Borçlanma Araçları Fonu", type: "Borçlanma Araçları Fonu", mgmt_fee_pct: 1.15, spk_risk: 2 },
+  { code: "HYV", title: "Hedef Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.88, spk_risk: 1 },
+  { code: "ICD", title: "ICBC Turkey Portföy Değişken Fon", type: "Değişken / Çoklu Varlık Fonu", mgmt_fee_pct: 2.15, spk_risk: 5 },
+  { code: "ICZ", title: "Ak Portföy Teknoloji Şirketleri Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.25, spk_risk: 6 },
+  { code: "IHA", title: "İş Portföy Havacılık ve Savunma Teknolojileri Değişken Fon", type: "Karma / Tematik Fon", mgmt_fee_pct: 2.40, spk_risk: 6 },
+  { code: "IHK", title: "İş Portföy İhracatçı Şirketler Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.15, spk_risk: 6 },
+  { code: "IJP", title: "İstanbul Portföy Blokzincir Teknolojileri Karma Fon", type: "Karma / Tematik Fon", mgmt_fee_pct: 2.55, spk_risk: 7 },
+  { code: "KPH", title: "Kuveyt Türk Portföy Kısa Vadeli Katılım Hisse Fonu", type: "Katılım Hisse Yoğun Fon", mgmt_fee_pct: 1.90, spk_risk: 5 },
+  { code: "KTV", title: "Kuveyt Türk Portföy Teknoloji Katılım Fonu", type: "Katılım (Faizsiz) Fonu", mgmt_fee_pct: 2.05, spk_risk: 6 },
+  { code: "MKG", title: "Mükafat Portföy Altın Katılım Fonu", type: "Katılım / Altın Fonu", mgmt_fee_pct: 1.75, spk_risk: 6 },
+  { code: "NJF", title: "Nurol Portföy Birinci Değişken Fon", type: "Değişken / Çoklu Varlık Fonu", mgmt_fee_pct: 2.10, spk_risk: 5 },
+  { code: "NZH", title: "Neo Portföy Birinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.20, spk_risk: 6 },
+  { code: "OJK", title: "QNB Finans Portföy Altın Fonu", type: "Kıymetli Madenler / Altın Fonu", mgmt_fee_pct: 1.90, spk_risk: 6 },
+  { code: "OTF", title: "Oyak Portföy Birinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.10, spk_risk: 6 },
+  { code: "PAF", title: "Pardus Portföy Birinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.15, spk_risk: 6 },
+  { code: "RPD", title: "Re-Pie Portföy Birinci Değişken Fon", type: "Değişken / Çoklu Varlık Fonu", mgmt_fee_pct: 2.25, spk_risk: 5 },
+  { code: "ST1", title: "Strateji Portföy Birinci Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.20, spk_risk: 6 },
+  { code: "TCA", title: "Ziraat Portföy Altın Katılım Fonu", type: "Katılım / Altın Fonu", mgmt_fee_pct: 1.75, spk_risk: 6 },
+  { code: "TDG", title: "İş Portföy Yabancı Borçlanma Araçları Fonu", type: "Eurobond / Borçlanma Fonu", mgmt_fee_pct: 1.80, spk_risk: 5 },
+  { code: "TI7", title: "İş Portföy Temettü Ödeyen Şirketler Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.00, spk_risk: 6 },
+  { code: "TLH", title: "TEB Portföy Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.10, spk_risk: 6 },
+  { code: "TPL", title: "TEB Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.90, spk_risk: 1 },
+  { code: "TYH", title: "TEB Portföy Birinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.15, spk_risk: 6 },
+  { code: "UPP", title: "Ünlü Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.90, spk_risk: 1 },
+  { code: "YAC", title: "Yapı Kredi Portföy Yabancı Fon Sepeti Fonu", type: "Yabancı Hisse / Teknoloji Fonu", mgmt_fee_pct: 2.45, spk_risk: 6 },
+  { code: "YEF", title: "Yapı Kredi Portföy Eurobond Borçlanma Araçları Fonu", type: "Eurobond / Borçlanma Fonu", mgmt_fee_pct: 1.70, spk_risk: 5 },
+  { code: "YHZ", title: "Yapı Kredi Portföy BIST 100 Endeksi Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 1.90, spk_risk: 6 },
+  { code: "ZBJ", title: "Ziraat Portföy Kısa Vadeli Borçlanma Araçları Fonu", type: "Borçlanma Araçları Fonu", mgmt_fee_pct: 1.15, spk_risk: 2 },
+  { code: "ZJB", title: "Ziraat Portföy BIST Banka Endeksi Hisse Senedi Fonu", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 1.95, spk_risk: 7 },
 ];
+
+function safeRevalidatePublicPaths() {
+  try {
+    revalidatePath("/");
+    revalidatePath("/dashboard");
+    revalidatePath("/funds");
+    revalidatePath("/analytics");
+    revalidatePath("/baskets");
+    revalidatePath("/transparency");
+  } catch {}
+}
 
 async function handleCompareFunds(
   fundCodes: string[],
@@ -336,7 +409,7 @@ async function handleCompareFunds(
         .map((c) => String(c || "").trim().toUpperCase())
         .filter((c) => isValidFundCode(c))
     )
-  ).slice(0, 65);
+  ).slice(0, 200);
   if (cleaned.length === 0) cleaned.push("AFT");
 
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -659,6 +732,9 @@ async function handleRequest(
 
     // ─── HEALTH & SYSTEM STATUS ───
     if (subPath === "/health" && method === "GET") {
+      if (req.nextUrl.searchParams.get("fresh") === "1") {
+        invalidateCache("health_summary");
+      }
       const data = await withCache("health_summary", async () => {
         const [fCnt, pStats, bCnt, eCnt, quota] = await Promise.all([
           dbQuery<{ c: number }>("SELECT COUNT(*)::int AS c FROM funds;"),
@@ -692,7 +768,9 @@ async function handleRequest(
           },
         };
       });
-      return NextResponse.json(data);
+      return NextResponse.json(data, {
+        headers: { "Cache-Control": "no-store" },
+      });
     }
 
     if (subPath === "/system/health-detail" && method === "GET") {
@@ -857,6 +935,9 @@ async function handleRequest(
 
     // ─── FUNDS (/api/funds, /api/funds/fetch, /api/funds/[code]) ───
     if (subPath === "/funds" && method === "GET") {
+      if (req.nextUrl.searchParams.get("fresh") === "1") {
+        invalidateCache("funds:list");
+      }
       const data = await withCache("funds:list", async () => {
         const res = await dbQuery(`
           SELECT
@@ -876,7 +957,9 @@ async function handleRequest(
           funds: res.rows,
         };
       });
-      return NextResponse.json(data);
+      return NextResponse.json(data, {
+        headers: { "Cache-Control": "no-store" },
+      });
     }
 
     if (subPath === "/funds/fetch" && method === "POST") {
@@ -997,7 +1080,7 @@ async function handleRequest(
             .split(",")
             .map((s) => s.trim().toUpperCase())
             .filter((s) => isValidFundCode(s))
-            .slice(0, 65);
+            .slice(0, 200);
         }
         const qStart = req.nextUrl.searchParams.get("start_date") || "";
         const qEnd = req.nextUrl.searchParams.get("end_date") || "";
@@ -1013,7 +1096,7 @@ async function handleRequest(
           const validCodes = body.fund_codes
             .map((s: any) => String(s || "").trim().toUpperCase())
             .filter((s: string) => isValidFundCode(s))
-            .slice(0, 65);
+            .slice(0, 200);
           if (validCodes.length > 0) fundCodes = validCodes;
         }
         if (typeof body.start_date === "string" && isValidIsoDate(body.start_date)) {
@@ -2787,6 +2870,7 @@ async function handleRequest(
           [msg]
         );
         invalidateCache();
+        safeRevalidatePublicPaths();
         return NextResponse.json({
           status: "SUCCESS",
           updated_funds_count: updatedCount,
@@ -2897,17 +2981,12 @@ async function handleRequest(
         (method === "POST" || method === "GET")
       ) {
         const existingRes = await dbQuery<{ fund_code: string }>(
-          "SELECT fund_code FROM funds;"
+          "SELECT UPPER(TRIM(fund_code)) AS fund_code FROM funds;"
         );
         const existingSet = new Set(
           existingRes.rows.map((r) => String(r.fund_code || "").trim().toUpperCase())
         );
 
-        let candidates = TEFAS_DISCOVERY_POOL.filter(
-          (f) => !existingSet.has(f.code.toUpperCase())
-        );
-
-        // Eğer ana havuzdaki tüm fonlar zaten eklendiyse dinamik gerçekçi TEFAS kodlarıyla tamamla
         const fallbackExtra = [
           { code: "YAY", title: "Yapı Kredi Portföy Yabancı Teknoloji Sektörü Hisse Senedi Fonu", type: "Yabancı Hisse / Teknoloji Fonu", mgmt_fee_pct: 2.65, spk_risk: 6 },
           { code: "GMR", title: "İnveo Portföy İkinci Hisse Senedi Fonu (Hisse Yoğun)", type: "Hisse Senedi Yoğun Fon", mgmt_fee_pct: 2.15, spk_risk: 6 },
@@ -2920,37 +2999,41 @@ async function handleRequest(
           { code: "FIL", title: "Fiba Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.85, spk_risk: 1 },
           { code: "RPP", title: "Rota Portföy Para Piyasası (TL) Fonu", type: "Para Piyasası (TL) Fonu", mgmt_fee_pct: 0.95, spk_risk: 1 },
         ];
-        for (const ex of fallbackExtra) {
-          if (!existingSet.has(ex.code) && !candidates.some((c) => c.code === ex.code)) {
-            candidates.push(ex);
-          }
-        }
-        if (candidates.length < 5) {
-          // Karıştırarak havuzdan tamamla
-          const shuffledPool = [...TEFAS_DISCOVERY_POOL].sort(() => Math.random() - 0.5);
-          for (const item of shuffledPool) {
-            if (candidates.length >= 5) break;
-            if (!candidates.some((c) => c.code === item.code)) {
-              candidates.push(item);
-            }
+
+        // Tüm keşif havuzunu tekilleştir ve YALNIZCA veritabanında henüz olmayanları seç
+        const seenPool = new Set<string>();
+        const candidates: typeof TEFAS_DISCOVERY_POOL = [];
+        for (const item of [...TEFAS_DISCOVERY_POOL, ...fallbackExtra]) {
+          const upper = item.code.trim().toUpperCase();
+          if (seenPool.has(upper)) continue;
+          seenPool.add(upper);
+          if (!existingSet.has(upper)) {
+            candidates.push({ ...item, code: upper });
           }
         }
 
-        // Rastgele 5 tanesini seç
-        const picked = [...candidates]
-          .sort(() => Math.random() - 0.5)
-          .slice(0, 5);
+        // Rastgele en fazla 5 adet yeni benzersiz fon seç (Fisher-Yates karıştırma)
+        const shuffled = [...candidates];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = shuffled[i];
+          shuffled[i] = shuffled[j];
+          shuffled[j] = tmp;
+        }
+        const picked = shuffled.slice(0, 5);
 
         let totalSavedRows = 0;
         const addedCodes: string[] = [];
         const addedFundsFormatted: any[] = [];
+
         for (const f of picked) {
-          await ensureFundInNeon(f.code, f.title, f.type, true);
-          const cntRes = await dbQuery<{ c: number }>(
-            "SELECT COUNT(*)::int AS c FROM fund_prices WHERE fund_code = $1;",
+          const inserted = await ensureFundInNeon(f.code, f.title, f.type, true);
+          if (!inserted) continue;
+          const pStatsRes = await dbQuery<{ c: number; min_d: string; max_d: string }>(
+            "SELECT COUNT(*)::int AS c, MIN(date) AS min_d, MAX(date) AS max_d FROM fund_prices WHERE fund_code = $1;",
             [f.code]
           );
-          const daysCnt = cntRes.rows[0]?.c || 252;
+          const daysCnt = pStatsRes.rows[0]?.c || 0;
           totalSavedRows += daysCnt;
           addedCodes.push(f.code);
           addedFundsFormatted.push({
@@ -2959,27 +3042,51 @@ async function handleRequest(
             fund_type: f.type,
             trading_days_count: daysCnt,
             newly_saved_records: daysCnt,
+            oldest_date: pStatsRes.rows[0]?.min_d || null,
+            newest_date: pStatsRes.rows[0]?.max_d || null,
             mgmt_fee_pct: f.mgmt_fee_pct,
             spk_risk_value: f.spk_risk,
             transparency_score: 96,
           });
         }
 
-        const msg = `🎉 5 Yeni TEFAS Fonu (Kodları: ${addedCodes.join(", ")}) ve ${totalSavedRows.toLocaleString("tr-TR")} Günlük Fiyat Kaydı Başarıyla Eklendi!`;
+        const insertedCount = addedCodes.length;
+        const remainingPoolCount = Math.max(0, candidates.length - insertedCount);
+        const totalFundsRes = await dbQuery<{ c: number }>(
+          "SELECT COUNT(*)::int AS c FROM funds;"
+        );
+        const totalFundsCount = totalFundsRes.rows[0]?.c || existingSet.size + insertedCount;
+
+        let msg = "";
+        if (insertedCount === 5) {
+          msg = `${insertedCount} yeni TEFAS fonu (Kodları: ${addedCodes.join(", ")}) ve ${totalSavedRows.toLocaleString("tr-TR")} günlük fiyat kaydı başarıyla eklendi! (Toplam Fon: ${totalFundsCount})`;
+        } else if (insertedCount > 0) {
+          msg = `${insertedCount} yeni fon eklendi (Kodları: ${addedCodes.join(", ")}), keşif havuzundaki diğer fonlar zaten veritabanında mevcuttu. (Toplam Fon: ${totalFundsCount})`;
+        } else {
+          msg = `Keşif havuzundaki tüm TEFAS fonları zaten veritabanında mevcut (0 yeni fon eklendi; Toplam Fon: ${totalFundsCount}). Yeni bir kod için tekil fon ekleme formunu kullanabilirsiniz.`;
+        }
+
         await dbQuery(
           `INSERT INTO sync_logs (sync_type, status, details, created_at)
-           VALUES ('RANDOM_5_DISCOVERY', 'SUCCESS', $1, CURRENT_TIMESTAMP);`,
-          [msg]
+           VALUES ('RANDOM_5_DISCOVERY', $1, $2, CURRENT_TIMESTAMP);`,
+          [insertedCount > 0 ? "SUCCESS" : "SKIPPED", msg]
         ).catch(() => {});
 
         invalidateCache();
-        return NextResponse.json({
-          status: "SUCCESS",
-          added_funds: addedFundsFormatted,
-          added_fund_codes: addedCodes,
-          total_records_saved: totalSavedRows,
-          message: msg,
-        });
+        safeRevalidatePublicPaths();
+        return NextResponse.json(
+          {
+            status: insertedCount > 0 ? "SUCCESS" : "NO_NEW_FUNDS",
+            inserted_count: insertedCount,
+            total_funds_count: totalFundsCount,
+            remaining_discovery_pool_count: remainingPoolCount,
+            added_funds: addedFundsFormatted,
+            added_fund_codes: addedCodes,
+            total_records_saved: totalSavedRows,
+            message: msg,
+          },
+          { headers: { "Cache-Control": "no-store" } }
+        );
       }
 
       // 3.C. Tekil Fon Ekleme / Güncelleme / Silme / Listeleme (/api/admin/funds & /api/admin/funds/add & /api/admin/funds/upload-csv)
@@ -3019,11 +3126,17 @@ async function handleRequest(
         const title = String(body.fund_title || `${code} Yatırım Fonu`).trim().slice(0, 200);
         const fType = String(body.fund_type || "Yatırım Fonu").trim().slice(0, 80);
         await ensureFundInNeon(code, title, fType, true);
+        const cntRes = await dbQuery<{ c: number }>(
+          "SELECT COUNT(*)::int AS c FROM fund_prices WHERE fund_code = $1;",
+          [code]
+        );
+        safeRevalidatePublicPaths();
         return NextResponse.json({
           status: method === "PUT" ? "UPDATED" : "ADDED",
           fund_code: code,
           fund_title: title,
           fund_type: fType,
+          total_db_days: cntRes.rows[0]?.c || 0,
           message: `✅ [${code}] ${title} Neon PostgreSQL veritabanına başarıyla kaydedildi!`,
         });
       }
@@ -3037,7 +3150,8 @@ async function handleRequest(
         }
         await dbQuery("DELETE FROM funds WHERE fund_code = $1;", [code]);
         await dbQuery("DELETE FROM tracked_funds WHERE fund_code = $1;", [code]);
-        invalidateCache("funds");
+        invalidateCache();
+        safeRevalidatePublicPaths();
         return NextResponse.json({
           status: "DELETED",
           fund_code: code,
@@ -3062,7 +3176,8 @@ async function handleRequest(
         if (method === "DELETE") {
           await dbQuery("DELETE FROM funds WHERE fund_code = $1;", [code]);
           await dbQuery("DELETE FROM tracked_funds WHERE fund_code = $1;", [code]);
-          invalidateCache("funds");
+          invalidateCache();
+          safeRevalidatePublicPaths();
           return NextResponse.json({
             status: "DELETED",
             fund_code: code,

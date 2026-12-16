@@ -36,6 +36,14 @@ let snapshotPromise: Promise<MarketSnapshot> | null = null;
 const SNAP_CACHE_KEY = "fg_market_snapshot_v1";
 const SNAP_CACHE_TTL_MS = 3 * 60 * 1000;
 
+export function invalidateMarketSnapshotCache(): void {
+  snapshotPromise = null;
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(SNAP_CACHE_KEY);
+  } catch {}
+}
+
 export function getCachedMarketSnapshot(): MarketSnapshot | null {
   if (typeof window === "undefined") return null;
   try {
