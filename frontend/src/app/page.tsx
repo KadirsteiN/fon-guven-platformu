@@ -97,11 +97,15 @@ const STEPS = [
 export default function LandingPage() {
   const branding = useBranding();
   const [snap, setSnap] = useState<MarketSnapshot | null>(null);
+  const [healthSummary, setHealthSummary] = useState<any>(null);
   const [failed, setFailed] = useState(false);
   const [bulletins, setBulletins] = useState<any[]>([]);
 
   useEffect(() => {
     let alive = true;
+    apiFetch<any>("/api/health")
+      .then((h) => alive && h?.database_summary && setHealthSummary(h.database_summary))
+      .catch(() => {});
     loadMarketSnapshot()
       .then((s) => alive && setSnap(s))
       .catch(() => alive && setFailed(true));
@@ -135,7 +139,7 @@ export default function LandingPage() {
         })
       : [];
 
-  const hs = snap?.health?.database_summary;
+  const hs = healthSummary || snap?.health?.database_summary;
 
   return (
     <div className="relative">
@@ -285,7 +289,7 @@ export default function LandingPage() {
               <div className="text-3xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
                 <CountUp
                   to={typeof k.v === "number" ? k.v : k.fallback}
-                  duration={950}
+                  duration={450}
                   immediate
                 />
               </div>
