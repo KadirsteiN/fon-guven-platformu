@@ -19,7 +19,7 @@ interface BlurTextProps {
 export default function BlurText({
   text,
   className = "",
-  delay = 45,
+  delay = 25,
   as = "h1",
 }: BlurTextProps) {
   const reduced = useReducedMotion();
@@ -27,17 +27,25 @@ export default function BlurText({
   const Tag = as as React.ElementType;
 
   return (
-    <Tag className={className} aria-label={text}>
+    <Tag
+      className={`break-words [overflow-wrap:anywhere] [text-wrap:balance] ${className}`}
+      aria-label={text}
+    >
       {words.map((word, i) => (
-        <span
-          key={`${word}-${i}`}
-          aria-hidden="true"
-          className={reduced ? "inline-block" : "inline-block fg-blur-word"}
-          style={reduced ? undefined : { animationDelay: `${i * delay}ms` }}
-        >
-          {word}
-          {i < words.length - 1 ? "\u00A0" : ""}
-        </span>
+        <React.Fragment key={`${word}-${i}`}>
+          <span
+            aria-hidden="true"
+            className={
+              reduced
+                ? "inline-block max-w-full break-words"
+                : "inline-block max-w-full break-words fg-blur-word"
+            }
+            style={reduced ? undefined : { animationDelay: `${i * delay}ms` }}
+          >
+            {word}
+          </span>
+          {i < words.length - 1 ? " " : ""}
+        </React.Fragment>
       ))}
     </Tag>
   );

@@ -33,8 +33,34 @@ export interface MarketSnapshot {
 }
 
 let snapshotPromise: Promise<MarketSnapshot> | null = null;
+const SNAP_CACHE_KEY = "fg_market_snapshot_v1";
+const SNAP_CACHE_TTL_MS = 3 * 60 * 1000;
 
-function isoMinusDays(iso: string, days: number): string {
+export function getCachedMarketSnapshot(): MarketSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SNAP_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.ts !== "number" || !parsed.data) return null;
+    if (Date.now() - parsed.ts > SNAP_CACHE_TTL_MS) return null;
+    return parsed.data as MarketSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedMarketSnapshot(data: MarketSnapshot): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(
+      SNAP_CACHE_KEY,
+      JSON.stringify({ ts: Date.now(), data })
+    );
+  } catch {}
+}
+
+export function isoMinusDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - days);
   return d.toISOString().slice(0, 10);
@@ -47,7 +73,11 @@ function isoMinusDays(iso: string, days: number): string {
  * Sayfalar arası geçişte aynı istek yeniden yapılmaz.
  */
 export function loadMarketSnapshot(force = false): Promise<MarketSnapshot> {
-  if (snapshotPromise && !force) return snapshotPromise;
+  if (!force) {
+    const cached = getCachedMarketSnapshot();
+    if (cached) return Promise.resolve(cached);
+    if (snapshotPromise) return snapshotPromise;
+  }
 
   snapshotPromise = (async () => {
     const [health, fundsRes] = await Promise.all([
@@ -77,7 +107,9 @@ export function loadMarketSnapshot(force = false): Promise<MarketSnapshot> {
       dailySeries = cmp?.daily_series || [];
     }
 
-    return { health, funds, summaries, dailySeries, startDate, endDate };
+    const result = { health, funds, summaries, dailySeries, startDate, endDate };
+    saveCachedMarketSnapshot(result);
+    return result;
   })().catch((err) => {
     snapshotPromise = null; // Hata sonrası yeniden denenebilsin
     throw err;

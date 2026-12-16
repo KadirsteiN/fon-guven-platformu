@@ -22,14 +22,16 @@ interface ScrollRevealProps {
 export default function ScrollReveal({
   children,
   className = "",
-  stagger = 0.07,
-  y = 20,
+  stagger = 0.04,
+  y = 12,
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
+    // Mobilde icerik ilk andan itibaren gorunur olsun, agir scroll animasyonu beklemesi yapilmasin
+    if (typeof window !== "undefined" && window.innerWidth < 768) return;
     const { gsap } = getGsap();
 
     const ctx = gsap.context(() => {
@@ -39,12 +41,12 @@ export default function ScrollReveal({
       gsap.to(targets, {
         opacity: 1,
         y: 0,
-        duration: 0.6,
+        duration: 0.35,
         ease: "power3.out",
         stagger,
         scrollTrigger: {
           trigger: el,
-          start: "top 85%",
+          start: "top 95%",
           once: true,
         },
       });

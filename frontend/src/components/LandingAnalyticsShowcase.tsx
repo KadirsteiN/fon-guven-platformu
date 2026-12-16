@@ -208,32 +208,32 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
   return (
     <section
       id="fark-yaratan"
-      className="scroll-mt-8 border-t border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#080c13]"
+      className="scroll-mt-8 overflow-x-clip border-t border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#080c13]"
     >
-      <div className="max-w-[1280px] mx-auto px-5 lg:px-8 py-20">
-        <ScrollReveal className="space-y-8">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-14 sm:py-20">
+        <ScrollReveal className="space-y-8 min-w-0">
           {/* Başlık */}
           <div
             data-reveal
-            className="flex flex-col lg:flex-row lg:items-end justify-between gap-4"
+            className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 min-w-0"
           >
-            <div className="max-w-2xl space-y-3">
+            <div className="max-w-2xl space-y-3 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-[#737373] dark:text-[#7b8696]">
                   Ayırt edici analiz katmanı
                 </span>
                 <DataTag kind="calc" />
               </div>
-              <h2 className="text-3xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0] break-words [text-wrap:balance]">
                 Yalnızca getiriye değil, görünmeyen detaylara da bakın
               </h2>
-              <p className="text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
+              <p className="text-sm sm:text-base text-[#525252] dark:text-[#9aa4b2] leading-relaxed break-words">
                 Bir fona para yatırmadan önce ne kadar süre zararda bekletebileceğini, ücretini hak edip etmediğini, sözünü tutup tutmadığını ve enflasyon sonrası cebinize ne kaldığını kontrol edin.
               </p>
             </div>
             <Link
               href="/analytics?tab=risk"
-              className={`${btnSecondary} !h-9 shrink-0 self-start lg:self-auto`}
+              className={`${btnSecondary} !h-9 shrink-0 self-start lg:self-auto whitespace-nowrap`}
             >
               Analiz merkezini aç
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
@@ -243,12 +243,12 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
           {/* Öncelikli Vurgu: Underwater (Su Altında Kalma ve Sabır Testi) */}
           <div
             data-reveal
-            className="rounded-2xl border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#101722] p-6 lg:p-8 grid lg:grid-cols-12 gap-8 items-center"
+            className="rounded-2xl border border-black/[0.1] dark:border-white/[0.1] bg-[#f6f6f3] dark:bg-[#101722] p-4 sm:p-6 lg:p-8 grid lg:grid-cols-12 gap-6 lg:gap-8 items-center min-w-0"
           >
-            <div className="lg:col-span-5 space-y-5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="lg:col-span-5 space-y-5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-xs font-mono text-[#b42318] dark:text-[#f0706a]">
-                  <TrendingDown className="w-4 h-4" strokeWidth={1.5} />
+                  <TrendingDown className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span>Underwater · Sabır testi</span>
                 </span>
                 <span className="font-mono text-[11px] text-[#737373] dark:text-[#7b8696]">
@@ -256,41 +256,41 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
                 </span>
               </div>
 
-              <div className="space-y-2">
-                <h3 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
+              <div className="space-y-2 min-w-0">
+                <h3 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0] break-words">
                   Zararda Bekleme &amp; Sabır Testi{" "}
                   <span className="text-sm font-normal text-[#737373] dark:text-[#7b8696]">
                     (Underwater)
                   </span>
                 </h3>
-                <p className="text-sm leading-relaxed text-[#525252] dark:text-[#9aa4b2]">
+                <p className="text-sm leading-relaxed text-[#525252] dark:text-[#9aa4b2] break-words">
                   Bir fon zirve yaptıktan sonra ne kadar düşmüş ve eski seviyesine dönmesi kaç gün sürmüş? Yatırım yapmadan önce sabrınızın ne kadar sınanacağını önceden görün.
                 </p>
               </div>
 
               {/* Gerçek verili özet metrikler */}
               <div className="grid grid-cols-2 gap-4 py-3 border-y border-black/[0.08] dark:border-white/[0.08]">
-                <div className="space-y-0.5">
-                  <div className="text-xs text-[#737373] dark:text-[#7b8696]">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-xs text-[#737373] dark:text-[#7b8696] break-words">
                     Azami derinlik ({activeCode})
                   </div>
-                  <div className="text-2xl font-medium font-mono tabular-nums text-[#b42318] dark:text-[#f0706a]">
+                  <div className="text-xl sm:text-2xl font-medium font-mono tabular-nums text-[#b42318] dark:text-[#f0706a]">
                     {snap ? `−%${fmtPct(underwater.maxDrawdownPct)}` : "—"}
                   </div>
-                  <div className="text-[11px] font-mono text-[#737373] dark:text-[#7b8696]">
+                  <div className="text-[11px] font-mono text-[#737373] dark:text-[#7b8696] break-words">
                     {underwater.deepestDate
                       ? `Dip: ${underwater.deepestDate}`
                       : "Zirveden dibe"}
                   </div>
                 </div>
-                <div className="space-y-0.5">
-                  <div className="text-xs text-[#737373] dark:text-[#7b8696]">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-xs text-[#737373] dark:text-[#7b8696] break-words">
                     En uzun bekleme
                   </div>
-                  <div className="text-2xl font-medium font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
+                  <div className="text-xl sm:text-2xl font-medium font-mono tabular-nums text-[#171717] dark:text-[#e8ebf0]">
                     {snap ? `${underwater.maxUnderwaterDays} gün` : "—"}
                   </div>
-                  <div className="text-[11px] font-mono text-[#737373] dark:text-[#7b8696]">
+                  <div className="text-[11px] font-mono text-[#737373] dark:text-[#7b8696] break-words">
                     {underwater.currentUnderwaterDays > 0
                       ? `Son ${underwater.currentUnderwaterDays} gündür zirve altında`
                       : "Dönem sonunda zirvede"}
@@ -301,16 +301,16 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Link
                   href={`/analytics?tab=risk&funds=${activeCode}`}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline break-words"
                 >
                   <span>{activeCode} için tam risk analizini aç</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 </Link>
               </div>
             </div>
 
             {/* Sağ: Canlı Underwater Alan Grafiği */}
-            <div className="lg:col-span-7 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0b1018] p-4 sm:p-5 space-y-3">
+            <div className="lg:col-span-7 min-w-0 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0b1018] p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-xs font-medium text-[#171717] dark:text-[#e8ebf0] truncate">
@@ -321,7 +321,7 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
                   </div>
                 </div>
                 {candidates.length > 1 && (
-                  <div className="inline-flex rounded-lg border border-black/[0.08] dark:border-white/[0.08] p-0.5 bg-[#f6f6f3] dark:bg-[#101722] shrink-0">
+                  <div className="inline-flex flex-wrap rounded-lg border border-black/[0.08] dark:border-white/[0.08] p-0.5 bg-[#f6f6f3] dark:bg-[#101722] shrink-0">
                     {candidates.map((f) => {
                       const on = f.fund_code === activeCode;
                       return (
@@ -346,7 +346,7 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
               {!snap ? (
                 <Skeleton className="h-52 w-full" />
               ) : svgGeom ? (
-                <div className="w-full overflow-x-auto">
+                <div className="w-full overflow-x-auto" data-lenis-prevent>
                   <svg
                     viewBox={`0 0 ${svgGeom.width} ${svgGeom.height}`}
                     className="w-full h-auto select-none"
@@ -447,43 +447,43 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
           </div>
 
           {/* Diğer 4 Ayırt Edici Analiz (2x2 Grid) */}
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 gap-4 min-w-0">
             {DIFFERENTIATORS.map((item) => (
-              <div key={item.title} data-reveal>
-                <Link href={item.href} className="block h-full">
-                  <SpotlightCard className="h-full rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3] dark:bg-[#101722] p-6 hover:border-black/[0.18] dark:hover:border-white/[0.18] transition-colors">
-                    <div className="h-full flex flex-col justify-between gap-5">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="inline-flex items-center gap-2 text-xs font-mono text-[#737373] dark:text-[#7b8696]">
+              <div key={item.title} data-reveal className="min-w-0">
+                <Link href={item.href} className="block h-full min-w-0">
+                  <SpotlightCard className="h-full rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#f6f6f3] dark:bg-[#101722] p-4 sm:p-6 hover:border-black/[0.18] dark:hover:border-white/[0.18] transition-colors">
+                    <div className="h-full flex flex-col justify-between gap-5 min-w-0">
+                      <div className="space-y-3 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="inline-flex items-center gap-2 text-xs font-mono text-[#737373] dark:text-[#7b8696] min-w-0">
                             <item.icon
-                              className="w-4 h-4 text-[#1d4ed8] dark:text-[#5b9cff]"
+                              className="w-4 h-4 shrink-0 text-[#1d4ed8] dark:text-[#5b9cff]"
                               strokeWidth={1.5}
                             />
-                            <span>{item.tag}</span>
+                            <span className="break-words">{item.tag}</span>
                           </div>
                           <span className="font-mono text-[11px] tabular-nums text-[#525252] dark:text-[#9aa4b2]">
                             {item.metric}
                           </span>
                         </div>
-                        <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
+                        <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0] break-words">
                           {item.title}{" "}
                           <span className="text-xs font-normal text-[#737373] dark:text-[#7b8696]">
                             {item.subTerm}
                           </span>
                         </h3>
-                        <p className="text-sm leading-relaxed text-[#525252] dark:text-[#9aa4b2]">
+                        <p className="text-sm leading-relaxed text-[#525252] dark:text-[#9aa4b2] break-words">
                           {item.desc}
                         </p>
                       </div>
 
-                      <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-xs">
+                      <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="text-[#737373] dark:text-[#7b8696]">
                           Analitik değerlendirme aracı
                         </span>
                         <span className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#5b9cff]">
                           <span>{item.cta}</span>
-                          <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                         </span>
                       </div>
                     </div>
