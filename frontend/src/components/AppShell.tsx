@@ -10,12 +10,7 @@ import {
   Briefcase,
   ShieldCheck,
   BookOpen,
-  Gauge,
-  Wallet,
-  Route as RouteIcon,
-  Bot,
   Mail,
-  Lock,
   Menu,
   X,
   RefreshCw,
@@ -46,13 +41,11 @@ const SECTIONS: NavSection[] = [
   { href: "/bulletins", label: "Bilgi Merkezi", icon: BookOpen, match: ["/bulletins", "/glossary", "/survey"] },
 ];
 
-/** Kişisel araçlar: ana menüyü kalabalıklaştırmayan kompakt grup */
-const PERSONAL_TOOLS = [
-  { href: "/survey?tab=risk", path: "/survey", tab: "risk", label: "Risk Profilim", icon: Gauge },
-  { href: "/finance", path: "/finance", label: "Kişisel Finans", icon: Wallet },
-  { href: "/scenarios", path: "/scenarios", label: "Finansal Senaryolar", icon: RouteIcon },
-  { href: "/assistant", path: "/assistant", label: "Karar Asistanı", icon: Bot },
-];
+const DIRECT_ROUTE_LABELS: Record<string, string> = {
+  "/finance": "Kişisel Finans",
+  "/scenarios": "Finansal Senaryolar",
+  "/assistant": "Karar Asistanı",
+};
 
 const rowBase =
   "relative h-9 flex items-center gap-2.5 px-2.5 rounded-lg text-[13.5px] transition-colors";
@@ -158,15 +151,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (isRiskTab) return false;
     return s.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
   };
-  const toolActive = (t: (typeof PERSONAL_TOOLS)[number]) => {
-    if (t.tab) return isRiskTab;
-    return pathname === t.path;
-  };
 
   const currentLabel =
     (isAdmin && "Yönetim paneli") ||
     (isRiskTab && "Risk Profilim") ||
-    PERSONAL_TOOLS.find((t) => !t.tab && pathname === t.path)?.label ||
+    DIRECT_ROUTE_LABELS[pathname] ||
     SECTIONS.find((s) => sectionActive(s))?.label ||
     (pathname.startsWith("/contact") ? "İletişim" : "Fon Güven");
 
@@ -245,21 +234,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <NavLink key={s.href} href={s.href} label={s.label} icon={s.icon} active={sectionActive(s)} />
           ))}
         </div>
-
-        <div className="px-2.5 pt-6 pb-2 text-xs text-[#737373] dark:text-[#7b8696]">
-          Kişisel araçlar
-        </div>
-        <div className="space-y-0.5">
-          {PERSONAL_TOOLS.map((t) => (
-            <NavLink key={t.href} href={t.href} label={t.label} icon={t.icon} active={toolActive(t)} />
-          ))}
-        </div>
       </nav>
 
       <div className="p-3 border-t border-black/[0.08] dark:border-white/[0.08] space-y-2">
         <div className="space-y-0.5">
           <NavLink href="/contact" label="İletişim" icon={Mail} active={pathname.startsWith("/contact")} />
-          <NavLink href="/admin" label="Yönetim paneli" icon={Lock} active={isAdmin} />
         </div>
         <ThemeToggle />
         {syncInfo?.database_state?.latest_price_date && (
