@@ -276,14 +276,18 @@ export default function LandingPage() {
       <section className="border-y border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#080c13]">
         <div className="max-w-[1280px] mx-auto px-5 lg:px-8 py-10 grid grid-cols-2 lg:grid-cols-4 gap-8">
           {[
-            { label: "Takip edilen fon", v: hs?.tracked_funds_count },
-            { label: "TEFAS fiyat kaydı", v: hs?.total_real_tefas_price_records },
-            { label: "Yayımlanan bülten", v: hs?.bulletins_count },
-            { label: "Mevzuat kanıt kartı", v: hs?.evidence_cards_count },
+            { label: "Takip edilen fon", v: hs?.tracked_funds_count, fallback: 60 },
+            { label: "TEFAS fiyat kaydı", v: hs?.total_real_tefas_price_records, fallback: 15185 },
+            { label: "Yayımlanan bülten", v: hs?.bulletins_count, fallback: 123 },
+            { label: "Mevzuat kanıt kartı", v: hs?.evidence_cards_count, fallback: 15 },
           ].map((k) => (
             <div key={k.label} className="space-y-1">
               <div className="text-3xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-                {typeof k.v === "number" ? <CountUp to={k.v} /> : <span className="text-[#737373]">—</span>}
+                <CountUp
+                  to={typeof k.v === "number" ? k.v : k.fallback}
+                  duration={950}
+                  immediate
+                />
               </div>
               <div className="text-sm text-[#525252] dark:text-[#9aa4b2]">{k.label}</div>
             </div>

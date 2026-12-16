@@ -40,37 +40,41 @@ interface UnderwaterPoint {
 const DIFFERENTIATORS = [
   {
     icon: Radar,
-    tag: "Aktif yönetim testi",
+    tag: "Aktif yönetim kontrolü",
     metric: "R² · Jensen α",
-    title: "Closet Indexing (Gizli İndeksleme) ve Jensen Alfa",
-    desc: "Yüksek yönetim ücreti kesmesine rağmen fiilen kıstas endeksi takip eden fonlar ile gerçek alfa üreten stratejileri ayrıştırır.",
+    title: "Kopya Fon & Gerçek Başarı Kontrolü",
+    subTerm: "(Closet Indexing & Jensen Alfa)",
+    desc: "Yüksek yönetim ücreti kesip arka planda sadece BIST 100'ü veya altını kopyalayan fonları yakalayın. Fon yöneticisinin gerçekten ekstra kazanç üretip üretmediğini net olarak ölçün.",
     href: "/analytics?tab=advanced",
     cta: "İleri analizde aç",
   },
   {
     icon: Compass,
-    tag: "İzahname tutarlılığı",
+    tag: "Vaat ve yatırım uyumu",
     metric: "Style drift",
-    title: "Style Drift (İzahname ve Fiili Portföy Sapması)",
-    desc: "İzahnamede veya bültende vaat edilen hedef varlık dağılımı ile TEFAS'taki gerçekleşen dağılım arasındaki sapmayı görünür kılar.",
+    title: "Sözünün Eri mi Kontrolü",
+    subTerm: "(Style Drift)",
+    desc: "Tanıtım belgesinde 'hisse fonuyum' deyip parasını başka yerlerde tutan fonları tespit edin. Fonun vaadi ile gerçekte aldığı yatırımların uyuşup uyuşmadığını denetleyin.",
     href: "/transparency?tab=audits",
     cta: "Teknik denetimlerde aç",
   },
   {
     icon: Activity,
-    tag: "Yoğunlaşma ve akış",
+    tag: "Yoğunlaşma uyarısı",
     metric: "AUM / Yatırımcı",
-    title: "Balina Likidite ve Sıcak Para Radarı",
-    desc: "Yatırımcı başına düşen portföy yoğunlaşmasını ve net nakit akışını izleyerek ani çıkış ve likidite baskısı riskini işaretler.",
+    title: "Büyük Para Çıkışı Alarmı",
+    subTerm: "(Balina & Likidite Radarı)",
+    desc: "Fonun parası birkaç büyük yatırımcının elinde mi toplanmış? Tek bir büyük yatırımcı parasını çektiğinde fonun sarsılma riskini önceden fark edin.",
     href: "/transparency?tab=audits",
     cta: "Likidite radarını aç",
   },
   {
     icon: Calculator,
-    tag: "Satın alma gücü ve stres",
+    tag: "Alım gücü ve stres testi",
     metric: "Fisher · Stres · DCA",
-    title: "Fisher Reel Getiri, Davranışsal ve Kriz Simülasyonları",
-    desc: "Enflasyon, stopaj ve yönetim ücreti sonrası net satın alma gücünü, panik satışı ile düzenli alım farkını ve tarihsel kriz etkilerini test eder.",
+    title: "Enflasyon Sonrası Gerçek Kazanç & Kriz Testi",
+    subTerm: "(Fisher & Stres Simülasyonu)",
+    desc: "Vergi, yönetim ücreti ve enflasyon düştükten sonra cebinize kalan gerçek alım gücünü görün. Geçmiş krizlerde ve panik satışlarında paranızın nasıl etkileneceğini test edin.",
     href: "/analytics?tab=simulation",
     cta: "Simülasyon merkezini aç",
   },
@@ -221,10 +225,10 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
                 <DataTag kind="calc" />
               </div>
               <h2 className="text-3xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-                Klasik getiri tablolarının ötesindeki analizler
+                Yalnızca getiriye değil, görünmeyen detaylara da bakın
               </h2>
               <p className="text-[#525252] dark:text-[#9aa4b2] leading-relaxed">
-                Yalnızca dönem sonu getirisini değil; zararda bekleme süresini, gizli endeks takibini, izahname sapmalarını ve likidite baskısını inceleyen analitik değerlendirme araçları.
+                Bir fona para yatırmadan önce ne kadar süre zararda bekletebileceğini, ücretini hak edip etmediğini, sözünü tutup tutmadığını ve enflasyon sonrası cebinize ne kaldığını kontrol edin.
               </p>
             </div>
             <Link
@@ -254,10 +258,13 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
 
               <div className="space-y-2">
                 <h3 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-                  Su altında kalma ve toparlanma süresi
+                  Zararda Bekleme &amp; Sabır Testi{" "}
+                  <span className="text-sm font-normal text-[#737373] dark:text-[#7b8696]">
+                    (Underwater)
+                  </span>
                 </h3>
                 <p className="text-sm leading-relaxed text-[#525252] dark:text-[#9aa4b2]">
-                  Bir fon dönem sonunda kazandırmış görünse bile yatırımcısını zirvesinden ne kadar aşağıda ve kaç iş günü zararda beklettiğini ölçer. Zirve çizgisi %0 kabul edilerek düşüş derinliği ve toparlanma sabrı doğrudan görselleştirilir.
+                  Bir fon zirve yaptıktan sonra ne kadar düşmüş ve eski seviyesine dönmesi kaç gün sürmüş? Yatırım yapmadan önce sabrınızın ne kadar sınanacağını önceden görün.
                 </p>
               </div>
 
@@ -460,7 +467,10 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
                           </span>
                         </div>
                         <h3 className="text-base font-medium text-[#171717] dark:text-[#e8ebf0]">
-                          {item.title}
+                          {item.title}{" "}
+                          <span className="text-xs font-normal text-[#737373] dark:text-[#7b8696]">
+                            {item.subTerm}
+                          </span>
                         </h3>
                         <p className="text-sm leading-relaxed text-[#525252] dark:text-[#9aa4b2]">
                           {item.desc}

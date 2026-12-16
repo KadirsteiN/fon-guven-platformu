@@ -13,6 +13,8 @@ interface CountUpProps {
   prefix?: string;
   suffix?: string;
   className?: string;
+  /** Sayfa açılışında görünürlük beklemeden anında saymaya başla. */
+  immediate?: boolean;
 }
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -30,6 +32,7 @@ export default function CountUp({
   prefix = "",
   suffix = "",
   className = "",
+  immediate = false,
 }: CountUpProps) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const reduced = useReducedMotion();
@@ -60,7 +63,8 @@ export default function CountUp({
       raf = requestAnimationFrame(step);
     };
 
-    if (startedRef.current) {
+    if (startedRef.current || immediate) {
+      startedRef.current = true;
       run();
       return () => cancelAnimationFrame(raf);
     }
@@ -80,7 +84,7 @@ export default function CountUp({
       io.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [to, duration, reduced]);
+  }, [to, duration, reduced, immediate]);
 
   const text = new Intl.NumberFormat("tr-TR", {
     minimumFractionDigits: decimals,
