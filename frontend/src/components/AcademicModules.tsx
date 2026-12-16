@@ -786,21 +786,36 @@ export function AcademicPdfReportButton({
       fund_code: profile.fund_code,
     });
 
-    const score =
-      evalData?.total_transparency_score_out_of_100 || profile.transparency_score;
-    const grade = evalData?.transparency_grade || "AAA (Çok Yüksek Şeffaflık)";
-    const custodian =
+    const escHtml = (val: unknown) =>
+      String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+    const score = Number(
+      evalData?.total_transparency_score_out_of_100 || profile.transparency_score || 0
+    );
+    const grade = escHtml(evalData?.transparency_grade || "AAA (Çok Yüksek Şeffaflık)");
+    const custodian = escHtml(
       evalData?.structural_checklist?.custodian_institution ||
-      "İstanbul Takas ve Saklama Bankası A.Ş. (Takasbank)";
-    const founder =
+        "İstanbul Takas ve Saklama Bankası A.Ş. (Takasbank)"
+    );
+    const founder = escHtml(
       evalData?.structural_checklist?.founder_institution ||
-      `${profile.fund_title.split(" ")[0]} Portföy Yönetimi A.Ş.`;
+        `${profile.fund_title.split(" ")[0]} Portföy Yönetimi A.Ş.`
+    );
+    const safeCode = escHtml(profile.fund_code);
+    const safeTitle = escHtml(profile.fund_title);
+    const safeType = escHtml(profile.fund_type);
+    const safeAuditNote = escHtml(profile.audit_note);
 
     const htmlContent = `<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>${profile.fund_code} - Resmi Akademik Fon Şeffaflık Karnesi</title>
+  <title>${safeCode} - Resmi Akademik Fon Şeffaflık Karnesi</title>
   <style>
     @page { size: A4 portrait; margin: 14mm; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
@@ -834,8 +849,8 @@ export function AcademicPdfReportButton({
   <div class="header">
     <div>
       <div class="badge">FON GÜVEN · DENETİM VE ŞEFFAFLIK KARNESİ</div>
-      <h1>[${profile.fund_code}] ${profile.fund_title}</h1>
-      <div class="sub">Kategori: ${profile.fund_type} • Rapor Tarihi: ${new Date().toISOString().slice(0, 10)} • Resmi KAP & TEFAS Kanıt Doğrulamalı</div>
+      <h1>[${safeCode}] ${safeTitle}</h1>
+      <div class="sub">Kategori: ${safeType} • Rapor Tarihi: ${new Date().toISOString().slice(0, 10)} • Resmi KAP & TEFAS Kanıt Doğrulamalı</div>
     </div>
     <div class="score-box">
       <div class="score-num">${score} / 100</div>
@@ -898,7 +913,7 @@ export function AcademicPdfReportButton({
               ? "Kısmi Stil Kayması (%10-%20)"
               : "Tam Uyumlu (%0-%10)";
           return `<tr>
-            <td><strong>${a.asset_class}</strong></td>
+            <td><strong>${escHtml(a.asset_class)}</strong></td>
             <td>%${a.target_pct.toFixed(1)}</td>
             <td>%${a.actual_pct.toFixed(1)}</td>
             <td><strong>%${d}</strong></td>
@@ -911,7 +926,7 @@ export function AcademicPdfReportButton({
 
   <div class="card" style="margin-bottom:10px;">
     <div class="card-title">Akademik Denetçi Değerlendirmesi</div>
-    <div style="font-size:11.5px;color:#1e293b;">${profile.audit_note}</div>
+    <div style="font-size:11.5px;color:#1e293b;">${safeAuditNote}</div>
   </div>
 
   <div class="footer">
@@ -924,8 +939,9 @@ export function AcademicPdfReportButton({
 </body>
 </html>`;
 
-    const win = window.open("", "_blank", "width=920,height=860");
+    const win = window.open("", "_blank", "width=920,height=860,noopener,noreferrer");
     if (win) {
+      win.opener = null;
       win.document.open();
       win.document.write(htmlContent);
       win.document.close();

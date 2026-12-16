@@ -307,7 +307,7 @@ export default function AdminHubView({
       apiFetch<any>("/api/survey/questions").catch(() => null),
       apiFetch<any>("/api/announcement").catch(() => null),
       apiFetch<any>("/api/settings/economic").catch(() => null),
-      apiFetch<any>("/api/system/health-detail").catch(() => null),
+      adminFetch<any>("/api/system/health-detail").catch(() => null),
       adminFetch<any>("/api/admin/security/dashboard").catch(() => null),
       adminFetch<any>("/api/admin/funds/verification-radar").catch(() => null),
     ]);
@@ -887,24 +887,36 @@ export default function AdminHubView({
     setResearchData(rRes);
   };
 
-  const handleDownloadResearchCsv = () => {
+  const downloadProtectedCsv = async (endpoint: string, fileName: string) => {
     const token = getAdminToken() || "";
-    window.open(
-      `${API_BASE_URL}/api/admin/research/export-csv?token=${encodeURIComponent(
-        token
-      )}`,
-      "_blank"
-    );
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error("Dosya indirilemedi.");
+    const blob = await res.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  };
+
+  const handleDownloadResearchCsv = () => {
+    downloadProtectedCsv(
+      "/api/admin/research/export-csv",
+      `fon_guven_arastirma_${new Date().toISOString().slice(0, 10)}.csv`
+    ).catch((e) => setResearchFeedback(`İndirme hatası: ${e.message}`));
   };
 
   const handleDownloadResearchXlsx = () => {
-    const token = getAdminToken() || "";
-    window.open(
-      `${API_BASE_URL}/api/admin/research/export-xlsx?token=${encodeURIComponent(
-        token
-      )}`,
-      "_blank"
-    );
+    downloadProtectedCsv(
+      "/api/admin/research/export-xlsx",
+      `fon_guven_arastirma_tablo_${new Date().toISOString().slice(0, 10)}.csv`
+    ).catch((e) => setResearchFeedback(`İndirme hatası: ${e.message}`));
   };
 
   // --- BÖLÜM 2: Gelen Mesajlar (İletişim) İşlemleri ---
@@ -1044,7 +1056,10 @@ export default function AdminHubView({
     setBackupRestoreMsg(null);
     try {
       const token = getAdminToken() || "";
-      const res = await fetch(`${API_BASE_URL}/api/admin/system/backup?token=${encodeURIComponent(token)}`);
+      const res = await fetch(`${API_BASE_URL}/api/admin/system/backup`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+      });
       if (!res.ok) throw new Error("Yedek indirme başarısız");
       const blob = await res.blob();
       const blobUrl = window.URL.createObjectURL(blob);
@@ -2526,7 +2541,11 @@ export default function AdminHubView({
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700">
                     <a
-                      href={cand.original_url}
+                      href={
+                        /^https?:\/\//i.test(String(cand.original_url || ""))
+                          ? cand.original_url
+                          : "https://www.kap.org.tr/tr/YatirimFonlari"
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[11px] text-slate-500 hover:text-blue-600 inline-flex items-center gap-1"

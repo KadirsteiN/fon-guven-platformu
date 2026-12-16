@@ -6,6 +6,7 @@ Dosya: backend/main.py
 from contextlib import asynccontextmanager
 import csv
 from datetime import datetime
+import hmac
 import io
 import json
 import os
@@ -278,13 +279,21 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,https://fon-guven-platformu.vercel.app",
+    ).split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_origin_regex=".*",
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
     expose_headers=["Content-Disposition"],
 )
 
@@ -300,7 +309,7 @@ def verify_admin_token(authorization: Optional[str] = Header(default=None)) -> s
             detail="Yetkisiz erişim: Geçerli bir 'Authorization: Bearer <token>' başlığı gereklidir.",
         )
     token = authorization.replace("Bearer ", "", 1).strip()
-    if token != ADMIN_SECRET_TOKEN:
+    if not hmac.compare_digest(token.encode("utf-8"), ADMIN_SECRET_TOKEN.encode("utf-8")):
         raise HTTPException(
             status_code=401,
             detail="Yetkisiz erişim: Yönetici oturum anahtarı (token) geçersiz veya süresi dolmuş.",
@@ -612,7 +621,7 @@ def api_public_get_legal_texts() -> Dict[str, str]:
 @app.post("/api/admin/login")
 def api_admin_login(req: AdminLoginRequest) -> Dict[str, Any]:
     """GÖREV 2: Yönetici şifresini doğrular ve Bearer token döndürür."""
-    if req.password != ADMIN_PASSWORD:
+    if not hmac.compare_digest(req.password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8")):
         raise HTTPException(
             status_code=401,
             detail="Hatalı yönetici şifresi! Lütfen şifrenizi kontrol edin.",

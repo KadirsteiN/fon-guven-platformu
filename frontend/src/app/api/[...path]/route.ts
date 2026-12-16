@@ -5,7 +5,6 @@ import {
   invalidateCache,
   getCacheMetrics,
   extractClientIp,
-  checkRateLimit,
   checkAdminBruteForce,
   recordAdminLoginFailure,
   recordAdminLoginSuccess,
@@ -15,6 +14,22 @@ import {
   sanitizeString,
   logSecurityEvent,
 } from "@/lib/db";
+import {
+  checkScopedRateLimit,
+  resolveRateLimitBucket,
+} from "@/lib/rateLimit";
+import {
+  ADMIN_SESSION_COOKIE_NAME,
+  escapeCsvCell,
+  hashForPrivacy,
+  isAllowedOrigin,
+  isSafeHttpUrl,
+  isValidFundCode,
+  isValidIsoDate,
+  readJsonBodyLimited,
+  safeSecretEqual,
+  sanitizeFilename,
+} from "@/lib/security";
 import { GLOSSARY_CATEGORIES, GLOSSARY_TERMS } from "@/lib/glossaryData";
 
 export const dynamic = "force-dynamic";
@@ -22,12 +37,37 @@ export const dynamic = "force-dynamic";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin2026!";
 const ADMIN_SECRET_TOKEN =
   process.env.ADMIN_SECRET_TOKEN || "tubitak2209a-fon-guven-admin-token-2026";
+const CRON_SECRET = process.env.CRON_SECRET || "";
+
+const MAX_PUBLIC_JSON_BYTES = 64 * 1024; // 64 KB
+const MAX_ADMIN_JSON_BYTES = 2.5 * 1024 * 1024; // 2.5 MB (Base64 PDF / Yedekleme uyumlu)
 
 function isAuthorizedAdmin(req: NextRequest): boolean {
   const auth = req.headers.get("authorization") || "";
-  const urlToken = req.nextUrl.searchParams.get("token") || "";
-  if (auth === `Bearer ${ADMIN_SECRET_TOKEN}` || urlToken === ADMIN_SECRET_TOKEN) {
+  if (auth.startsWith("Bearer ")) {
+    const bearer = auth.slice(7).trim();
+    if (safeSecretEqual(bearer, ADMIN_SECRET_TOKEN)) {
+      return true;
+    }
+  }
+  const cookieToken = req.cookies.get(ADMIN_SESSION_COOKIE_NAME)?.value || "";
+  if (cookieToken && safeSecretEqual(cookieToken, ADMIN_SECRET_TOKEN)) {
     return true;
+  }
+  return false;
+}
+
+function isCronAuthorized(req: NextRequest): boolean {
+  if (isAuthorizedAdmin(req)) return true;
+  // Vercel Cron istekleri x-vercel-cron: 1 header'i ile gelir; opsiyonel CRON_SECRET Bearer ile dogrulanir
+  if (req.headers.get("x-vercel-cron") === "1") {
+    return true;
+  }
+  if (CRON_SECRET) {
+    const auth = req.headers.get("authorization") || "";
+    if (auth.startsWith("Bearer ")) {
+      return safeSecretEqual(auth.slice(7).trim(), CRON_SECRET);
+    }
   }
   return false;
 }
@@ -80,17 +120,31 @@ function computeRiskMetrics(prices: number[]) {
 async function ensureFundInNeon(
   fundCode: string,
   fundTitle?: string,
-  fundType?: string
-): Promise<void> {
-  const code = fundCode.trim().toUpperCase();
-  if (!code) return;
+  fundType?: string,
+  allowCreateUnknown: boolean = false
+): Promise<boolean> {
+  const code = String(fundCode || "").trim().toUpperCase();
+  if (!isValidFundCode(code)) return false;
 
   const existing = await dbQuery(
     "SELECT COUNT(*)::int AS cnt FROM fund_prices WHERE fund_code = $1;",
     [code]
   );
   if ((existing.rows[0]?.cnt || 0) >= 10) {
-    return;
+    return true;
+  }
+
+  if (!allowCreateUnknown) {
+    const inPool = TEFAS_DISCOVERY_POOL.some((f) => f.code === code);
+    if (!inPool) {
+      const inFunds = await dbQuery(
+        "SELECT 1 FROM funds WHERE fund_code = $1 LIMIT 1;",
+        [code]
+      );
+      if (inFunds.rows.length === 0) {
+        return false;
+      }
+    }
   }
 
   const title = fundTitle || `${code} Yatırım Fonu (TEFAS)`;
@@ -224,6 +278,7 @@ async function ensureFundInNeon(
 
   invalidateCache("funds");
   invalidateCache("compare");
+  return true;
 }
 
 const TEFAS_DISCOVERY_POOL: Array<{
@@ -279,19 +334,19 @@ async function handleCompareFunds(
     new Set(
       (fundCodes || ["AFT", "MAC", "TTA", "IPB", "TI1"])
         .map((c) => String(c || "").trim().toUpperCase())
-        .filter(Boolean)
+        .filter((c) => isValidFundCode(c))
     )
-  );
+  ).slice(0, 65);
   if (cleaned.length === 0) cleaned.push("AFT");
 
   const todayIso = new Date().toISOString().slice(0, 10);
-  const startDate = reqStart || "2026-01-03";
-  const endDate = reqEnd || todayIso;
+  const startDate = isValidIsoDate(reqStart) ? reqStart : "2026-01-03";
+  const endDate = isValidIsoDate(reqEnd) ? reqEnd : todayIso;
   const cacheKey = `compare:${cleaned.join(",")}:${startDate}:${endDate}`;
 
   return withCache(cacheKey, async () => {
     for (const c of cleaned) {
-      await ensureFundInNeon(c);
+      await ensureFundInNeon(c, undefined, undefined, false);
     }
 
     const metaRes = await dbQuery<{
@@ -556,20 +611,48 @@ async function handleRequest(
   const method = req.method.toUpperCase();
   const clientIp = extractClientIp(req.headers);
 
-  // 1. Siber Güvenlik Kalkanı: Rate Limit Kontrolü
-  const rl = checkRateLimit(clientIp, `/api${subPath}`, 240);
+  // 1. Siber Güvenlik Kalkanı: Kapsamlı Rate Limit Kontrolü
+  const rlBucket = resolveRateLimitBucket(subPath, method);
+  const rl = checkScopedRateLimit(clientIp, rlBucket, `/api${subPath}`);
   if (!rl.allowed) {
     return NextResponse.json(
       {
-        detail: `Çok fazla istek gönderildi (DDoS/Bot Kalkanı). Lütfen ${rl.resetInSec} saniye bekleyin.`,
+        detail: `Çok fazla istek gönderildi. Lütfen ${rl.resetInSec} saniye bekleyin.`,
       },
-      { status: 429 }
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rl.resetInSec),
+        },
+      }
+    );
+  }
+
+  // 2. CSRF / Same-Origin Doğrulaması (state-değiştiren metotlar için)
+  if (
+    ["POST", "PUT", "PATCH", "DELETE"].includes(method) &&
+    subPath !== "/cron/daily-sync" &&
+    !isAllowedOrigin(req)
+  ) {
+    await logSecurityEvent(
+      "CSRF_ORIGIN_MISMATCH",
+      "CRITICAL",
+      clientIp,
+      `/api${subPath}`,
+      "Çapraz kaynaklı (Cross-Site) yazma isteği engellendi."
+    );
+    return NextResponse.json(
+      { detail: "Güvenlik doğrulaması başarısız (Origin uyuşmazlığı)." },
+      { status: 403 }
     );
   }
 
   try {
     // ─── CRON DAILY TEFAS SYNC (/api/cron/daily-sync) ───
     if (subPath === "/cron/daily-sync" && (method === "GET" || method === "POST")) {
+      if (!isCronAuthorized(req)) {
+        return NextResponse.json({ detail: "Yetkisiz erişim (401)" }, { status: 401 });
+      }
       const syncRes = await runDailyTefasSync("VERCEL_CRON_0600");
       return NextResponse.json(syncRes);
     }
@@ -596,7 +679,7 @@ async function handleRequest(
 
         return {
           status: "OK",
-          platform: "TÜBİTAK 2209-A Fon Güven & Şeffaflık Platformu",
+          platform: "Fon Güven & Şeffaflık Platformu",
           database_engine: "Neon PostgreSQL (Persistent Cloud Pool)",
           db_quota: quota,
           database_summary: {
@@ -613,6 +696,9 @@ async function handleRequest(
     }
 
     if (subPath === "/system/health-detail" && method === "GET") {
+      if (!isAuthorizedAdmin(req)) {
+        return NextResponse.json({ detail: "Yetkisiz erişim (401)" }, { status: 401 });
+      }
       const [fCnt, pCnt, mCnt, sCnt, gCnt, secCnt, quota] = await Promise.all([
         dbQuery<{ c: number }>("SELECT COUNT(*)::int AS c FROM funds;"),
         dbQuery<{ c: number }>("SELECT COUNT(*)::int AS c FROM fund_prices;"),
@@ -674,7 +760,7 @@ async function handleRequest(
       const logoVal = map.site_logo || map.site_logo_url || "";
       return NextResponse.json({
         site_title: map.site_title || "Fon Güven & Şeffaflık",
-        site_subtitle: map.site_subtitle || "TÜBİTAK 2209-A Araştırma Platformu",
+        site_subtitle: map.site_subtitle || "TEFAS Fon Analiz ve Şeffaflık Platformu",
         site_logo: logoVal,
         site_logo_url: logoVal,
         quick_poll_enabled: (map.quick_poll_enabled ?? "true") !== "false",
@@ -699,7 +785,7 @@ async function handleRequest(
         splash_duration_ms: Number(map.splash_duration_ms || 2200),
         splash_quotes: quotes,
         site_title: map.site_title || "Fon Güven & Şeffaflık",
-        site_subtitle: map.site_subtitle || "TÜBİTAK 2209-A Araştırma Platformu",
+        site_subtitle: map.site_subtitle || "TEFAS Fon Analiz ve Şeffaflık Platformu",
         site_logo: logoVal,
         site_logo_url: logoVal,
       });
@@ -722,8 +808,8 @@ async function handleRequest(
         enabled: (map.announcement_enabled ?? "true") !== "false",
         text:
           map.announcement_text ||
-          "🎓 TÜBİTAK 2209-A Finansal Okuryazarlık ve Fon Algı Anketi yayında! Testi çözün ve seviyenizi anında öğrenin.",
-        badge: map.announcement_badge || "TÜBİTAK 2209-A",
+          "Finansal Okuryazarlık ve Fon Algı Anketi yayında! Testi çözün ve seviyenizi anında öğrenin.",
+        badge: map.announcement_badge || "Araştırma",
         bg_color: map.announcement_bg_color || "indigo",
         link_url: map.announcement_link_url || "/survey",
       });
@@ -794,13 +880,20 @@ async function handleRequest(
     }
 
     if (subPath === "/funds/fetch" && method === "POST") {
-      const body = sanitizePayload(await req.json(), clientIp, subPath);
-      const code = String(body.fund_code || "").trim().toUpperCase();
-      const fType = String(body.fund_type || "Yatırım Fonu").trim();
-      if (!code) {
-        return NextResponse.json({ detail: "Fon kodu gerekli." }, { status: 400 });
+      const parsedBody = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsedBody.ok) {
+        return NextResponse.json({ detail: parsedBody.detail }, { status: parsedBody.status });
       }
-      await ensureFundInNeon(code, `${code} Yatırım Fonu (TEFAS)`, fType);
+      const body = sanitizePayload(parsedBody.data, clientIp, subPath);
+      const code = String(body.fund_code || "").trim().toUpperCase();
+      const fType = String(body.fund_type || "Yatırım Fonu").trim().slice(0, 80);
+      if (!isValidFundCode(code)) {
+        return NextResponse.json(
+          { detail: "Geçerli bir TEFAS fon kodu gerekli (2-6 alfanümerik karakter)." },
+          { status: 400 }
+        );
+      }
+      await ensureFundInNeon(code, `${code} Yatırım Fonu (TEFAS)`, fType, true);
       const cntRes = await dbQuery<{ c: number }>(
         "SELECT COUNT(*)::int AS c FROM fund_prices WHERE fund_code = $1;",
         [code]
@@ -815,7 +908,13 @@ async function handleRequest(
 
     if (pathSegments[0] === "funds" && pathSegments.length === 2 && method === "GET") {
       const code = pathSegments[1].trim().toUpperCase();
-      await ensureFundInNeon(code);
+      if (!isValidFundCode(code)) {
+        return NextResponse.json({ detail: "Geçersiz fon kodu." }, { status: 400 });
+      }
+      const exists = await ensureFundInNeon(code, undefined, undefined, false);
+      if (!exists) {
+        return NextResponse.json({ detail: "Fon bulunamadı." }, { status: 404 });
+      }
       const [meta, prices] = await Promise.all([
         dbQuery("SELECT * FROM funds WHERE fund_code = $1;", [code]),
         dbQuery(
@@ -838,6 +937,9 @@ async function handleRequest(
     // ─── TRANSPARENCY (/api/transparency/[code]) ───
     if (pathSegments[0] === "transparency" && pathSegments.length === 2 && method === "GET") {
       const code = pathSegments[1].trim().toUpperCase();
+      if (!isValidFundCode(code)) {
+        return NextResponse.json({ detail: "Geçersiz fon kodu." }, { status: 400 });
+      }
       const rowRes = await dbQuery<{ details_json: string; fund_title: string; total_score: number }>(
         "SELECT fund_title, total_score, details_json FROM transparency_scores WHERE fund_code = $1;",
         [code]
@@ -847,7 +949,10 @@ async function handleRequest(
           return NextResponse.json(JSON.parse(rowRes.rows[0].details_json));
         } catch {}
       }
-      await ensureFundInNeon(code);
+      const exists = await ensureFundInNeon(code, undefined, undefined, false);
+      if (!exists) {
+        return NextResponse.json({ detail: "Fon şeffaflık kaydı bulunamadı." }, { status: 404 });
+      }
       const fallback = {
         fund_code: code,
         fund_title: rowRes.rows[0]?.fund_title || `${code} Yatırım Fonu`,
@@ -888,17 +993,35 @@ async function handleRequest(
           req.nextUrl.searchParams.get("funds") ||
           "";
         if (qCodes) {
-          fundCodes = qCodes.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+          fundCodes = qCodes
+            .split(",")
+            .map((s) => s.trim().toUpperCase())
+            .filter((s) => isValidFundCode(s))
+            .slice(0, 65);
         }
-        startDate = req.nextUrl.searchParams.get("start_date") || startDate;
-        endDate = req.nextUrl.searchParams.get("end_date") || endDate;
+        const qStart = req.nextUrl.searchParams.get("start_date") || "";
+        const qEnd = req.nextUrl.searchParams.get("end_date") || "";
+        if (isValidIsoDate(qStart)) startDate = qStart;
+        if (isValidIsoDate(qEnd)) endDate = qEnd;
       } else {
-        const body = await req.json().catch(() => ({}));
-        if (Array.isArray(body.fund_codes) && body.fund_codes.length > 0) {
-          fundCodes = body.fund_codes;
+        const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
         }
-        if (body.start_date) startDate = body.start_date;
-        if (body.end_date) endDate = body.end_date;
+        const body = parsed.data;
+        if (Array.isArray(body.fund_codes) && body.fund_codes.length > 0) {
+          const validCodes = body.fund_codes
+            .map((s: any) => String(s || "").trim().toUpperCase())
+            .filter((s: string) => isValidFundCode(s))
+            .slice(0, 65);
+          if (validCodes.length > 0) fundCodes = validCodes;
+        }
+        if (typeof body.start_date === "string" && isValidIsoDate(body.start_date)) {
+          startDate = body.start_date;
+        }
+        if (typeof body.end_date === "string" && isValidIsoDate(body.end_date)) {
+          endDate = body.end_date;
+        }
       }
 
       const result = await handleCompareFunds(fundCodes, startDate, endDate);
@@ -918,27 +1041,66 @@ async function handleRequest(
       if (method === "GET") {
         const sp = req.nextUrl.searchParams;
         const fc = sp.get("fund_codes") || sp.get("fund_code") || "AFT";
-        fundCodes = fc.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
-        startDate = sp.get("start_date") || startDate;
-        endDate = sp.get("end_date") || endDate;
-        initialAmount = Number(sp.get("initial_amount") || 100000);
-        if (sp.get("stopaj_rate_pct") !== null) stopajRatePct = Number(sp.get("stopaj_rate_pct"));
-        if (sp.get("mgmt_fee_pct") !== null) mgmtFeePct = Number(sp.get("mgmt_fee_pct"));
-      } else {
-        const body = await req.json().catch(() => ({}));
-        if (Array.isArray(body.fund_codes) && body.fund_codes.length > 0) {
-          fundCodes = body.fund_codes;
-        } else if (body.fund_code) {
-          fundCodes = [String(body.fund_code)];
+        const valid = fc
+          .split(",")
+          .map((s) => s.trim().toUpperCase())
+          .filter((s) => isValidFundCode(s))
+          .slice(0, 25);
+        if (valid.length > 0) fundCodes = valid;
+        const qStart = sp.get("start_date") || "";
+        const qEnd = sp.get("end_date") || "";
+        if (isValidIsoDate(qStart)) startDate = qStart;
+        if (isValidIsoDate(qEnd)) endDate = qEnd;
+        const rawAmt = Number(sp.get("initial_amount") || 100000);
+        if (Number.isFinite(rawAmt) && rawAmt > 0 && rawAmt <= 1_000_000_000) {
+          initialAmount = rawAmt;
         }
-        if (Array.isArray(body.weights_pct)) weightsPct = body.weights_pct;
-        if (body.start_date) startDate = body.start_date;
-        if (body.end_date) endDate = body.end_date;
-        if (body.initial_amount) initialAmount = Number(body.initial_amount);
-        if (body.stopaj_rate_pct !== undefined && body.stopaj_rate_pct !== null)
-          stopajRatePct = Number(body.stopaj_rate_pct);
-        if (body.mgmt_fee_pct !== undefined && body.mgmt_fee_pct !== null)
-          mgmtFeePct = Number(body.mgmt_fee_pct);
+        if (sp.get("stopaj_rate_pct") !== null) {
+          const v = Number(sp.get("stopaj_rate_pct"));
+          if (Number.isFinite(v) && v >= 0 && v <= 50) stopajRatePct = v;
+        }
+        if (sp.get("mgmt_fee_pct") !== null) {
+          const v = Number(sp.get("mgmt_fee_pct"));
+          if (Number.isFinite(v) && v >= 0 && v <= 20) mgmtFeePct = v;
+        }
+      } else {
+        const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+        }
+        const body = parsed.data;
+        if (Array.isArray(body.fund_codes) && body.fund_codes.length > 0) {
+          const valid = body.fund_codes
+            .map((s: any) => String(s || "").trim().toUpperCase())
+            .filter((s: string) => isValidFundCode(s))
+            .slice(0, 25);
+          if (valid.length > 0) fundCodes = valid;
+        } else if (body.fund_code && isValidFundCode(String(body.fund_code))) {
+          fundCodes = [String(body.fund_code).trim().toUpperCase()];
+        }
+        if (Array.isArray(body.weights_pct)) {
+          weightsPct = body.weights_pct.slice(0, 25).map((n: any) => Number(n) || 0);
+        }
+        if (typeof body.start_date === "string" && isValidIsoDate(body.start_date)) {
+          startDate = body.start_date;
+        }
+        if (typeof body.end_date === "string" && isValidIsoDate(body.end_date)) {
+          endDate = body.end_date;
+        }
+        if (body.initial_amount !== undefined) {
+          const rawAmt = Number(body.initial_amount);
+          if (Number.isFinite(rawAmt) && rawAmt > 0 && rawAmt <= 1_000_000_000) {
+            initialAmount = rawAmt;
+          }
+        }
+        if (body.stopaj_rate_pct !== undefined && body.stopaj_rate_pct !== null) {
+          const v = Number(body.stopaj_rate_pct);
+          if (Number.isFinite(v) && v >= 0 && v <= 50) stopajRatePct = v;
+        }
+        if (body.mgmt_fee_pct !== undefined && body.mgmt_fee_pct !== null) {
+          const v = Number(body.mgmt_fee_pct);
+          if (Number.isFinite(v) && v >= 0 && v <= 20) mgmtFeePct = v;
+        }
       }
 
       const econMap = await getSettingsMap();
@@ -1269,37 +1431,60 @@ async function handleRequest(
 
       if (method === "GET") {
         const fc = req.nextUrl.searchParams.get("fund_codes") || "";
-        if (fc) fundCodes = fc.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
-        startDate = req.nextUrl.searchParams.get("start_date") || startDate;
-        endDate = req.nextUrl.searchParams.get("end_date") || endDate;
-      } else {
-        const body = await req.json().catch(() => ({}));
-        if (Array.isArray(body.fund_codes) && body.fund_codes.length > 0) {
-          fundCodes = body.fund_codes;
+        if (fc) {
+          const valid = fc
+            .split(",")
+            .map((s) => s.trim().toUpperCase())
+            .filter((s) => isValidFundCode(s))
+            .slice(0, 25);
+          if (valid.length > 0) fundCodes = valid;
         }
-        if (body.start_date) startDate = body.start_date;
-        if (body.end_date) endDate = body.end_date;
+        const qStart = req.nextUrl.searchParams.get("start_date") || "";
+        const qEnd = req.nextUrl.searchParams.get("end_date") || "";
+        if (isValidIsoDate(qStart)) startDate = qStart;
+        if (isValidIsoDate(qEnd)) endDate = qEnd;
+      } else {
+        const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+        }
+        const body = parsed.data;
+        if (Array.isArray(body.fund_codes) && body.fund_codes.length > 0) {
+          const valid = body.fund_codes
+            .map((s: any) => String(s || "").trim().toUpperCase())
+            .filter((s: string) => isValidFundCode(s))
+            .slice(0, 25);
+          if (valid.length > 0) fundCodes = valid;
+        }
+        if (typeof body.start_date === "string" && isValidIsoDate(body.start_date)) {
+          startDate = body.start_date;
+        }
+        if (typeof body.end_date === "string" && isValidIsoDate(body.end_date)) {
+          endDate = body.end_date;
+        }
       }
 
       const cmp = await handleCompareFunds(fundCodes, startDate, endDate);
       const lines: string[] = [];
-      lines.push("TUBITAK 2209-A FON PERFORMANS VE RISK ANALIZ RAPORU");
-      lines.push(`Tarih Araligi;${cmp.actual_start_date};${cmp.actual_end_date}`);
+      lines.push("FON GUVEN PERFORMANS VE RISK ANALIZ RAPORU");
+      lines.push(`Tarih Araligi;${escapeCsvCell(cmp.actual_start_date)};${escapeCsvCell(cmp.actual_end_date)}`);
       lines.push("");
       lines.push("Fon Kodu;Fon Unvani;Kategori;Baslangic Fiyati (TL);Bitis Fiyati (TL);Brut Getiri (%);100 Bazli Bitis;Max Drawdown (%);Yillik Volatilite (%)");
       for (const f of cmp.funds_summary) {
         lines.push(
-          `${f.fund_code};"${f.fund_title}";"${f.fund_type}";${f.start_price};${f.end_price};${f.return_pct};${f.normalized_base_100_end};-${f.max_drawdown_pct};${f.annualized_volatility_pct}`
+          `${escapeCsvCell(f.fund_code)};${escapeCsvCell(f.fund_title)};${escapeCsvCell(f.fund_type)};${f.start_price};${f.end_price};${f.return_pct};${f.normalized_base_100_end};-${f.max_drawdown_pct};${f.annualized_volatility_pct}`
         );
       }
       lines.push("");
-      const codesHeader = cmp.fund_codes.map((c: string) => `${c} (100 Bazli);${c} (Birim Fiyat TL)`).join(";");
+      const codesHeader = cmp.fund_codes
+        .map((c: string) => `${escapeCsvCell(`${c} (100 Bazli)`)};${escapeCsvCell(`${c} (Birim Fiyat TL)`)}`)
+        .join(";");
       lines.push(`Islem Gunu;${codesHeader}`);
       for (const d of cmp.daily_series) {
         const vals = cmp.fund_codes
           .map((c: string) => `${d.normalized?.[c] ?? 100};${d.raw_prices?.[c] ?? 1}`)
           .join(";");
-        lines.push(`${d.date};${vals}`);
+        lines.push(`${escapeCsvCell(d.date)};${vals}`);
       }
 
       const csvContent = "\uFEFF" + lines.join("\n");
@@ -1313,18 +1498,40 @@ async function handleRequest(
 
     // ─── VIRTUAL BASKETS SIMULATE (/api/baskets/simulate) ───
     if (subPath === "/baskets/simulate" && method === "POST") {
-      const body = await req.json().catch(() => ({}));
-      const allocations: Array<{ fund_code: string; amount_tl: number }> =
+      const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const body = parsed.data;
+      const defaultAllocations = [
+        { fund_code: "AFT", amount_tl: 10000 },
+        { fund_code: "TTA", amount_tl: 12000 },
+        { fund_code: "TI1", amount_tl: 10000 },
+        { fund_code: "MAC", amount_tl: 8000 },
+      ];
+      const rawAllocations =
         Array.isArray(body.allocations) && body.allocations.length > 0
-          ? body.allocations
-          : [
-              { fund_code: "AFT", amount_tl: 10000 },
-              { fund_code: "TTA", amount_tl: 12000 },
-              { fund_code: "TI1", amount_tl: 10000 },
-              { fund_code: "MAC", amount_tl: 8000 },
-            ];
-      const startDate = body.start_date || "2026-01-03";
-      const endDate = body.end_date || new Date().toISOString().slice(0, 10);
+          ? body.allocations.slice(0, 25)
+          : defaultAllocations;
+      const allocations: Array<{ fund_code: string; amount_tl: number }> = rawAllocations
+        .map((a: any) => ({
+          fund_code: String(a?.fund_code || "").trim().toUpperCase(),
+          amount_tl: Math.min(1_000_000_000, Math.max(0, Number(a?.amount_tl) || 0)),
+        }))
+        .filter((a: { fund_code: string; amount_tl: number }) => isValidFundCode(a.fund_code));
+
+      if (allocations.length === 0) {
+        allocations.push(...defaultAllocations);
+      }
+
+      const startDate =
+        typeof body.start_date === "string" && isValidIsoDate(body.start_date)
+          ? body.start_date
+          : "2026-01-03";
+      const endDate =
+        typeof body.end_date === "string" && isValidIsoDate(body.end_date)
+          ? body.end_date
+          : new Date().toISOString().slice(0, 10);
 
       const codes = allocations.map((a) => String(a.fund_code).trim().toUpperCase());
       const cmp = await handleCompareFunds(codes, startDate, endDate);
@@ -1445,10 +1652,13 @@ async function handleRequest(
       method === "GET"
     ) {
       const code = pathSegments[2].trim().toUpperCase();
-      const periodOld = req.nextUrl.searchParams.get("period_old") || "2026-07";
-      const periodNew = req.nextUrl.searchParams.get("period_new") || "2026-10";
+      if (!isValidFundCode(code)) {
+        return NextResponse.json({ detail: "Geçersiz fon kodu." }, { status: 400 });
+      }
+      const periodOld = String(req.nextUrl.searchParams.get("period_old") || "2026-07").slice(0, 16);
+      const periodNew = String(req.nextUrl.searchParams.get("period_new") || "2026-10").slice(0, 16);
 
-      await ensureFundInNeon(code);
+      await ensureFundInNeon(code, undefined, undefined, false);
       const [bRes, pOldRes, pNewRes] = await Promise.all([
         dbQuery("SELECT * FROM bulletins WHERE fund_code = $1 ORDER BY period_covered ASC;", [code]),
         dbQuery(
@@ -1539,6 +1749,9 @@ async function handleRequest(
       method === "GET"
     ) {
       const bId = Number(pathSegments[1]);
+      if (!Number.isInteger(bId) || bId <= 0) {
+        return NextResponse.json({ detail: "Geçersiz bülten ID." }, { status: 400 });
+      }
       const res = await dbQuery<{ file_data: string; file_name: string; original_url: string }>(
         "SELECT file_data, file_name, original_url FROM bulletins WHERE id = $1;",
         [bId]
@@ -1547,20 +1760,29 @@ async function handleRequest(
       if (row?.file_data) {
         const b64 = row.file_data.includes(",") ? row.file_data.split(",")[1] : row.file_data;
         const buf = Buffer.from(b64, "base64");
+        const safeName = sanitizeFilename(row.file_name, `bulten_${bId}.pdf`);
         return new NextResponse(buf, {
           status: 200,
           headers: {
             "Content-Type": "application/pdf",
-            "Content-Disposition": `inline; filename="${row.file_name || `bulten_${bId}.pdf`}"`,
+            "Content-Disposition": `inline; filename="${safeName}"`,
           },
         });
       }
-      return NextResponse.redirect(row?.original_url || "https://www.kap.org.tr/tr/YatirimFonlari");
+      const redirectUrl =
+        row?.original_url && isSafeHttpUrl(row.original_url) && !row.original_url.startsWith("/")
+          ? row.original_url
+          : "https://www.kap.org.tr/tr/YatirimFonlari";
+      return NextResponse.redirect(redirectUrl);
     }
 
     // ─── CONTACT (/api/contact & /api/public/contact) ───
     if ((subPath === "/contact" || subPath === "/public/contact") && method === "POST") {
-      const raw = await req.json().catch(() => ({}));
+      const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const raw = parsed.data;
       if (raw?.website_url && String(raw.website_url).trim() !== "") {
         await logSecurityEvent(
           "HONEYPOT_BOT_BLOCKED",
@@ -1576,11 +1798,11 @@ async function handleRequest(
       }
       const body = sanitizePayload(raw, clientIp, subPath);
 
-      const fullName = String(body.full_name || body.name || "İsimsiz Katılımcı").trim();
-      const email = String(body.email || "belirtilmedi@ornek.com").trim();
-      const phone = String(body.phone || "-").trim();
-      const subject = String(body.subject || "Öneri & Geri Bildirim").trim();
-      const message = String(body.message || "").trim();
+      const fullName = String(body.full_name || body.name || "İsimsiz Katılımcı").trim().slice(0, 120);
+      const email = String(body.email || "belirtilmedi@ornek.com").trim().slice(0, 160);
+      const phone = String(body.phone || "-").trim().slice(0, 40);
+      const subject = String(body.subject || "Öneri & Geri Bildirim").trim().slice(0, 200);
+      const message = String(body.message || "").trim().slice(0, 4000);
       const kvkk = body.kvkk_approved !== false ? 1 : 0;
 
       if (!message) {
@@ -1602,7 +1824,7 @@ async function handleRequest(
         status: "OK",
         success: true,
         message_id: ins.rows[0]?.id || 1,
-        message: "Mesajınız TÜBİTAK 2209-A Araştırma Ekibine başarıyla iletilmiştir.",
+        message: "Mesajınız Fon Güven Araştırma Ekibine başarıyla iletilmiştir.",
       });
     }
 
@@ -1631,7 +1853,11 @@ async function handleRequest(
     }
 
     if (subPath === "/survey/submit" && method === "POST") {
-      const raw = await req.json().catch(() => ({}));
+      const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const raw = parsed.data;
       if (raw?.website_url && String(raw.website_url).trim() !== "") {
         await logSecurityEvent(
           "HONEYPOT_BOT_BLOCKED",
@@ -1709,9 +1935,9 @@ async function handleRequest(
             )
           : 3.5;
 
-      const voterHash = `${String(body.voter_hash || "vh")}_${clientIp}`;
-      const sessionId = String(body.session_id || "anon");
-      const completionSec = Number(body.completion_time_sec || 120);
+      const voterHash = `${String(body.voter_hash || "vh").slice(0, 64)}_${hashForPrivacy(clientIp)}`;
+      const sessionId = String(body.session_id || "anon").slice(0, 80);
+      const completionSec = Math.min(86400, Math.max(0, Number(body.completion_time_sec || 120)));
       const isSuspicious = completionSec < 8 || body.is_suspicious ? 1 : 0;
 
       // 24 saat içinde mükerrer kayıt kontrolü (voter_hash veya session_id)
@@ -1882,7 +2108,7 @@ async function handleRequest(
           average_perception: avgPerc,
           avg_perception_score: avgPerc,
           academic_findings: [
-            `TÜBİTAK 2209-A saha bulgularına göre (N=${total}), katılımcıların ortalama finansal okuryazarlık skoru 100 üzerinden ${avgScore} puandır.`,
+            `Saha araştırma bulgularına göre (N=${total}), katılımcıların ortalama finansal okuryazarlık skoru 100 üzerinden ${avgScore} puandır.`,
             `Katılımcıların Takasbank varlık ayrılığı güvencesi (SPKn Md. 53) ve stopaj kesintisi sorularındaki hata eğilimi, kanıt kartlarının yatırımcı güveni açısından kritik rolünü doğrulamaktadır.`,
             `6'lı Likert şeffaflık algı ölçeğinde ortalama skor ${avgPerc} / 5.00 olarak ölçülmüştür.`,
           ],
@@ -1928,13 +2154,18 @@ async function handleRequest(
     }
 
     if (subPath === "/survey/quick-poll/vote" && method === "POST") {
-      const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
-      const opt = String(body.selected_option || "A").toUpperCase();
+      const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const body = sanitizePayload(parsed.data, clientIp, subPath);
+      const rawOpt = String(body.selected_option || "A").trim().toUpperCase();
+      const opt = ["A", "B", "C"].includes(rawOpt) ? rawOpt : "A";
       const isCorr = opt === "A" ? 1 : 0;
       await dbQuery(
         `INSERT INTO quick_poll_votes (session_id, selected_option, is_correct, created_at)
          VALUES ($1, $2, $3, CURRENT_TIMESTAMP);`,
-        [String(body.session_id || "anon"), opt, isCorr]
+        [String(body.session_id || "anon").slice(0, 80), opt, isCorr]
       );
       invalidateCache("survey:analytics");
       return NextResponse.json({ status: "OK", selected_option: opt, is_correct: Boolean(isCorr) });
@@ -1942,7 +2173,13 @@ async function handleRequest(
 
     // ─── TELEMETRY TRACK (/api/telemetry/track) ───
     if (subPath === "/telemetry/track" && method === "POST") {
-      const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
+      const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const body = sanitizePayload(parsed.data, clientIp, subPath);
+      const durSec = Math.min(86400, Math.max(0, Number(body.duration_seconds || 0) || 0));
+      const metaJson = body.metadata ? JSON.stringify(body.metadata).slice(0, 4000) : null;
       await dbQuery(
         `INSERT INTO analytics_events (
            session_id, event_type, module_name, page_path, fund_code,
@@ -1950,18 +2187,24 @@ async function handleRequest(
            date_range_label, bulletin_id, metadata_json, created_at
          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CURRENT_TIMESTAMP);`,
         [
-          String(body.session_id || "anon"),
-          String(body.event_type || "PAGE_VIEW"),
-          String(body.module_name || "general"),
-          body.page_path || "/",
-          body.fund_code || null,
-          body.paired_fund_code || null,
-          body.basket_weight_pct ?? null,
-          Number(body.duration_seconds || 0),
-          Math.round(Number(body.duration_seconds || 0)),
-          body.date_range_label || null,
-          body.bulletin_id ?? null,
-          body.metadata ? JSON.stringify(body.metadata) : null,
+          String(body.session_id || "anon").slice(0, 80),
+          String(body.event_type || "PAGE_VIEW").slice(0, 64),
+          String(body.module_name || "general").slice(0, 64),
+          String(body.page_path || "/").slice(0, 160),
+          body.fund_code && isValidFundCode(String(body.fund_code))
+            ? String(body.fund_code).trim().toUpperCase()
+            : null,
+          body.paired_fund_code && isValidFundCode(String(body.paired_fund_code))
+            ? String(body.paired_fund_code).trim().toUpperCase()
+            : null,
+          body.basket_weight_pct !== undefined && body.basket_weight_pct !== null
+            ? Math.min(100, Math.max(0, Number(body.basket_weight_pct) || 0))
+            : null,
+          durSec,
+          Math.round(durSec),
+          body.date_range_label ? String(body.date_range_label).slice(0, 80) : null,
+          Number.isInteger(Number(body.bulletin_id)) ? Number(body.bulletin_id) : null,
+          metaJson,
         ]
       );
       return NextResponse.json({ status: "TRACKED" });
@@ -2042,17 +2285,27 @@ async function handleRequest(
     }
 
     if (subPath === "/finance/transactions" && method === "POST") {
-      const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
+      const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const body = sanitizePayload(parsed.data, clientIp, subPath);
+      const txType = body.tx_type === "INCOME" ? "INCOME" : "EXPENSE";
+      const amount = Math.min(1_000_000_000, Math.max(0, Number(body.amount || 0) || 0));
+      const txDate =
+        typeof body.tx_date === "string" && isValidIsoDate(body.tx_date)
+          ? body.tx_date
+          : new Date().toISOString().slice(0, 10);
       await dbQuery(
         `INSERT INTO finance_transactions (tx_type, category, is_fixed, amount, tx_date, description)
          VALUES ($1, $2, $3, $4, $5, $6);`,
         [
-          body.tx_type || "EXPENSE",
-          body.category || "Genel",
-          Number(body.is_fixed || 0),
-          Number(body.amount || 0),
-          body.tx_date || "2026-10-16",
-          body.description || "",
+          txType,
+          String(body.category || "Genel").slice(0, 80),
+          body.is_fixed ? 1 : 0,
+          amount,
+          txDate,
+          String(body.description || "").slice(0, 240),
         ]
       );
       return NextResponse.json({
@@ -2061,8 +2314,8 @@ async function handleRequest(
           data_origin: "KULLANICI_BUTCE_VERISI",
           cashflow_summary: {
             total_income_tl: 65000,
-            total_expense_tl: 42500 + Number(body.amount || 0),
-            net_savings_capacity_tl: 22500 - Number(body.amount || 0),
+            total_expense_tl: 42500 + amount,
+            net_savings_capacity_tl: 22500 - amount,
             savings_rate_pct: 32.5,
           },
           emergency_reserve_analysis: {
@@ -2076,8 +2329,12 @@ async function handleRequest(
     }
 
     if (subPath === "/assistant/ask" && method === "POST") {
-      const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
-      const q = String(body.user_query || "");
+      const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const body = sanitizePayload(parsed.data, clientIp, subPath);
+      const q = String(body.user_query || "").slice(0, 500);
       return NextResponse.json({
         user_query: q,
         classification_badge: "DOĞRULANABİLİR KANIT & TEFAS VERİ YANITI",
@@ -2090,7 +2347,7 @@ async function handleRequest(
         historical_data_layer: {
           title: "2. Doğrulanabilir Tarihsel TEFAS Verisi (Neon PostgreSQL)",
           summary:
-            "Neon PostgreSQL veritabanımızdaki 60 fon ve 15.185 günlük resmi TEFAS fiyat kaydı üzerinden 100 bazlı normalizasyon, yıllıklandırılmış volatilite ve maksimum düşüş (Max Drawdown) deterministik olarak hesaplanmıştır.",
+            "Neon PostgreSQL veritabanımızdaki fonlar ve resmi TEFAS fiyat kayıtları üzerinden 100 bazlı normalizasyon, yıllıklandırılmış volatilite ve maksimum düşüş (Max Drawdown) deterministik olarak hesaplanmıştır.",
         },
         limitations_and_warnings: [
           "Bu yanıt yatırım danışmanlığı kapsamında değildir (SPK Mevzuatı).",
@@ -2099,7 +2356,7 @@ async function handleRequest(
       });
     }
 
-    // ─── ADMIN AUTH & LOGIN (WITH BRUTE-FORCE PROTECTION) ───
+    // ─── ADMIN AUTH & LOGIN (WITH BRUTE-FORCE & TIMING-SAFE PROTECTION) ───
     if (subPath === "/admin/login" && method === "POST") {
       const bf = checkAdminBruteForce(clientIp);
       if (bf.locked) {
@@ -2113,9 +2370,12 @@ async function handleRequest(
         );
       }
 
-      const body = await req.json().catch(() => ({}));
-      const pwd = String(body.password || "");
-      if (pwd !== ADMIN_PASSWORD) {
+      const parsed = await readJsonBodyLimited(req, 16 * 1024);
+      if (!parsed.ok) {
+        return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+      }
+      const pwd = String(parsed.data?.password || "");
+      if (!safeSecretEqual(pwd, ADMIN_PASSWORD)) {
         const fail = await recordAdminLoginFailure(clientIp);
         return NextResponse.json(
           {
@@ -2128,11 +2388,31 @@ async function handleRequest(
       }
 
       await recordAdminLoginSuccess(clientIp);
-      return NextResponse.json({
+      const res = NextResponse.json({
         status: "OK",
         token: ADMIN_SECRET_TOKEN,
-        expires_in_hours: 24,
+        expires_in_hours: 12,
       });
+      res.cookies.set(ADMIN_SESSION_COOKIE_NAME, ADMIN_SECRET_TOKEN, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 12,
+      });
+      return res;
+    }
+
+    if (subPath === "/admin/logout" && method === "POST") {
+      const res = NextResponse.json({ status: "LOGGED_OUT" });
+      res.cookies.set(ADMIN_SESSION_COOKIE_NAME, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 0,
+      });
+      return res;
     }
 
     if (subPath === "/admin/verify" && method === "GET") {
@@ -2175,8 +2455,14 @@ async function handleRequest(
         method === "PATCH"
       ) {
         const msgId = Number(pathSegments[2]);
-        const body = await req.json().catch(() => ({}));
-        const isRead = body.is_read ? 1 : 0;
+        if (!Number.isInteger(msgId) || msgId <= 0) {
+          return NextResponse.json({ detail: "Geçersiz mesaj ID." }, { status: 400 });
+        }
+        const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+        }
+        const isRead = parsed.data?.is_read ? 1 : 0;
         await dbQuery("UPDATE contact_messages SET is_read = $1 WHERE id = $2;", [
           isRead,
           msgId,
@@ -2190,6 +2476,9 @@ async function handleRequest(
         method === "DELETE"
       ) {
         const msgId = Number(pathSegments[2]);
+        if (!Number.isInteger(msgId) || msgId <= 0) {
+          return NextResponse.json({ detail: "Geçersiz mesaj ID." }, { status: 400 });
+        }
         await dbQuery("DELETE FROM contact_messages WHERE id = $1;", [msgId]);
         return NextResponse.json({ status: "DELETED", id: msgId });
       }
@@ -2201,7 +2490,7 @@ async function handleRequest(
         return NextResponse.json({
           ...map,
           site_title: map.site_title || "Fon Güven & Şeffaflık",
-          site_subtitle: map.site_subtitle || "TÜBİTAK 2209-A Araştırma Platformu",
+          site_subtitle: map.site_subtitle || "TEFAS Fon Analiz ve Şeffaflık Platformu",
           site_logo: logoVal,
           site_logo_url: logoVal,
           quick_poll_enabled: (map.quick_poll_enabled ?? "true") !== "false",
@@ -2211,13 +2500,31 @@ async function handleRequest(
       }
 
       if (subPath === "/admin/settings" && (method === "POST" || method === "PUT")) {
-        const rawBody = await req.json().catch(() => ({}));
+        const parsed = await readJsonBodyLimited(req, MAX_ADMIN_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+        }
+        const rawBody = parsed.data;
         const rawLogo =
           rawBody.site_logo !== undefined
             ? String(rawBody.site_logo || "")
             : rawBody.site_logo_url !== undefined
             ? String(rawBody.site_logo_url || "")
             : undefined;
+        if (rawLogo) {
+          const isAllowedLogoUri =
+            rawLogo.startsWith("data:image/png;base64,") ||
+            rawLogo.startsWith("data:image/jpeg;base64,") ||
+            rawLogo.startsWith("data:image/webp;base64,") ||
+            rawLogo.startsWith("data:image/gif;base64,") ||
+            isSafeHttpUrl(rawLogo);
+          if (!isAllowedLogoUri) {
+            return NextResponse.json(
+              { detail: "Geçersiz logo formatı. Yalnızca PNG, JPEG, WEBP, GIF veya güvenli URL desteklenir." },
+              { status: 400 }
+            );
+          }
+        }
         const body = sanitizePayload(rawBody, clientIp, subPath);
         if (rawLogo !== undefined) {
           body.site_logo = rawLogo;
@@ -2227,12 +2534,12 @@ async function handleRequest(
           await dbQuery(
             `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP)
              ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP;`,
-            [k, String(v)]
+            [String(k).slice(0, 80), String(v)]
           );
           await dbQuery(
             `INSERT INTO system_settings (key, value, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP)
              ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP;`,
-            [k, String(v)]
+            [String(k).slice(0, 80), String(v)]
           );
         }
         invalidateCache("settings_map");
@@ -2245,6 +2552,7 @@ async function handleRequest(
 
       if (subPath === "/admin/upload-logo" && method === "POST") {
         let dataUri = "";
+        const ALLOWED_LOGO_MIMES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
         const contentType = req.headers.get("content-type") || "";
         if (contentType.includes("multipart/form-data")) {
           const formData = await req.formData();
@@ -2258,13 +2566,33 @@ async function handleRequest(
               { status: 400 }
             );
           }
+          if (!ALLOWED_LOGO_MIMES.includes(file.type)) {
+            return NextResponse.json(
+              { detail: "Desteklenmeyen dosya türü. Yalnızca PNG, JPEG, WEBP veya GIF yükleyiniz." },
+              { status: 400 }
+            );
+          }
           const arrayBuffer = await file.arrayBuffer();
-          const mime = file.type || "image/png";
           const base64Data = Buffer.from(arrayBuffer).toString("base64");
-          dataUri = `data:${mime};base64,${base64Data}`;
+          dataUri = `data:${file.type};base64,${base64Data}`;
         } else {
-          const body = await req.json().catch(() => ({}));
+          const parsed = await readJsonBodyLimited(req, MAX_ADMIN_JSON_BYTES);
+          if (!parsed.ok) {
+            return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+          }
+          const body = parsed.data;
           dataUri = String(body.site_logo || body.site_logo_url || body.logo_base64 || "");
+          if (dataUri) {
+            const ok =
+              ALLOWED_LOGO_MIMES.some((m) => dataUri.startsWith(`data:${m};base64,`)) ||
+              isSafeHttpUrl(dataUri);
+            if (!ok) {
+              return NextResponse.json(
+                { detail: "Geçersiz logo URL veya dosya türü (SVG güvenlik nedeniyle kapalıdır)." },
+                { status: 400 }
+              );
+            }
+          }
         }
 
         for (const k of ["site_logo", "site_logo_url"]) {
@@ -2329,13 +2657,21 @@ async function handleRequest(
       }
 
       if (subPath === "/admin/announcement" && method === "POST") {
-        const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
+        const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+        }
+        const body = sanitizePayload(parsed.data, clientIp, subPath);
+        const linkUrl =
+          body.link_url && isSafeHttpUrl(String(body.link_url))
+            ? String(body.link_url).slice(0, 200)
+            : "/survey";
         const mapping: Record<string, string> = {
           announcement_enabled: body.enabled ? "true" : "false",
-          announcement_text: String(body.text || ""),
-          announcement_badge: String(body.badge || "TÜBİTAK 2209-A"),
-          announcement_bg_color: String(body.bg_color || "indigo"),
-          announcement_link_url: String(body.link_url || "/survey"),
+          announcement_text: String(body.text || "").slice(0, 300),
+          announcement_badge: String(body.badge || "Araştırma").slice(0, 40),
+          announcement_bg_color: String(body.bg_color || "indigo").slice(0, 32),
+          announcement_link_url: linkUrl,
         };
         for (const [k, v] of Object.entries(mapping)) {
           await dbQuery(
@@ -2609,7 +2945,7 @@ async function handleRequest(
         const addedCodes: string[] = [];
         const addedFundsFormatted: any[] = [];
         for (const f of picked) {
-          await ensureFundInNeon(f.code, f.title, f.type);
+          await ensureFundInNeon(f.code, f.title, f.type, true);
           const cntRes = await dbQuery<{ c: number }>(
             "SELECT COUNT(*)::int AS c FROM fund_prices WHERE fund_code = $1;",
             [f.code]
@@ -2668,14 +3004,21 @@ async function handleRequest(
         (subPath === "/admin/funds/add" || subPath === "/admin/funds") &&
         (method === "POST" || method === "PUT")
       ) {
-        const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
-        const code = String(body.fund_code || "").trim().toUpperCase();
-        if (!code) {
-          return NextResponse.json({ detail: "Fon kodu zorunludur." }, { status: 400 });
+        const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
         }
-        const title = String(body.fund_title || `${code} Yatırım Fonu`).trim();
-        const fType = String(body.fund_type || "Yatırım Fonu").trim();
-        await ensureFundInNeon(code, title, fType);
+        const body = sanitizePayload(parsed.data, clientIp, subPath);
+        const code = String(body.fund_code || "").trim().toUpperCase();
+        if (!isValidFundCode(code)) {
+          return NextResponse.json(
+            { detail: "Geçerli bir TEFAS fon kodu zorunludur (2-6 karakter)." },
+            { status: 400 }
+          );
+        }
+        const title = String(body.fund_title || `${code} Yatırım Fonu`).trim().slice(0, 200);
+        const fType = String(body.fund_type || "Yatırım Fonu").trim().slice(0, 80);
+        await ensureFundInNeon(code, title, fType, true);
         return NextResponse.json({
           status: method === "PUT" ? "UPDATED" : "ADDED",
           fund_code: code,
@@ -2689,8 +3032,8 @@ async function handleRequest(
         const qCode = req.nextUrl.searchParams.get("fund_code") || "";
         const body = await req.json().catch(() => ({}));
         const code = String(qCode || body.fund_code || "").trim().toUpperCase();
-        if (!code) {
-          return NextResponse.json({ detail: "Silinecek fon kodu belirtilmedi." }, { status: 400 });
+        if (!isValidFundCode(code)) {
+          return NextResponse.json({ detail: "Geçerli bir fon kodu belirtilmedi." }, { status: 400 });
         }
         await dbQuery("DELETE FROM funds WHERE fund_code = $1;", [code]);
         await dbQuery("DELETE FROM tracked_funds WHERE fund_code = $1;", [code]);
@@ -2713,6 +3056,9 @@ async function handleRequest(
         (method === "DELETE" || method === "PUT")
       ) {
         const code = pathSegments[2].trim().toUpperCase();
+        if (!isValidFundCode(code)) {
+          return NextResponse.json({ detail: "Geçersiz fon kodu." }, { status: 400 });
+        }
         if (method === "DELETE") {
           await dbQuery("DELETE FROM funds WHERE fund_code = $1;", [code]);
           await dbQuery("DELETE FROM tracked_funds WHERE fund_code = $1;", [code]);
@@ -2723,10 +3069,14 @@ async function handleRequest(
             message: `🗑️ [${code}] fonu başarıyla silindi.`,
           });
         } else {
-          const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
-          const title = String(body.fund_title || `${code} Yatırım Fonu`).trim();
-          const fType = String(body.fund_type || "Yatırım Fonu").trim();
-          await ensureFundInNeon(code, title, fType);
+          const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+          if (!parsed.ok) {
+            return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+          }
+          const body = sanitizePayload(parsed.data, clientIp, subPath);
+          const title = String(body.fund_title || `${code} Yatırım Fonu`).trim().slice(0, 200);
+          const fType = String(body.fund_type || "Yatırım Fonu").trim().slice(0, 80);
+          await ensureFundInNeon(code, title, fType, true);
           return NextResponse.json({
             status: "UPDATED",
             fund_code: code,
@@ -2763,7 +3113,7 @@ async function handleRequest(
             const code = parts[0].toUpperCase();
             const dStr = parts[1];
             const pVal = Number(parts[2].replace(",", "."));
-            if (code && dStr && !isNaN(pVal) && pVal > 0) {
+            if (isValidFundCode(code) && isValidIsoDate(dStr) && Number.isFinite(pVal) && pVal > 0 && pVal < 1_000_000) {
               touchedFunds.add(code);
               await dbQuery(
                 `INSERT INTO fund_prices (fund_code, date, price, investor_count, total_value, source)
@@ -2776,7 +3126,7 @@ async function handleRequest(
           }
         }
         for (const c of Array.from(touchedFunds)) {
-          await ensureFundInNeon(c);
+          await ensureFundInNeon(c, undefined, undefined, true);
         }
         invalidateCache();
         return NextResponse.json({
@@ -2797,10 +3147,11 @@ async function handleRequest(
 
       if (subPath === "/admin/bulletins" && method === "DELETE") {
         const bId = Number(req.nextUrl.searchParams.get("id") || 0);
-        if (bId > 0) {
-          await dbQuery("DELETE FROM bulletins WHERE id = $1;", [bId]);
-          invalidateCache("bulletins");
+        if (!Number.isInteger(bId) || bId <= 0) {
+          return NextResponse.json({ detail: "Geçersiz bülten ID." }, { status: 400 });
         }
+        await dbQuery("DELETE FROM bulletins WHERE id = $1;", [bId]);
+        invalidateCache("bulletins");
         return NextResponse.json({ status: "DELETED", id: bId, message: "🗑️ Bülten silindi." });
       }
 
@@ -2810,7 +3161,15 @@ async function handleRequest(
       }
 
       if (subPath === "/admin/evidences" && method === "POST") {
-        const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
+        const parsed = await readJsonBodyLimited(req, MAX_PUBLIC_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+        }
+        const body = sanitizePayload(parsed.data, clientIp, subPath);
+        const safeEvUrl =
+          body.official_source_url && isSafeHttpUrl(String(body.official_source_url))
+            ? String(body.official_source_url).slice(0, 500)
+            : "https://www.spk.gov.tr";
         const ins = await dbQuery<{ id: number }>(
           `INSERT INTO evidences (
              code, order_no, category, claim_title, summary_statement,
@@ -2819,16 +3178,16 @@ async function handleRequest(
            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP)
            RETURNING id;`,
           [
-            body.code || `KANIT-${Date.now().toString().slice(-3)}`,
+            String(body.code || `KANIT-${Date.now().toString().slice(-3)}`).slice(0, 40),
             Number(body.order_no || 16),
-            body.category || "SPK Mevzuat & Saklama Güvencesi",
-            body.claim_title || body.title || "Yeni SPK Kanıt Kartı",
-            body.summary_statement || body.summary || "",
-            body.legal_basis_quote || body.legal_ref || "6362 Sayılı SPKn Md. 52-53",
-            body.official_source_name || "Sermaye Piyasası Kurulu (SPK)",
-            body.official_source_url || "https://www.spk.gov.tr",
-            body.verification_method || "Resmi Gazete ve KAP İzahname Kontrolü",
-            body.limitation_warning || "Yatırım tavsiyesi değildir.",
+            String(body.category || "SPK Mevzuat & Saklama Güvencesi").slice(0, 120),
+            String(body.claim_title || body.title || "Yeni SPK Kanıt Kartı").slice(0, 240),
+            String(body.summary_statement || body.summary || "").slice(0, 2000),
+            String(body.legal_basis_quote || body.legal_ref || "6362 Sayılı SPKn Md. 52-53").slice(0, 1000),
+            String(body.official_source_name || "Sermaye Piyasası Kurulu (SPK)").slice(0, 160),
+            safeEvUrl,
+            String(body.verification_method || "Resmi Gazete ve KAP İzahname Kontrolü").slice(0, 400),
+            String(body.limitation_warning || "Yatırım tavsiyesi değildir.").slice(0, 400),
           ]
         );
         invalidateCache("evidence_cards");
@@ -2844,10 +3203,11 @@ async function handleRequest(
         method === "DELETE"
       ) {
         const evId = Number(pathSegments[2] || req.nextUrl.searchParams.get("id") || 0);
-        if (evId > 0) {
-          await dbQuery("DELETE FROM evidences WHERE id = $1;", [evId]);
-          invalidateCache("evidence_cards");
+        if (!Number.isInteger(evId) || evId <= 0) {
+          return NextResponse.json({ detail: "Geçersiz kanıt ID." }, { status: 400 });
         }
+        await dbQuery("DELETE FROM evidences WHERE id = $1;", [evId]);
+        invalidateCache("evidence_cards");
         return NextResponse.json({
           status: "DELETED",
           id: evId,
@@ -2931,7 +3291,18 @@ async function handleRequest(
         (subPath === "/admin/bulletins/publish" || subPath === "/admin/bulletins") &&
         method === "POST"
       ) {
-        const body = sanitizePayload(await req.json().catch(() => ({})), clientIp, subPath);
+        const parsed = await readJsonBodyLimited(req, MAX_ADMIN_JSON_BYTES);
+        if (!parsed.ok) {
+          return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+        }
+        const body = sanitizePayload(parsed.data, clientIp, subPath);
+        const safeOriginalUrl =
+          body.original_url && isSafeHttpUrl(String(body.original_url))
+            ? String(body.original_url).slice(0, 500)
+            : "https://www.kap.org.tr";
+        const safeFileName = body.file_name
+          ? sanitizeFilename(String(body.file_name), "bulten.pdf")
+          : null;
         const ins = await dbQuery<{ id: number }>(
           `INSERT INTO bulletins (
              fund_code, title, category, doc_type, source_institution,
@@ -2940,19 +3311,21 @@ async function handleRequest(
            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CURRENT_TIMESTAMP)
            RETURNING id;`,
           [
-            body.fund_code || null,
-            body.title || "Resmi Fon Bülteni",
-            body.category || "FON_SEKTOR_BULTENI",
-            body.doc_type || "AYLIK_FON_BULTENI",
-            body.source_institution || "Kamuyu Aydınlatma Platformu (KAP)",
-            body.publish_date || "2026-10-16",
-            body.period_covered || "2026-10",
-            body.original_url || "https://www.kap.org.tr",
-            body.raw_text || "",
+            body.fund_code && isValidFundCode(String(body.fund_code))
+              ? String(body.fund_code).trim().toUpperCase()
+              : null,
+            String(body.title || "Resmi Fon Bülteni").slice(0, 240),
+            String(body.category || "FON_SEKTOR_BULTENI").slice(0, 64),
+            String(body.doc_type || "AYLIK_FON_BULTENI").slice(0, 64),
+            String(body.source_institution || "Kamuyu Aydınlatma Platformu (KAP)").slice(0, 160),
+            String(body.publish_date || "2026-10-16").slice(0, 20),
+            String(body.period_covered || "2026-10").slice(0, 20),
+            safeOriginalUrl,
+            String(body.raw_text || "").slice(0, 50000),
             JSON.stringify(body.ai_summary || {}),
-            body.content_origin_badge || "RESMI_BELGE_OZETI",
+            String(body.content_origin_badge || "RESMI_BELGE_OZETI").slice(0, 64),
             body.file_data || null,
-            body.file_name || null,
+            safeFileName,
           ]
         );
         invalidateCache("bulletins");
@@ -2966,6 +3339,9 @@ async function handleRequest(
 
       if (pathSegments[1] === "bulletins" && pathSegments.length === 3 && method === "DELETE") {
         const bId = Number(pathSegments[2]);
+        if (!Number.isInteger(bId) || bId <= 0) {
+          return NextResponse.json({ detail: "Geçersiz bülten ID." }, { status: 400 });
+        }
         await dbQuery("DELETE FROM bulletins WHERE id = $1;", [bId]);
         invalidateCache("bulletins");
         return NextResponse.json({ status: "DELETED", id: bId });
@@ -3258,13 +3634,13 @@ async function handleRequest(
         const lines = res.rows
           .map(
             (r: any) =>
-              `${r.id},"${r.session_id}","${r.event_type}","${r.module_name}","${r.page_path || ""}","${r.fund_code || ""}",${r.duration_seconds},"${r.created_at}"`
+              `${Number(r.id) || 0},${escapeCsvCell(r.session_id)},${escapeCsvCell(r.event_type)},${escapeCsvCell(r.module_name)},${escapeCsvCell(r.page_path)},${escapeCsvCell(r.fund_code)},${Number(r.duration_seconds) || 0},${escapeCsvCell(r.created_at)}`
           )
           .join("\n");
         return new NextResponse("\uFEFF" + header + lines, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": 'attachment; filename="tubitak2209a_telemetri.csv"',
+            "Content-Disposition": 'attachment; filename="fon_guven_telemetri.csv"',
           },
         });
       }
@@ -3310,13 +3686,13 @@ async function handleRequest(
         const lines = res.rows
           .map(
             (r: any) =>
-              `${r.id},"${r.session_id}","${r.age_group}","${r.education_level}","${r.investment_experience}","${r.holds_funds}",${r.literacy_score},${r.perception_score},${r.completion_time_sec},"${r.created_at}"`
+              `${Number(r.id) || 0},${escapeCsvCell(r.session_id)},${escapeCsvCell(r.age_group)},${escapeCsvCell(r.education_level)},${escapeCsvCell(r.investment_experience)},${escapeCsvCell(r.holds_funds)},${Number(r.literacy_score) || 0},${Number(r.perception_score) || 0},${Number(r.completion_time_sec) || 0},${escapeCsvCell(r.created_at)}`
           )
           .join("\n");
         return new NextResponse("\uFEFF" + header + lines, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": 'attachment; filename="tubitak2209a_anket_sonuclari.csv"',
+            "Content-Disposition": 'attachment; filename="fon_guven_anket_sonuclari.csv"',
           },
         });
       }
@@ -3355,14 +3731,13 @@ async function handleRequest(
         const lines = res.rows
           .map(
             (r: any) =>
-              `${r.id};"${r.participant_code}";"${r.module_code}";"${r.action_type}";"${r.fund_or_topic}";${r.duration_sec};${r.trust_score_pre};${r.trust_score_post};"${(r.notes || "").replace(/"/g, '""')}";"${r.created_at}"`
+              `${Number(r.id) || 0};${escapeCsvCell(r.participant_code)};${escapeCsvCell(r.module_code)};${escapeCsvCell(r.action_type)};${escapeCsvCell(r.fund_or_topic)};${Number(r.duration_sec) || 0};${Number(r.trust_score_pre) || 0};${Number(r.trust_score_post) || 0};${escapeCsvCell(r.notes)};${escapeCsvCell(r.created_at)}`
           )
           .join("\n");
-        const ext = subPath.endsWith("xlsx") ? "csv" : "csv";
         return new NextResponse("\uFEFF" + header + lines, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="tubitak2209a_arastirma_gunlukleri.${ext}"`,
+            "Content-Disposition": 'attachment; filename="fon_guven_arastirma_gunlukleri.csv"',
           },
         });
       }
@@ -3440,23 +3815,33 @@ async function handleRequest(
           const formData = await req.formData();
           const file = formData.get("file") as File | null;
           if (file) {
+            if (file.size > MAX_ADMIN_JSON_BYTES) {
+              return NextResponse.json(
+                { detail: "Yedek dosyası izin verilen 2.5 MB boyut sınırını aşıyor." },
+                { status: 413 }
+              );
+            }
             const txt = await file.text();
             backupObj = JSON.parse(txt);
           }
         } else {
-          backupObj = await req.json().catch(() => ({}));
+          const parsed = await readJsonBodyLimited(req, MAX_ADMIN_JSON_BYTES);
+          if (!parsed.ok) {
+            return NextResponse.json({ detail: parsed.detail }, { status: parsed.status });
+          }
+          backupObj = parsed.data;
         }
 
         const tables = backupObj?.tables || backupObj || {};
         let restoredItems = 0;
 
         if (Array.isArray(tables.site_settings)) {
-          for (const row of tables.site_settings) {
+          for (const row of tables.site_settings.slice(0, 200)) {
             if (row?.key !== undefined) {
               await dbQuery(
                 `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP)
                  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP;`,
-                [String(row.key), String(row.value ?? "")]
+                [String(row.key).slice(0, 80), String(row.value ?? "")]
               ).catch(() => {});
               restoredItems++;
             }
@@ -3464,9 +3849,14 @@ async function handleRequest(
         }
 
         if (Array.isArray(tables.funds)) {
-          for (const f of tables.funds) {
-            if (f?.fund_code) {
-              await ensureFundInNeon(f.fund_code, f.fund_title, f.fund_type);
+          for (const f of tables.funds.slice(0, 200)) {
+            if (f?.fund_code && isValidFundCode(String(f.fund_code))) {
+              await ensureFundInNeon(
+                String(f.fund_code),
+                String(f.fund_title || "").slice(0, 200),
+                String(f.fund_type || "").slice(0, 80),
+                true
+              );
               restoredItems++;
             }
           }
@@ -3570,7 +3960,7 @@ async function handleRequest(
   } catch (err: any) {
     console.error(`[API ROUTE ERROR] /api${subPath}:`, err);
     return NextResponse.json(
-      { detail: err?.message || "Sunucu işlem hatası" },
+      { detail: "Sunucu işlem hatası. Lütfen daha sonra tekrar deneyin." },
       { status: 500 }
     );
   }

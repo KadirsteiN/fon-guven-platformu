@@ -309,9 +309,9 @@ export default function TrustCenterView({
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <a
                     href={
-                      chk.kap_page_url ||
-                      ip.kap_page_url ||
-                      "https://www.kap.org.tr/tr/YatirimFonlari"
+                      [chk.kap_page_url, ip.kap_page_url].find((u) =>
+                        /^https?:\/\//i.test(String(u || ""))
+                      ) || "https://www.kap.org.tr/tr/YatirimFonlari"
                     }
                     target="_blank"
                     rel="noopener noreferrer"
@@ -322,9 +322,9 @@ export default function TrustCenterView({
                   </a>
                   <a
                     href={
-                      chk.tefas_page_url ||
-                      ip.tefas_page_url ||
-                      `https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=${selectedFund}`
+                      [chk.tefas_page_url, ip.tefas_page_url].find((u) =>
+                        /^https?:\/\//i.test(String(u || ""))
+                      ) || `https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=${selectedFund}`
                     }
                     target="_blank"
                     rel="noopener noreferrer"
@@ -515,7 +515,11 @@ export default function TrustCenterView({
                         Doğrulama adresi
                       </span>
                       <a
-                        href={activeCard.official_url}
+                        href={
+                          /^https?:\/\//i.test(String(activeCard.official_url || ""))
+                            ? activeCard.official_url
+                            : "https://www.spk.gov.tr"
+                        }
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
