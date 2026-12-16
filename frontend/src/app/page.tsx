@@ -22,6 +22,7 @@ import {
 } from "@/lib/marketData";
 import { sanitizePublicText } from "@/lib/publicText";
 import SvgLineChart from "@/components/SvgLineChart";
+import LandingAnalyticsShowcase from "@/components/LandingAnalyticsShowcase";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark, { useBranding } from "@/components/BrandMark";
 import DarkVeilLazy from "@/components/motion/DarkVeilLazy";
@@ -149,6 +150,7 @@ export default function LandingPage() {
           </Link>
           <nav className="hidden md:flex items-center gap-7 text-sm text-[#525252] dark:text-[#9aa4b2]" aria-label="Sayfa bölümleri">
             <a href="#nasil" onClick={scrollTo("nasil")} className="hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors">Nasıl çalışır</a>
+            <a href="#fark-yaratan" onClick={scrollTo("fark-yaratan")} className="hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors">Ayırt edici analizler</a>
             <a href="#ozellikler" onClick={scrollTo("ozellikler")} className="hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors">Bölümler</a>
             <a href="#guven" onClick={scrollTo("guven")} className="hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors">Güven yaklaşımı</a>
           </nav>
@@ -314,6 +316,9 @@ export default function LandingPage() {
           </div>
         </ScrollReveal>
       </section>
+
+      {/* Ayırt edici analizler ve Underwater vitrini */}
+      <LandingAnalyticsShowcase snap={snap} topFunds={top} />
 
       {/* Bölümler */}
       <section id="ozellikler" className="scroll-mt-8 border-t border-black/[0.08] dark:border-white/[0.08]">
