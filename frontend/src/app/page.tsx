@@ -289,7 +289,7 @@ export default function LandingPage() {
               <div className="text-3xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
                 <CountUp
                   to={typeof k.v === "number" ? k.v : k.fallback}
-                  duration={450}
+                  duration={1500}
                   immediate
                 />
               </div>
