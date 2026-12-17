@@ -16,13 +16,11 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import {
-  getCachedMarketSnapshot,
-  isoMinusDays,
-  loadMarketSnapshot,
   signedPct,
   type FundSummary,
   type MarketSnapshot,
 } from "@/lib/marketData";
+import weeklySnapshotJson from "@/data/topFundsWeeklySnapshot.json";
 import { sanitizePublicText } from "@/lib/publicText";
 import SvgLineChart from "@/components/SvgLineChart";
 import LandingAnalyticsShowcase from "@/components/LandingAnalyticsShowcase";
@@ -97,75 +95,56 @@ const STEPS = [
   },
 ];
 
+function toWeeklyMarketSnapshot(raw: {
+  start_date: string;
+  end_date: string;
+  top_funds: FundSummary[];
+  daily_series: Array<{ date: string; normalized: Record<string, number> }>;
+}): MarketSnapshot {
+  const summaries: Record<string, FundSummary> = {};
+  for (const f of raw.top_funds || []) {
+    summaries[f.fund_code] = f;
+  }
+  return {
+    health: null,
+    funds: [],
+    summaries,
+    dailySeries: raw.daily_series || [],
+    startDate: raw.start_date,
+    endDate: raw.end_date,
+  };
+}
+
+const INITIAL_WEEKLY_SNAPSHOT: MarketSnapshot = toWeeklyMarketSnapshot(
+  weeklySnapshotJson as any
+);
+
 export default function LandingPage() {
   const branding = useBranding();
-  const [snap, setSnap] = useState<MarketSnapshot | null>(null);
+  const [snap, setSnap] = useState<MarketSnapshot>(INITIAL_WEEKLY_SNAPSHOT);
   const [healthSummary, setHealthSummary] = useState<any>(null);
-  const [failed, setFailed] = useState(false);
   const [bulletins, setBulletins] = useState<any[]>([]);
   const [bulletinsLoaded, setBulletinsLoaded] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    let fullReady = false;
-
-    const cached = getCachedMarketSnapshot();
-    if (cached) {
-      fullReady = true;
-      setSnap(cached);
-      if (cached.health?.database_summary) {
-        setHealthSummary(cached.health.database_summary);
-      }
-    }
 
     // 1. Hizli saglik ozeti (sayaclar icin)
     apiFetch<any>("/api/health")
       .then((h) => alive && h?.database_summary && setHealthSummary(h.database_summary))
       .catch(() => {});
 
-    // 2. Ilk ekran grafigi icin hizli 8 fon onizlemesi (60 fonu beklemeden)
-    if (!cached) {
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const fastStart = isoMinusDays(todayIso, 180);
-      apiFetch<any>("/api/analytics/compare", {
-        method: "POST",
-        body: JSON.stringify({
-          fund_codes: ["AFT", "MAC", "TTA", "IPB", "TI1", "KZL", "YAY", "GMR"],
-          start_date: fastStart,
-          end_date: todayIso,
-        }),
+    // 2. Haftalik onbellekli (7 gun) 25 hafta ozetinden guncel veri varsa sessizce guncelle
+    apiFetch<any>("/api/public/weekly-top-funds")
+      .then((res) => {
+        if (!alive || !Array.isArray(res?.top_funds) || res.top_funds.length === 0) return;
+        if (res.end_date && res.end_date !== INITIAL_WEEKLY_SNAPSHOT.endDate) {
+          setSnap(toWeeklyMarketSnapshot(res));
+        }
       })
-        .then((cmp) => {
-          if (!alive || fullReady || !cmp?.funds_summary?.length) return;
-          const summaries: Record<string, FundSummary> = {};
-          for (const s of cmp.funds_summary) summaries[s.fund_code] = s;
-          setSnap({
-            health: null,
-            funds: [],
-            summaries,
-            dailySeries: cmp.daily_series || [],
-            startDate: cmp.actual_start_date || fastStart,
-            endDate: cmp.actual_end_date || todayIso,
-          });
-        })
-        .catch(() => {});
-    }
+      .catch(() => {});
 
-    // 3. Arka planda tam 60 fonluk snapshot + bultenler paralel yuklenir
-    loadMarketSnapshot()
-      .then((s) => {
-        if (!alive) return;
-        fullReady = true;
-        setSnap(s);
-      })
-      .catch(() => {
-        if (!alive || fullReady) return;
-        setSnap((prev) => {
-          if (!prev) setFailed(true);
-          return prev;
-        });
-      });
-
+    // 3. Son 3 bulten
     apiFetch<any>("/api/bulletins")
       .then((r) => {
         if (!alive) return;
@@ -232,10 +211,10 @@ export default function LandingPage() {
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden min-h-[600px] lg:min-h-[88vh] flex items-center">
+      <section className="relative overflow-hidden min-h-[600px] lg:min-h-[82vh] flex items-center">
         <DarkVeilLazy />
-        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-8 lg:gap-12 items-center">
-          <div className="space-y-5 sm:space-y-6 min-w-0">
+        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-8 lg:gap-12 items-start">
+          <div className="space-y-5 sm:space-y-6 min-w-0 lg:pt-6">
             <p className="font-mono text-xs text-[#525252] dark:text-[#9aa4b2] break-words">
               TEFAS · KAP · Takasbank verileriyle
             </p>
@@ -259,85 +238,69 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Gerçek verili mini piyasa önizlemesi */}
-          <div className="min-w-0 rounded-2xl border border-black/[0.1] dark:border-white/[0.1] bg-white/90 dark:bg-[#101722]/90 shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-none overflow-hidden">
+          {/* Haftalık önbellekli 25 hafta piyasa özeti (sabit yükseklik, 0 CLS) */}
+          <div className="min-w-0 min-h-[468px] flex flex-col rounded-2xl border border-black/[0.1] dark:border-white/[0.1] bg-white/90 dark:bg-[#101722]/90 shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-none overflow-hidden">
             <div className="px-4 sm:px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-black/[0.06] dark:border-white/[0.08]">
               <div className="min-w-0">
                 <div className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0] break-words">
-                  Son 180 günün en yüksek getirili fonları
+                  Son 25 haftanın en yüksek getirili fonları
                 </div>
                 <div className="text-xs text-[#737373] dark:text-[#7b8696] mt-0.5">
-                  Baz 100 · brüt birim pay fiyatı
+                  Baz 100 · brüt birim pay fiyatı · Haftalık güncellenir
                 </div>
               </div>
-              {snap && (
-                <span className="font-mono text-[11px] tabular-nums text-[#737373] dark:text-[#7b8696] shrink-0">
-                  {snap.endDate}
-                </span>
-              )}
+              <span className="font-mono text-[11px] tabular-nums text-[#737373] dark:text-[#7b8696] shrink-0">
+                Haftalık · {snap.endDate}
+              </span>
             </div>
 
-            {!snap && !failed && (
-              <div className="p-5 space-y-3" aria-busy="true">
-                <Skeleton className="h-44 w-full" />
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-5 w-2/3" />
-              </div>
-            )}
-            {failed && (
-              <div className="p-5 text-sm text-[#525252] dark:text-[#9aa4b2]">
-                Piyasa verisi şu anda alınamadı. Sayfayı yenileyerek tekrar deneyebilirsiniz.
-              </div>
-            )}
-            {snap && top.length > 0 && (
-              <div className="p-4 sm:p-5 pt-3 space-y-4">
-                <div className="[&_svg]:w-full">
-                  <SvgLineChart
-                    data={chartData}
-                    xKey="date"
-                    height={210}
-                    series={chartCodes.map((c, i) => ({
-                      key: c,
-                      label: c,
-                      color: SERIES_COLORS[i] || "#4b5563",
-                    }))}
-                    referenceLineValue={100}
-                  />
-                </div>
-                <div className="w-full overflow-x-auto" data-lenis-prevent>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-xs text-[#737373] dark:text-[#7b8696] text-left">
-                        <th className="font-normal pb-2">Fon</th>
-                        <th className="font-normal pb-2 text-right">Getiri</th>
-                        <th className="font-normal pb-2 text-right">Azami düşüş</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {top.map((f) => (
-                        <tr key={f.fund_code} className="border-t border-black/[0.06] dark:border-white/[0.06]">
-                          <td className="py-2 pr-2">
-                            <Link href={`/funds/${f.fund_code}`} className="font-mono text-[13px] font-medium text-[#171717] dark:text-[#e8ebf0] hover:underline">
-                              {f.fund_code}
-                            </Link>
-                            <span className="ml-2 text-xs text-[#737373] dark:text-[#7b8696] hidden sm:inline truncate">
-                              {String(f.fund_title || "").slice(0, 34)}
-                            </span>
-                          </td>
-                          <td className="py-2 text-right whitespace-nowrap"><PosNeg value={f.return_pct}>{signedPct(f.return_pct)}</PosNeg></td>
-                          <td className="py-2 text-right whitespace-nowrap"><PosNeg value={-Math.abs(f.max_drawdown_pct)}>{`−%${Math.abs(f.max_drawdown_pct).toFixed(2).replace(".", ",")}`}</PosNeg></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <SourceNote
-                  source="TEFAS (Neon PostgreSQL)"
-                  range={`${snap.startDate} → ${snap.endDate}`}
-                  method="getiri = (son/ilk − 1) × 100"
+            <div className="flex-1 p-4 sm:p-5 pt-3 flex flex-col justify-between gap-4">
+              <div className="[&_svg]:w-full">
+                <SvgLineChart
+                  data={chartData}
+                  xKey="date"
+                  height={210}
+                  series={chartCodes.map((c, i) => ({
+                    key: c,
+                    label: c,
+                    color: SERIES_COLORS[i] || "#4b5563",
+                  }))}
+                  referenceLineValue={100}
                 />
               </div>
-            )}
+              <div className="w-full overflow-x-auto" data-lenis-prevent>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-[#737373] dark:text-[#7b8696] text-left">
+                      <th className="font-normal pb-2">Fon</th>
+                      <th className="font-normal pb-2 text-right">Getiri</th>
+                      <th className="font-normal pb-2 text-right">Azami düşüş</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {top.map((f) => (
+                      <tr key={f.fund_code} className="border-t border-black/[0.06] dark:border-white/[0.06]">
+                        <td className="py-2 pr-2">
+                          <Link href={`/funds/${f.fund_code}`} className="font-mono text-[13px] font-medium text-[#171717] dark:text-[#e8ebf0] hover:underline">
+                            {f.fund_code}
+                          </Link>
+                          <span className="ml-2 text-xs text-[#737373] dark:text-[#7b8696] hidden sm:inline truncate">
+                            {String(f.fund_title || "").slice(0, 34)}
+                          </span>
+                        </td>
+                        <td className="py-2 text-right whitespace-nowrap"><PosNeg value={f.return_pct}>{signedPct(f.return_pct)}</PosNeg></td>
+                        <td className="py-2 text-right whitespace-nowrap"><PosNeg value={-Math.abs(f.max_drawdown_pct)}>{`−%${Math.abs(f.max_drawdown_pct).toFixed(2).replace(".", ",")}`}</PosNeg></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <SourceNote
+                source="TEFAS · Haftalık özet (Neon PostgreSQL)"
+                range={`${snap.startDate} → ${snap.endDate}`}
+                method="son 25 hafta · getiri = (son/ilk − 1) × 100"
+              />
+            </div>
           </div>
         </div>
       </section>

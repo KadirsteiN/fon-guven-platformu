@@ -1,0 +1,854 @@
+{
+  "generated_at": "2026-12-17T08:59:21.452Z",
+  "window_weeks": 25,
+  "start_date": "2026-06-25",
+  "end_date": "2026-12-17",
+  "top_funds": [
+    {
+      "fund_code": "AES",
+      "fund_title": "AK PORTFÖY PETROL YABANCI BYF FON SEPETİ FONU",
+      "fund_type": "Emtia / Fon Sepeti Fonu",
+      "actual_start_date": "2026-06-25",
+      "actual_end_date": "2026-12-17",
+      "trading_days_count": 88,
+      "start_price": 0.148108,
+      "end_price": 0.223138,
+      "return_pct": 50.659,
+      "max_drawdown_pct": 12.0059,
+      "annualized_volatility_pct": 29.1615
+    },
+    {
+      "fund_code": "TGE",
+      "fund_title": "İŞ PORTFÖY EMTİA YABANCI BYF FON SEPETİ FONU",
+      "fund_type": "Emtia / Fon Sepeti Fonu",
+      "actual_start_date": "2026-06-25",
+      "actual_end_date": "2026-12-17",
+      "trading_days_count": 88,
+      "start_price": 0.262503,
+      "end_price": 0.314945,
+      "return_pct": 19.9777,
+      "max_drawdown_pct": 3.2039,
+      "annualized_volatility_pct": 11.5275
+    },
+    {
+      "fund_code": "ZJB",
+      "fund_title": "Ziraat Portföy BIST Banka Endeksi Hisse Senedi Fonu",
+      "fund_type": "Hisse Senedi Yoğun Fon",
+      "actual_start_date": "2026-06-25",
+      "actual_end_date": "2026-12-17",
+      "trading_days_count": 88,
+      "start_price": 1.727978,
+      "end_price": 1.992461,
+      "return_pct": 15.3059,
+      "max_drawdown_pct": 3.3666,
+      "annualized_volatility_pct": 5.1405
+    },
+    {
+      "fund_code": "BGP",
+      "fund_title": "Deniz Portföy Para Piyasası (TL) Fonu",
+      "fund_type": "Para Piyasası (TL) Fonu",
+      "actual_start_date": "2026-06-25",
+      "actual_end_date": "2026-12-17",
+      "trading_days_count": 88,
+      "start_price": 2.696998,
+      "end_price": 3.10907,
+      "return_pct": 15.2789,
+      "max_drawdown_pct": 3.368,
+      "annualized_volatility_pct": 5.1386
+    }
+  ],
+  "daily_series": [
+    {
+      "date": "2026-06-25",
+      "normalized": {
+        "AES": 100,
+        "TGE": 100,
+        "ZJB": 100,
+        "BGP": 100
+      }
+    },
+    {
+      "date": "2026-06-26",
+      "normalized": {
+        "AES": 100.16,
+        "TGE": 99.95,
+        "ZJB": 100.38,
+        "BGP": 100.29
+      }
+    },
+    {
+      "date": "2026-06-29",
+      "normalized": {
+        "AES": 99.24,
+        "TGE": 100.3,
+        "ZJB": 100.82,
+        "BGP": 100.64
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "normalized": {
+        "AES": 100.34,
+        "TGE": 100.42,
+        "ZJB": 101.31,
+        "BGP": 101.06
+      }
+    },
+    {
+      "date": "2026-07-01",
+      "normalized": {
+        "AES": 101.23,
+        "TGE": 100.95,
+        "ZJB": 101.83,
+        "BGP": 101.53
+      }
+    },
+    {
+      "date": "2026-07-02",
+      "normalized": {
+        "AES": 99.16,
+        "TGE": 99.9,
+        "ZJB": 102.39,
+        "BGP": 102.05
+      }
+    },
+    {
+      "date": "2026-07-03",
+      "normalized": {
+        "AES": 97.93,
+        "TGE": 99.5,
+        "ZJB": 102.96,
+        "BGP": 102.59
+      }
+    },
+    {
+      "date": "2026-07-06",
+      "normalized": {
+        "AES": 98.02,
+        "TGE": 99.55,
+        "ZJB": 103.54,
+        "BGP": 103.16
+      }
+    },
+    {
+      "date": "2026-07-07",
+      "normalized": {
+        "AES": 99.54,
+        "TGE": 100.71,
+        "ZJB": 104.1,
+        "BGP": 103.74
+      }
+    },
+    {
+      "date": "2026-07-08",
+      "normalized": {
+        "AES": 100.8,
+        "TGE": 101.35,
+        "ZJB": 104.64,
+        "BGP": 104.31
+      }
+    },
+    {
+      "date": "2026-07-09",
+      "normalized": {
+        "AES": 105.85,
+        "TGE": 102.37,
+        "ZJB": 105.14,
+        "BGP": 104.87
+      }
+    },
+    {
+      "date": "2026-07-10",
+      "normalized": {
+        "AES": 104.72,
+        "TGE": 103.01,
+        "ZJB": 105.6,
+        "BGP": 105.39
+      }
+    },
+    {
+      "date": "2026-07-13",
+      "normalized": {
+        "AES": 103.55,
+        "TGE": 102.11,
+        "ZJB": 105.99,
+        "BGP": 105.87
+      }
+    },
+    {
+      "date": "2026-07-14",
+      "normalized": {
+        "AES": 106.57,
+        "TGE": 102.69,
+        "ZJB": 106.32,
+        "BGP": 106.29
+      }
+    },
+    {
+      "date": "2026-07-16",
+      "normalized": {
+        "AES": 111.77,
+        "TGE": 105.06,
+        "ZJB": 106.58,
+        "BGP": 106.65
+      }
+    },
+    {
+      "date": "2026-07-17",
+      "normalized": {
+        "AES": 112.46,
+        "TGE": 105.28,
+        "ZJB": 106.75,
+        "BGP": 106.93
+      }
+    },
+    {
+      "date": "2026-07-20",
+      "normalized": {
+        "AES": 113.88,
+        "TGE": 104.65,
+        "ZJB": 106.84,
+        "BGP": 107.14
+      }
+    },
+    {
+      "date": "2026-07-21",
+      "normalized": {
+        "AES": 114.57,
+        "TGE": 105.51,
+        "ZJB": 106.85,
+        "BGP": 107.27
+      }
+    },
+    {
+      "date": "2026-07-22",
+      "normalized": {
+        "AES": 117.25,
+        "TGE": 107.07,
+        "ZJB": 106.79,
+        "BGP": 107.31
+      }
+    },
+    {
+      "date": "2026-07-23",
+      "normalized": {
+        "AES": 119.25,
+        "TGE": 108.32,
+        "ZJB": 106.65,
+        "BGP": 107.28
+      }
+    },
+    {
+      "date": "2026-07-24",
+      "normalized": {
+        "AES": 123,
+        "TGE": 108.95,
+        "ZJB": 106.45,
+        "BGP": 107.17
+      }
+    },
+    {
+      "date": "2026-07-27",
+      "normalized": {
+        "AES": 121.6,
+        "TGE": 108.23,
+        "ZJB": 106.19,
+        "BGP": 106.99
+      }
+    },
+    {
+      "date": "2026-07-28",
+      "normalized": {
+        "AES": 116.82,
+        "TGE": 106.84,
+        "ZJB": 105.89,
+        "BGP": 106.75
+      }
+    },
+    {
+      "date": "2026-07-29",
+      "normalized": {
+        "AES": 113.76,
+        "TGE": 105.46,
+        "ZJB": 105.55,
+        "BGP": 106.46
+      }
+    },
+    {
+      "date": "2026-07-30",
+      "normalized": {
+        "AES": 117.02,
+        "TGE": 106.24,
+        "ZJB": 105.2,
+        "BGP": 106.14
+      }
+    },
+    {
+      "date": "2026-07-31",
+      "normalized": {
+        "AES": 116.48,
+        "TGE": 107.08,
+        "ZJB": 104.84,
+        "BGP": 105.79
+      }
+    },
+    {
+      "date": "2026-08-03",
+      "normalized": {
+        "AES": 117.75,
+        "TGE": 107.32,
+        "ZJB": 104.49,
+        "BGP": 105.43
+      }
+    },
+    {
+      "date": "2026-08-04",
+      "normalized": {
+        "AES": 111.86,
+        "TGE": 106.11,
+        "ZJB": 104.17,
+        "BGP": 105.08
+      }
+    },
+    {
+      "date": "2026-08-05",
+      "normalized": {
+        "AES": 109.26,
+        "TGE": 105.87,
+        "ZJB": 103.87,
+        "BGP": 104.74
+      }
+    },
+    {
+      "date": "2026-08-06",
+      "normalized": {
+        "AES": 108.24,
+        "TGE": 106.01,
+        "ZJB": 103.63,
+        "BGP": 104.43
+      }
+    },
+    {
+      "date": "2026-08-07",
+      "normalized": {
+        "AES": 109.31,
+        "TGE": 106.8,
+        "ZJB": 103.44,
+        "BGP": 104.16
+      }
+    },
+    {
+      "date": "2026-08-10",
+      "normalized": {
+        "AES": 111.1,
+        "TGE": 107.83,
+        "ZJB": 103.31,
+        "BGP": 103.95
+      }
+    },
+    {
+      "date": "2026-08-11",
+      "normalized": {
+        "AES": 115.26,
+        "TGE": 109.41,
+        "ZJB": 103.26,
+        "BGP": 103.79
+      }
+    },
+    {
+      "date": "2026-08-12",
+      "normalized": {
+        "AES": 117.35,
+        "TGE": 111.02,
+        "ZJB": 103.28,
+        "BGP": 103.71
+      }
+    },
+    {
+      "date": "2026-08-13",
+      "normalized": {
+        "AES": 118,
+        "TGE": 111.55,
+        "ZJB": 103.38,
+        "BGP": 103.7
+      }
+    },
+    {
+      "date": "2026-08-14",
+      "normalized": {
+        "AES": 116.77,
+        "TGE": 110.31,
+        "ZJB": 103.56,
+        "BGP": 103.77
+      }
+    },
+    {
+      "date": "2026-08-17",
+      "normalized": {
+        "AES": 117.13,
+        "TGE": 110.18,
+        "ZJB": 103.81,
+        "BGP": 103.91
+      }
+    },
+    {
+      "date": "2026-08-18",
+      "normalized": {
+        "AES": 119.17,
+        "TGE": 111.19,
+        "ZJB": 104.14,
+        "BGP": 104.14
+      }
+    },
+    {
+      "date": "2026-08-19",
+      "normalized": {
+        "AES": 122.35,
+        "TGE": 111.79,
+        "ZJB": 104.54,
+        "BGP": 104.44
+      }
+    },
+    {
+      "date": "2026-08-20",
+      "normalized": {
+        "AES": 122.51,
+        "TGE": 111.88,
+        "ZJB": 105,
+        "BGP": 104.81
+      }
+    },
+    {
+      "date": "2026-08-21",
+      "normalized": {
+        "AES": 124.47,
+        "TGE": 112.49,
+        "ZJB": 105.51,
+        "BGP": 105.25
+      }
+    },
+    {
+      "date": "2026-08-24",
+      "normalized": {
+        "AES": 124.91,
+        "TGE": 113.79,
+        "ZJB": 106.06,
+        "BGP": 105.74
+      }
+    },
+    {
+      "date": "2026-08-25",
+      "normalized": {
+        "AES": 123.69,
+        "TGE": 114.04,
+        "ZJB": 106.64,
+        "BGP": 106.28
+      }
+    },
+    {
+      "date": "2026-08-26",
+      "normalized": {
+        "AES": 120.48,
+        "TGE": 112.68,
+        "ZJB": 107.24,
+        "BGP": 106.85
+      }
+    },
+    {
+      "date": "2026-08-27",
+      "normalized": {
+        "AES": 118.98,
+        "TGE": 112.59,
+        "ZJB": 107.83,
+        "BGP": 107.45
+      }
+    },
+    {
+      "date": "2026-08-28",
+      "normalized": {
+        "AES": 120.29,
+        "TGE": 112.63,
+        "ZJB": 108.42,
+        "BGP": 108.05
+      }
+    },
+    {
+      "date": "2026-08-31",
+      "normalized": {
+        "AES": 120.43,
+        "TGE": 113.1,
+        "ZJB": 108.98,
+        "BGP": 108.64
+      }
+    },
+    {
+      "date": "2026-09-01",
+      "normalized": {
+        "AES": 124.52,
+        "TGE": 113.42,
+        "ZJB": 109.5,
+        "BGP": 109.22
+      }
+    },
+    {
+      "date": "2026-09-02",
+      "normalized": {
+        "AES": 125.93,
+        "TGE": 113.96,
+        "ZJB": 109.98,
+        "BGP": 109.76
+      }
+    },
+    {
+      "date": "2026-09-03",
+      "normalized": {
+        "AES": 127.65,
+        "TGE": 114.37,
+        "ZJB": 110.39,
+        "BGP": 110.26
+      }
+    },
+    {
+      "date": "2026-09-04",
+      "normalized": {
+        "AES": 129.16,
+        "TGE": 115.57,
+        "ZJB": 110.72,
+        "BGP": 110.69
+      }
+    },
+    {
+      "date": "2026-09-07",
+      "normalized": {
+        "AES": 127.33,
+        "TGE": 114.82,
+        "ZJB": 110.98,
+        "BGP": 111.06
+      }
+    },
+    {
+      "date": "2026-09-08",
+      "normalized": {
+        "AES": 128.02,
+        "TGE": 116.03,
+        "ZJB": 111.16,
+        "BGP": 111.36
+      }
+    },
+    {
+      "date": "2026-09-09",
+      "normalized": {
+        "AES": 132.32,
+        "TGE": 117.09,
+        "ZJB": 111.26,
+        "BGP": 111.57
+      }
+    },
+    {
+      "date": "2026-09-10",
+      "normalized": {
+        "AES": 134.73,
+        "TGE": 117.65,
+        "ZJB": 111.26,
+        "BGP": 111.7
+      }
+    },
+    {
+      "date": "2026-09-11",
+      "normalized": {
+        "AES": 137.9,
+        "TGE": 117.58,
+        "ZJB": 111.19,
+        "BGP": 111.74
+      }
+    },
+    {
+      "date": "2026-09-14",
+      "normalized": {
+        "AES": 137.56,
+        "TGE": 116.94,
+        "ZJB": 111.05,
+        "BGP": 111.7
+      }
+    },
+    {
+      "date": "2026-09-15",
+      "normalized": {
+        "AES": 141.93,
+        "TGE": 117.3,
+        "ZJB": 110.83,
+        "BGP": 111.58
+      }
+    },
+    {
+      "date": "2026-09-16",
+      "normalized": {
+        "AES": 142.08,
+        "TGE": 117.21,
+        "ZJB": 110.56,
+        "BGP": 111.4
+      }
+    },
+    {
+      "date": "2026-09-17",
+      "normalized": {
+        "AES": 141.67,
+        "TGE": 118.42,
+        "ZJB": 110.24,
+        "BGP": 111.15
+      }
+    },
+    {
+      "date": "2026-09-18",
+      "normalized": {
+        "AES": 138.87,
+        "TGE": 117.7,
+        "ZJB": 109.89,
+        "BGP": 110.84
+      }
+    },
+    {
+      "date": "2026-09-21",
+      "normalized": {
+        "AES": 140.43,
+        "TGE": 118.54,
+        "ZJB": 109.53,
+        "BGP": 110.51
+      }
+    },
+    {
+      "date": "2026-09-22",
+      "normalized": {
+        "AES": 136.88,
+        "TGE": 118.38,
+        "ZJB": 109.15,
+        "BGP": 110.14
+      }
+    },
+    {
+      "date": "2026-09-23",
+      "normalized": {
+        "AES": 134.92,
+        "TGE": 117.77,
+        "ZJB": 108.79,
+        "BGP": 109.77
+      }
+    },
+    {
+      "date": "2026-09-24",
+      "normalized": {
+        "AES": 136.61,
+        "TGE": 118.3,
+        "ZJB": 108.45,
+        "BGP": 109.4
+      }
+    },
+    {
+      "date": "2026-09-25",
+      "normalized": {
+        "AES": 139.55,
+        "TGE": 118.76,
+        "ZJB": 108.15,
+        "BGP": 109.05
+      }
+    },
+    {
+      "date": "2026-09-28",
+      "normalized": {
+        "AES": 138.47,
+        "TGE": 118.54,
+        "ZJB": 107.9,
+        "BGP": 108.73
+      }
+    },
+    {
+      "date": "2026-09-29",
+      "normalized": {
+        "AES": 139.99,
+        "TGE": 117.73,
+        "ZJB": 107.7,
+        "BGP": 108.45
+      }
+    },
+    {
+      "date": "2026-09-30",
+      "normalized": {
+        "AES": 136.99,
+        "TGE": 116.63,
+        "ZJB": 107.57,
+        "BGP": 108.23
+      }
+    },
+    {
+      "date": "2026-10-01",
+      "normalized": {
+        "AES": 137.98,
+        "TGE": 117.38,
+        "ZJB": 107.52,
+        "BGP": 108.07
+      }
+    },
+    {
+      "date": "2026-10-02",
+      "normalized": {
+        "AES": 137.83,
+        "TGE": 116.14,
+        "ZJB": 107.54,
+        "BGP": 107.99
+      }
+    },
+    {
+      "date": "2026-10-05",
+      "normalized": {
+        "AES": 135.8,
+        "TGE": 115.57,
+        "ZJB": 107.65,
+        "BGP": 107.98
+      }
+    },
+    {
+      "date": "2026-10-06",
+      "normalized": {
+        "AES": 138.03,
+        "TGE": 116.33,
+        "ZJB": 107.84,
+        "BGP": 108.05
+      }
+    },
+    {
+      "date": "2026-10-07",
+      "normalized": {
+        "AES": 135.9,
+        "TGE": 115.97,
+        "ZJB": 108.11,
+        "BGP": 108.21
+      }
+    },
+    {
+      "date": "2026-10-08",
+      "normalized": {
+        "AES": 140.26,
+        "TGE": 117.36,
+        "ZJB": 108.46,
+        "BGP": 108.45
+      }
+    },
+    {
+      "date": "2026-10-09",
+      "normalized": {
+        "AES": 142.25,
+        "TGE": 118.19,
+        "ZJB": 108.87,
+        "BGP": 108.76
+      }
+    },
+    {
+      "date": "2026-10-12",
+      "normalized": {
+        "AES": 141.61,
+        "TGE": 118.35,
+        "ZJB": 109.35,
+        "BGP": 109.16
+      }
+    },
+    {
+      "date": "2026-10-13",
+      "normalized": {
+        "AES": 145.03,
+        "TGE": 119.2,
+        "ZJB": 109.89,
+        "BGP": 109.61
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "normalized": {
+        "AES": 145.13,
+        "TGE": 119.37,
+        "ZJB": 110.46,
+        "BGP": 110.13
+      }
+    },
+    {
+      "date": "2026-10-15",
+      "normalized": {
+        "AES": 147.24,
+        "TGE": 119.69,
+        "ZJB": 111.07,
+        "BGP": 110.69
+      }
+    },
+    {
+      "date": "2026-10-16",
+      "normalized": {
+        "AES": 146.58,
+        "TGE": 118.51,
+        "ZJB": 111.69,
+        "BGP": 111.29
+      }
+    },
+    {
+      "date": "2026-10-19",
+      "normalized": {
+        "AES": 147.94,
+        "TGE": 119.19,
+        "ZJB": 112.31,
+        "BGP": 111.91
+      }
+    },
+    {
+      "date": "2026-10-20",
+      "normalized": {
+        "AES": 150.66,
+        "TGE": 119.98,
+        "ZJB": 112.92,
+        "BGP": 112.53
+      }
+    },
+    {
+      "date": "2026-10-27",
+      "normalized": {
+        "AES": 150.66,
+        "TGE": 119.98,
+        "ZJB": 113.5,
+        "BGP": 113.15
+      }
+    },
+    {
+      "date": "2026-10-28",
+      "normalized": {
+        "AES": 150.66,
+        "TGE": 119.98,
+        "ZJB": 114.05,
+        "BGP": 113.75
+      }
+    },
+    {
+      "date": "2026-11-02",
+      "normalized": {
+        "AES": 150.66,
+        "TGE": 119.98,
+        "ZJB": 114.53,
+        "BGP": 114.31
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "normalized": {
+        "AES": 150.66,
+        "TGE": 119.98,
+        "ZJB": 114.96,
+        "BGP": 114.83
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "normalized": {
+        "AES": 150.66,
+        "TGE": 119.98,
+        "ZJB": 115.31,
+        "BGP": 115.28
+      }
+    }
+  ]
+}

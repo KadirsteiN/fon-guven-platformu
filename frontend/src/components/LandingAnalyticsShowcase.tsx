@@ -317,7 +317,7 @@ export default function LandingAnalyticsShowcase({ snap, topFunds }: Props) {
                     {activeCode} · {activeFund.fund_title}
                   </div>
                   <div className="text-[11px] text-[#737373] dark:text-[#7b8696]">
-                    Zirveden (%0) günlük yüzdesel gerileme · son 180 gün
+                    Zirveden (%0) günlük yüzdesel gerileme · son 25 hafta
                   </div>
                 </div>
                 {candidates.length > 1 && (
