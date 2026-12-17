@@ -1,114 +1,112 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { getGsap } from "./gsapClient";
 import { prefersReducedMotion } from "./useReducedMotion";
 
 interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
-  /** İçindeki `[data-reveal]` öğeleri sırayla gösterilir; yoksa kapsayıcı tek parça gösterilir. */
+  /** İçindeki `[data-reveal]` öğeleri arasındaki kademe gecikmesi (saniye). */
   stagger?: number;
-  /** Başlangıç Y kayması (px). Yalnızca transform + opacity animasyonlanır. */
+  /** Geriye dönük uyumluluk için tutulur; dikey hareket CSS (.fg-sr-item) ile yönetilir. */
   y?: number;
 }
 
 /**
- * ScrollReveal: GSAP ScrollTrigger ile bölüm girişi (fade + hafif yükselme).
- * - gsap.context + ctx.revert() ile sızıntı yok.
- * - Sadece transform/opacity; reduced-motion'da hiçbir şey yapmaz (içerik hep görünür).
- * - Aynı öğe başka bir animasyon motoru tarafından kontrol edilmemelidir.
+ * ScrollReveal: Saf CSS transition + native IntersectionObserver ile güvenilir kaydırma efekti.
+ * - Asenkron veri yüklemeleri ve Lenis yumuşak kaydırma ile koordinat kayması yaşamaz.
+ * - Masaüstü ve mobilde aynı akıcı 720ms cubic-bezier(0.22, 1, 0.36, 1) süzülme efektini verir.
+ * - prefers-reduced-motion'da hiçbir şey gizlenmez.
  */
 export default function ScrollReveal({
   children,
   className = "",
-  stagger = 0.08,
-  y = 18,
+  stagger = 0.09,
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
-    const { gsap, ScrollTrigger } = getGsap();
+
+    const items = el.querySelectorAll<HTMLElement>("[data-reveal]");
+    const targets: HTMLElement[] = items.length ? Array.from(items) : [el];
+    const hiddenTargets: HTMLElement[] = [];
+
+    for (const node of targets) {
+      const rect = node.getBoundingClientRect();
+      // Sayfa ortasında yenilendiyse üstte kalan öğeleri gizleme
+      if (rect.bottom < 0) {
+        node.classList.remove("fg-sr-item");
+        node.classList.add("is-visible");
+        continue;
+      }
+      node.classList.add("fg-sr-item");
+      node.classList.remove("is-visible");
+      hiddenTargets.push(node);
+    }
+
+    if (!hiddenTargets.length) return;
+
+    const staggerMs = Math.round(stagger * 1000);
+    const revealNodes = (nodes: HTMLElement[]) => {
+      nodes.forEach((node, idx) => {
+        if (node.classList.contains("is-visible")) return;
+        const delay = Math.min(idx * staggerMs, 360);
+        node.style.transitionDelay = `${delay}ms`;
+        window.requestAnimationFrame(() => {
+          node.classList.add("is-visible");
+        });
+      });
+    };
 
     let io: IntersectionObserver | null = null;
-    const revealed = new WeakSet<Element>();
+    if (typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entering = entries
+            .filter((e) => e.isIntersecting)
+            .map((e) => e.target as HTMLElement);
+          if (entering.length) {
+            revealNodes(entering);
+            for (const node of entering) io?.unobserve(node);
+          }
+        },
+        {
+          threshold: 0.08,
+          rootMargin: "0px 0px -60px 0px",
+        }
+      );
+      for (const node of hiddenTargets) io.observe(node);
+    } else {
+      revealNodes(hiddenTargets);
+    }
 
-    const ctx = gsap.context(() => {
-      const items = el.querySelectorAll<HTMLElement>("[data-reveal]");
-      const targets: Element[] = items.length ? Array.from(items) : [el];
+    // Hızlı kaydırma veya anchor (#) atlaması için pasif güvenlik kontrolü
+    const onScrollSafety = () => {
       const vh = window.innerHeight || 800;
-
-      const inView: Element[] = [];
-      const below: Element[] = [];
-
-      for (const node of targets) {
+      const ready: HTMLElement[] = [];
+      for (const node of hiddenTargets) {
+        if (node.classList.contains("is-visible")) continue;
         const rect = node.getBoundingClientRect();
-        if (rect.bottom < 0) {
-          // Zaten üstte kalmış öğe: görünür kalsın
-          revealed.add(node);
-        } else if (rect.top < vh * 0.85) {
-          inView.push(node);
-        } else {
-          below.push(node);
+        if (rect.top < vh - 40) {
+          ready.push(node);
+          io?.unobserve(node);
         }
       }
+      if (ready.length) revealNodes(ready);
+    };
 
-      const revealBatch = (batch: Element[], dur = 0.7) => {
-        const pending = batch.filter((n) => !revealed.has(n));
-        if (!pending.length) return;
-        for (const n of pending) revealed.add(n);
-        gsap.to(pending, {
-          opacity: 1,
-          y: 0,
-          duration: dur,
-          ease: "power2.out",
-          stagger,
-          overwrite: "auto",
-          clearProps: "transform",
-        });
-      };
-
-      if (inView.length) {
-        gsap.set(inView, { opacity: 0, y });
-        revealBatch(inView, 0.55);
-      }
-
-      if (below.length) {
-        gsap.set(below, { opacity: 0, y });
-
-        ScrollTrigger.batch(below, {
-          start: "top 85%",
-          once: true,
-          onEnter: (batch) => revealBatch(batch),
-          onEnterBack: (batch) => revealBatch(batch),
-        });
-
-        // Hızlı kaydırma veya sayfa ortasına atlamada öğelerin takılmasını önleyen güvenlik gözlemcisi
-        if (typeof IntersectionObserver !== "undefined") {
-          io = new IntersectionObserver(
-            (entries) => {
-              const hit = entries
-                .filter((e) => e.isIntersecting && !revealed.has(e.target))
-                .map((e) => e.target);
-              if (hit.length) {
-                revealBatch(hit);
-                for (const h of hit) io?.unobserve(h);
-              }
-            },
-            { threshold: 0.01, rootMargin: "0px 0px -15% 0px" }
-          );
-          for (const node of below) io.observe(node);
-        }
-      }
-    }, el);
+    // İlk açılışta halihazırda ekranda olan öğeleri bir kare sonra yumuşakça aç
+    const initTimer = window.setTimeout(onScrollSafety, 60);
+    window.addEventListener("scroll", onScrollSafety, { passive: true });
 
     return () => {
+      window.clearTimeout(initTimer);
+      window.removeEventListener("scroll", onScrollSafety);
       io?.disconnect();
-      ctx.revert();
     };
-  }, [stagger, y]);
+  }, [stagger]);
 
   return (
     <div ref={ref} className={className}>

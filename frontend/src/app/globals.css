@@ -128,6 +128,21 @@ table th {
   transform: none;
 }
 
+/* ScrollReveal: saf CSS + IntersectionObserver yumuşak belirme */
+.fg-sr-item {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.985);
+  transition-property: opacity, transform;
+  transition-duration: 720ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.fg-sr-item.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
 /* Hareket azaltma: tüm giriş animasyonlarını kapat, içerik hep görünür */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -139,7 +154,8 @@ table th {
     scroll-behavior: auto !important;
   }
   .fg-blur-word,
-  .fg-al-item {
+  .fg-al-item,
+  .fg-sr-item {
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
