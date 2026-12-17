@@ -356,6 +356,7 @@ export default function LandingPage() {
                 <CountUp
                   to={typeof k.v === "number" ? k.v : k.fallback}
                   duration={1500}
+                  immediate
                 />
               </div>
               <div className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2] break-words">{k.label}</div>
@@ -498,8 +499,8 @@ export default function LandingPage() {
 
       {/* Kapanış */}
       <section className="border-t border-black/[0.08] dark:border-white/[0.08]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl min-w-0">
+        <ScrollReveal className="max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div data-reveal className="space-y-2 max-w-xl min-w-0">
             <h2 className="text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0] break-words">
               Fonları karşılaştırmaya başlayın
             </h2>
@@ -507,14 +508,14 @@ export default function LandingPage() {
               Kayıt gerekmez. Geçmiş performans gelecekteki getirinin garantisi değildir; içerik yatırım danışmanlığı kapsamında değildir.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div data-reveal className="flex flex-wrap items-center gap-3 shrink-0">
             <Link href="/dashboard" className={btnPrimary}>
               Platforma Gir
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </Link>
             <Link href="/funds" className={btnSecondary}>Fonları keşfet</Link>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
     </div>
   );

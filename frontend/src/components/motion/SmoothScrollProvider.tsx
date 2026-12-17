@@ -42,7 +42,22 @@ export default function SmoothScrollProvider({
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    let resizeTimer = 0;
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && document.body) {
+      ro = new ResizeObserver(() => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          lenis.resize();
+          ScrollTrigger.refresh();
+        }, 120);
+      });
+      ro.observe(document.body);
+    }
+
     return () => {
+      window.clearTimeout(resizeTimer);
+      ro?.disconnect();
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;
