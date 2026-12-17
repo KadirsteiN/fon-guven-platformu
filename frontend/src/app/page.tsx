@@ -356,7 +356,6 @@ export default function LandingPage() {
                 <CountUp
                   to={typeof k.v === "number" ? k.v : k.fallback}
                   duration={1500}
-                  immediate
                 />
               </div>
               <div className="text-xs sm:text-sm text-[#525252] dark:text-[#9aa4b2] break-words">{k.label}</div>

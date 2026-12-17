@@ -22,8 +22,8 @@ interface ScrollRevealProps {
 export default function ScrollReveal({
   children,
   className = "",
-  stagger = 0.07,
-  y = 12,
+  stagger = 0.08,
+  y = 18,
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -48,14 +48,14 @@ export default function ScrollReveal({
         if (rect.bottom < 0) {
           // Zaten üstte kalmış öğe: görünür kalsın
           revealed.add(node);
-        } else if (rect.top < vh * 0.92) {
+        } else if (rect.top < vh * 0.85) {
           inView.push(node);
         } else {
           below.push(node);
         }
       }
 
-      const revealBatch = (batch: Element[], dur = 0.65) => {
+      const revealBatch = (batch: Element[], dur = 0.7) => {
         const pending = batch.filter((n) => !revealed.has(n));
         if (!pending.length) return;
         for (const n of pending) revealed.add(n);
@@ -79,7 +79,7 @@ export default function ScrollReveal({
         gsap.set(below, { opacity: 0, y });
 
         ScrollTrigger.batch(below, {
-          start: "top 90%",
+          start: "top 85%",
           once: true,
           onEnter: (batch) => revealBatch(batch),
           onEnterBack: (batch) => revealBatch(batch),
@@ -97,7 +97,7 @@ export default function ScrollReveal({
                 for (const h of hit) io?.unobserve(h);
               }
             },
-            { threshold: 0.01, rootMargin: "0px 0px -4% 0px" }
+            { threshold: 0.01, rootMargin: "0px 0px -15% 0px" }
           );
           for (const node of below) io.observe(node);
         }
