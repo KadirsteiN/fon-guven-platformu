@@ -12,9 +12,11 @@ __pycache__/
 # SQLite Veritabanı ve Geçici Dosyalar
 backend/fon_platformu.db
 backend/*.db
+backend/*.db.bak*
 backend/*.db-journal
 backend/*.db-wal
 backend/*.db-shm
+backend/reports/audit/
 *.sqlite
 *.sqlite3
 

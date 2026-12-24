@@ -8,7 +8,9 @@ import json
 import os
 import sqlite3
 import time
-from datetime import datetime
+from contextlib import closing
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
@@ -156,9 +158,134 @@ def init_db(db_path: Optional[Path] = None) -> None:
                 investor_count INTEGER,
                 total_value REAL,
                 source TEXT NOT NULL,
+                price_decimal TEXT,
+                unit_count TEXT,
+                verification_status TEXT NOT NULL DEFAULT 'VERIFIED',
+                last_run_id TEXT,
                 UNIQUE(fund_code, date),
                 FOREIGN KEY (fund_code) REFERENCES funds(fund_code) ON DELETE CASCADE
             );
+        """)
+        existing_fp_cols = _table_columns(conn, "fund_prices")
+        if "price_decimal" not in existing_fp_cols:
+            cursor.execute("ALTER TABLE fund_prices ADD COLUMN price_decimal TEXT;")
+        if "unit_count" not in existing_fp_cols:
+            cursor.execute("ALTER TABLE fund_prices ADD COLUMN unit_count TEXT;")
+        if "verification_status" not in existing_fp_cols:
+            cursor.execute(
+                "ALTER TABLE fund_prices ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'VERIFIED';"
+            )
+        if "last_run_id" not in existing_fp_cols:
+            cursor.execute("ALTER TABLE fund_prices ADD COLUMN last_run_id TEXT;")
+
+        # 2b. fund_price_audit_logs tablosu (Mutabakat & Karantina Audit Katmanı)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS fund_price_audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                fund_code TEXT NOT NULL,
+                price_date TEXT,
+                source_name TEXT NOT NULL,
+                decision TEXT NOT NULL CHECK(decision IN ('VERIFIED', 'QUARANTINED', 'REJECTED')),
+                normalized_price TEXT,
+                total_value TEXT,
+                unit_count TEXT,
+                investor_count INTEGER,
+                abs_diff TEXT,
+                pct_diff TEXT,
+                jump_pct TEXT,
+                implied_price TEXT,
+                reasons_json TEXT NOT NULL DEFAULT '[]',
+                peer_comparisons_json TEXT NOT NULL DEFAULT '[]',
+                raw_payload TEXT NOT NULL,
+                review_status TEXT NOT NULL DEFAULT 'PENDING'
+                    CHECK(review_status IN ('AUTO_VERIFIED', 'PENDING', 'APPROVED', 'REJECTED')),
+                reviewed_by TEXT,
+                review_note TEXT,
+                reviewed_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_audit_decision_review
+            ON fund_price_audit_logs (decision, review_status, created_at DESC);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_audit_fund_date
+            ON fund_price_audit_logs (fund_code, price_date DESC);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_audit_run_id
+            ON fund_price_audit_logs (run_id);
+        """)
+
+        # 2c. Bağımsız TEFAS Audit Agent tabloları (salt-okunur denetim raporları & checkpoint)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS audit_runs (
+                report_id TEXT PRIMARY KEY,
+                window_label TEXT NOT NULL DEFAULT 'manual',
+                target_date TEXT,
+                status TEXT NOT NULL,
+                total_funds INTEGER NOT NULL DEFAULT 0,
+                processed_funds INTEGER NOT NULL DEFAULT 0,
+                ok_count INTEGER NOT NULL DEFAULT 0,
+                issue_count INTEGER NOT NULL DEFAULT 0,
+                critical_count INTEGER NOT NULL DEFAULT 0,
+                high_count INTEGER NOT NULL DEFAULT 0,
+                medium_count INTEGER NOT NULL DEFAULT 0,
+                low_count INTEGER NOT NULL DEFAULT 0,
+                info_count INTEGER NOT NULL DEFAULT 0,
+                canary_summary_json TEXT NOT NULL DEFAULT '{}',
+                summary_json TEXT NOT NULL DEFAULT '{}',
+                checkpoint_json TEXT NOT NULL DEFAULT '{}',
+                json_report_path TEXT,
+                md_report_path TEXT,
+                started_at TEXT NOT NULL,
+                finished_at TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS audit_findings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                report_id TEXT NOT NULL,
+                fund_code TEXT NOT NULL,
+                target_date TEXT,
+                primary_classification TEXT NOT NULL,
+                classifications_json TEXT NOT NULL DEFAULT '[]',
+                severity TEXT NOT NULL,
+                tefas_date TEXT,
+                tefas_price TEXT,
+                tefas_total_value TEXT,
+                tefas_unit_count TEXT,
+                tefas_fund_type TEXT,
+                implied_price TEXT,
+                db_date TEXT,
+                db_price TEXT,
+                db_unit_count TEXT,
+                db_status TEXT,
+                api_date TEXT,
+                api_price TEXT,
+                abs_diff TEXT,
+                pct_diff TEXT,
+                reasons_json TEXT NOT NULL DEFAULT '[]',
+                raw_evidence_json TEXT NOT NULL DEFAULT '{}',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(report_id, fund_code),
+                FOREIGN KEY (report_id) REFERENCES audit_runs(report_id) ON DELETE CASCADE
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_audit_runs_started
+            ON audit_runs (started_at DESC);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_audit_findings_report_sev
+            ON audit_findings (report_id, severity, primary_classification);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_audit_findings_fund
+            ON audit_findings (fund_code, created_at DESC);
         """)
 
         # 3. bulletins tablosu (DROP TABLE ASLA YAPILMAZ, file_data Base64 sütunu korunur)
@@ -605,35 +732,131 @@ def upsert_fund(
         pass
 
 
+def is_synthetic_source(source: Any) -> bool:
+    """Kaynak adı FALLBACK, SEED veya SYNTHETIC içeriyorsa True döndürür."""
+    upper = str(source or "").upper()
+    return any(tok in upper for tok in ("FALLBACK", "SEED", "SYNTHETIC"))
+
+
+def _normalize_db_decimal(val: Any, quant: Decimal = Decimal("0.000001")) -> Optional[Decimal]:
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, Decimal):
+        dec = val
+    elif isinstance(val, int):
+        dec = Decimal(val)
+    elif isinstance(val, float):
+        if val != val or val in (float("inf"), float("-inf")):
+            return None
+        dec = Decimal(str(val))
+    elif isinstance(val, str):
+        cleaned = val.strip()
+        if not cleaned:
+            return None
+        if "," in cleaned and "." in cleaned:
+            if cleaned.rfind(",") > cleaned.rfind("."):
+                cleaned = cleaned.replace(".", "").replace(",", ".")
+            else:
+                cleaned = cleaned.replace(",", "")
+        elif "," in cleaned and cleaned.count(",") == 1:
+            cleaned = cleaned.replace(",", ".")
+        try:
+            dec = Decimal(cleaned)
+        except InvalidOperation:
+            return None
+    else:
+        return None
+    if not dec.is_finite():
+        return None
+    return dec.quantize(quant, rounding=ROUND_HALF_UP)
+
+
 def bulk_upsert_fund_prices(
     records: List[Dict[str, Any]],
-    db_path: Optional[Path] = None
+    db_path: Optional[Path] = None,
+    run_id: Optional[str] = None,
 ) -> int:
     """
-    Toplu olarak fon fiyat kayıtlarını INSERT OR REPLACE ile kaydeder.
-    Her kayıt: fund_code, date (YYYY-MM-DD), price, investor_count, total_value, source içermelidir.
+    Toplu olarak fon fiyat kayıtlarını ON CONFLICT UPSERT ile kaydeder.
+    - Sentetik / fallback kaynaklı (FALLBACK, SEED, SYNTHETIC) kayıtlar ASLA yazılmaz.
+    - price_decimal (6 ondalık ROUND_HALF_UP), unit_count (varsa), verification_status
+      ve last_run_id alanlarını her kayıtta eksiksiz saklar.
     """
     if not records:
         return 0
 
-    with get_connection(db_path) as conn:
+    default_run_id = run_id or f"tefas-sync-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+    prepared: List[Dict[str, Any]] = []
+    for rec in records:
+        source_val = str(rec.get("source") or "TEFAS_API").strip()
+        if is_synthetic_source(source_val):
+            continue
+
+        price_dec = _normalize_db_decimal(
+            rec.get("price_decimal") if rec.get("price_decimal") is not None else rec.get("price"),
+            Decimal("0.000001"),
+        )
+        if price_dec is None or price_dec <= Decimal("0"):
+            continue
+
+        total_val_dec = _normalize_db_decimal(rec.get("total_value"), Decimal("0.01"))
+        unit_cnt_dec = _normalize_db_decimal(rec.get("unit_count"), Decimal("0.000001"))
+
+        inv_raw = rec.get("investor_count")
+        inv_val = int(inv_raw) if inv_raw is not None else None
+
+        prepared.append(
+            {
+                "fund_code": str(rec.get("fund_code") or "").strip().upper(),
+                "date": str(rec.get("date") or "").strip(),
+                "price": float(price_dec),
+                "price_decimal": str(price_dec),
+                "investor_count": inv_val,
+                "total_value": float(total_val_dec) if total_val_dec is not None else None,
+                "unit_count": str(unit_cnt_dec) if unit_cnt_dec is not None else None,
+                "source": source_val,
+                "verification_status": str(rec.get("verification_status") or "VERIFIED").strip().upper(),
+                "last_run_id": str(rec.get("last_run_id") or default_run_id).strip(),
+            }
+        )
+
+    if not prepared:
+        return 0
+
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
         cursor.executemany(
             """
-            INSERT OR REPLACE INTO fund_prices
-                (fund_code, date, price, investor_count, total_value, source)
+            INSERT INTO fund_prices
+                (fund_code, date, price, price_decimal, investor_count, total_value,
+                 unit_count, source, verification_status, last_run_id)
             VALUES
-                (:fund_code, :date, :price, :investor_count, :total_value, :source);
+                (:fund_code, :date, :price, :price_decimal, :investor_count, :total_value,
+                 :unit_count, :source, :verification_status, :last_run_id)
+            ON CONFLICT(fund_code, date) DO UPDATE SET
+                price = excluded.price,
+                price_decimal = excluded.price_decimal,
+                investor_count = COALESCE(excluded.investor_count, fund_prices.investor_count),
+                total_value = COALESCE(excluded.total_value, fund_prices.total_value),
+                unit_count = COALESCE(excluded.unit_count, fund_prices.unit_count),
+                source = excluded.source,
+                verification_status = excluded.verification_status,
+                last_run_id = excluded.last_run_id;
             """,
-            records,
+            prepared,
         )
         conn.commit()
-        return len(records)
+        return len(prepared)
 
 
 def get_fund_stats(fund_code: str, db_path: Optional[Path] = None) -> Dict[str, Any]:
-    """Belirli bir fonun veritabanındaki özet istatistiklerini döndürür."""
-    with get_connection(db_path) as conn:
+    """Belirli bir fonun veritabanındaki gerçek (sentetik olmayan) özet istatistiklerini döndürür."""
+    real_filter = (
+        "UPPER(COALESCE(source, '')) NOT LIKE '%FALLBACK%' "
+        "AND UPPER(COALESCE(source, '')) NOT LIKE '%SEED%' "
+        "AND UPPER(COALESCE(source, '')) NOT LIKE '%SYNTHETIC%'"
+    )
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
 
         cursor.execute(
@@ -643,17 +866,17 @@ def get_fund_stats(fund_code: str, db_path: Optional[Path] = None) -> Dict[str, 
         fund_row = cursor.fetchone()
 
         cursor.execute(
-            "SELECT COUNT(*) as cnt FROM fund_prices WHERE fund_code = ?",
+            f"SELECT COUNT(*) as cnt FROM fund_prices WHERE fund_code = ? AND {real_filter}",
             (fund_code,),
         )
         count_row = cursor.fetchone()
         total_days = count_row["cnt"] if count_row else 0
 
         cursor.execute(
-            """
-            SELECT date, price, investor_count, total_value, source
+            f"""
+            SELECT date, price, price_decimal, investor_count, total_value, unit_count, source, verification_status
             FROM fund_prices
-            WHERE fund_code = ?
+            WHERE fund_code = ? AND {real_filter}
             ORDER BY date ASC
             LIMIT 1
             """,
@@ -662,10 +885,10 @@ def get_fund_stats(fund_code: str, db_path: Optional[Path] = None) -> Dict[str, 
         oldest = cursor.fetchone()
 
         cursor.execute(
-            """
-            SELECT date, price, investor_count, total_value, source
+            f"""
+            SELECT date, price, price_decimal, investor_count, total_value, unit_count, source, verification_status
             FROM fund_prices
-            WHERE fund_code = ?
+            WHERE fund_code = ? AND {real_filter}
             ORDER BY date DESC
             LIMIT 1
             """,

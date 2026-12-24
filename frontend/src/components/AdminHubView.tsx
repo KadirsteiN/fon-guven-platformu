@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   RefreshCw,
@@ -1459,6 +1460,23 @@ export default function AdminHubView({
                 </button>
               );
             })}
+          </div>
+
+          <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+            <Link
+              href="/admin/audit-reports"
+              className="block w-full text-left p-3 rounded-lg border border-transparent hover:bg-[#eeeeea] dark:hover:bg-[#151e2c] transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#e8ebf0] leading-snug">
+                  TEFAS Denetim Raporları
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#737373] dark:text-[#7b8696] shrink-0" strokeWidth={1.5} />
+              </div>
+              <p className="text-[11px] mt-1 leading-relaxed text-[#737373] dark:text-[#7b8696]">
+                Bağımsız 3 noktalı doğrulama, FALLBACK_SOURCE / STALE_DATE filtreleri ve onaylı düzeltme.
+              </p>
+            </Link>
           </div>
         </aside>
 

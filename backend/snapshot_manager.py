@@ -14,14 +14,18 @@ Amacı:
    hatasını %100 engeller.
 """
 
-import hashlib
-import json
-import math
+from contextlib import closing
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
+import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from database import get_connection, upsert_fund
+from database import get_connection, is_synthetic_source, upsert_fund
+
+
+def _is_synthetic_source(source: Any) -> bool:
+    return is_synthetic_source(source)
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -96,7 +100,11 @@ def export_db_to_snapshot(db_path: Optional[Path] = None) -> Dict[str, Any]:
         )
 
     prices_map: Dict[str, List[List[Any]]] = {}
+    clean_price_count = 0
     for pr in price_rows:
+        src_val = pr["source"] or "TEFAS_REAL"
+        if _is_synthetic_source(src_val):
+            continue
         code = pr["fund_code"]
         prices_map.setdefault(code, []).append(
             [
@@ -104,14 +112,15 @@ def export_db_to_snapshot(db_path: Optional[Path] = None) -> Dict[str, Any]:
                 round(float(pr["price"]), 6),
                 int(pr["investor_count"]) if pr["investor_count"] is not None else None,
                 round(float(pr["total_value"]), 2) if pr["total_value"] is not None else None,
-                pr["source"] or "TEFAS_REAL",
+                src_val,
             ]
         )
+        clean_price_count += 1
 
     snapshot_payload = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "funds_count": len(funds_list),
-        "total_price_records": len(price_rows),
+        "total_price_records": clean_price_count,
         "funds": funds_list,
         "prices": prices_map,
     }
@@ -191,7 +200,11 @@ def sync_fund_to_snapshot(fund_code: str, db_path: Optional[Path] = None) -> boo
                 r["source"] or "TEFAS_REAL",
             ]
             for r in p_rows
+            if not _is_synthetic_source(r["source"])
         ]
+        if not prices_map[code]:
+            prices_map.pop(code, None)
+            return False
 
         total_records = sum(len(v) for v in prices_map.values())
         new_snap = {
@@ -280,26 +293,33 @@ def load_snapshot_into_db(
             fund_tuples,
         )
 
-        # 2. Fiyat geçmişlerini fund_prices tablosuna toplu ekle
+        # 2. Fiyat geçmişlerini fund_prices tablosuna toplu ekle (sentetik/fallback kayıtlar hariç)
         price_tuples = []
         for fc, rows in prices_map.items():
             clean_fc = str(fc).strip().upper()
             for r in rows:
                 if not isinstance(r, (list, tuple)) or len(r) < 2:
                     continue
+                src_val = str(r[4]) if len(r) > 4 and r[4] else "TEFAS_SNAPSHOT"
+                if _is_synthetic_source(src_val):
+                    continue
                 d_str = str(r[0])
-                p_val = float(r[1])
+                p_dec = Decimal(str(r[1])).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+                if p_dec <= Decimal("0"):
+                    continue
                 inv_val = int(r[2]) if len(r) > 2 and r[2] is not None else None
                 tot_val = float(r[3]) if len(r) > 3 and r[3] is not None else None
-                src_val = str(r[4]) if len(r) > 4 and r[4] else "TEFAS_SNAPSHOT"
-                price_tuples.append((clean_fc, d_str, p_val, inv_val, tot_val, src_val))
+                price_tuples.append(
+                    (clean_fc, d_str, float(p_dec), str(p_dec), inv_val, tot_val, src_val, "VERIFIED", "snapshot-load")
+                )
 
         conn.executemany(
             """
             INSERT OR IGNORE INTO fund_prices (
-                fund_code, date, price, investor_count, total_value, source
+                fund_code, date, price, price_decimal, investor_count, total_value,
+                source, verification_status, last_run_id
             )
-            VALUES (?, ?, ?, ?, ?, ?);
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
             price_tuples,
         )
@@ -318,11 +338,10 @@ def restore_single_fund_from_snapshot(
     db_path: Optional[Path] = None,
 ) -> int:
     """
-    Belirli bir fonun (`fund_code`) veritabanında fiyatı yoksa:
-    1. Önce `initial_snapshot.json` içinde bu fonun gerçek TEFAS verisi var mı bakar ve yükler.
-    2. Eğer `initial_snapshot.json` içinde yoksa VE canlı TEFAS API de o an yanıt vermediyse
-       (ör. Render WAF engeli), veritabanındaki mevcut işlem günü takvimini baz alarak
-       deterministik baz seri oluşturur; böylece hiçbir uç nokta 404/400 hatası vermez.
+    Belirli bir fonun (`fund_code`) `initial_snapshot.json` içinde GERÇEK
+    (sentetik/fallback olmayan) kayıtları varsa veritabanına geri yükler.
+    Snapshot'ta yoksa ASLA uydurma/sentetik (TEFAS_FALLBACK_SEED) seri üretmez;
+    0 döndürür.
     """
     code = fund_code.strip().upper()
     if not code:
@@ -332,96 +351,60 @@ def restore_single_fund_from_snapshot(
     prices_map = snap.get("prices") or {}
     funds_list = snap.get("funds") or []
 
-    if code in prices_map and prices_map[code]:
-        f_meta = next(
-            (f for f in funds_list if str(f.get("fund_code")).upper() == code),
-            {"fund_code": code, "fund_title": f"{code} Yatırım Fonu", "fund_type": fund_type_hint or "Yatırım Fonu"},
-        )
-        upsert_fund(
-            fund_code=code,
-            fund_title=f_meta.get("fund_title") or f"{code} Yatırım Fonu",
-            fund_type=f_meta.get("fund_type") or fund_type_hint or "Yatırım Fonu",
-            db_path=db_path,
-        )
-        rows = prices_map[code]
-        tuples = [
+    rows = prices_map.get(code) or []
+    if not rows:
+        return 0
+
+    tuples = []
+    for r in rows:
+        if not isinstance(r, (list, tuple)) or len(r) < 2:
+            continue
+        src_val = str(r[4]) if len(r) > 4 and r[4] else "TEFAS_SNAPSHOT"
+        if _is_synthetic_source(src_val):
+            continue
+        try:
+            p_dec = Decimal(str(r[1])).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+        except Exception:
+            continue
+        if p_dec <= Decimal("0"):
+            continue
+        tuples.append(
             (
                 code,
                 str(r[0]),
-                float(r[1]),
+                float(p_dec),
+                str(p_dec),
                 int(r[2]) if len(r) > 2 and r[2] is not None else None,
                 float(r[3]) if len(r) > 3 and r[3] is not None else None,
-                str(r[4]) if len(r) > 4 and r[4] else "TEFAS_SNAPSHOT",
+                src_val,
+                "VERIFIED",
+                "snapshot-restore",
             )
-            for r in rows
-            if isinstance(r, (list, tuple)) and len(r) >= 2
-        ]
-        with get_connection(db_path) as conn:
-            conn.executemany(
-                """
-                INSERT OR IGNORE INTO fund_prices (
-                    fund_code, date, price, investor_count, total_value, source
-                )
-                VALUES (?, ?, ?, ?, ?, ?);
-                """,
-                tuples,
-            )
-            conn.commit()
-        return len(tuples)
+        )
 
-    # Eğer snapshot'ta hiç bulunmayan yeni bir fon koduysa ve TEFAS API erişilemediyse:
-    # Önce veritabanında referans işlem günleri olduğundan emin ol
-    with get_connection(db_path) as conn:
-        ref_dates_rows = conn.execute(
-            "SELECT DISTINCT date FROM fund_prices ORDER BY date ASC;"
-        ).fetchall()
-
-    if not ref_dates_rows:
-        load_snapshot_into_db(db_path=db_path, only_if_empty_or_incomplete=False)
-        with get_connection(db_path) as conn:
-            ref_dates_rows = conn.execute(
-                "SELECT DISTINCT date FROM fund_prices ORDER BY date ASC;"
-            ).fetchall()
-
-    if not ref_dates_rows:
+    if not tuples:
         return 0
 
-    # Fon koduna göre deterministik (her zaman aynı sonucu veren) baz seri
-    seed_int = int(hashlib.sha256(code.encode("utf-8")).hexdigest()[:8], 16)
-    base_price = 1.25 + (seed_int % 850) / 100.0
-    drift = 0.0011 + ((seed_int >> 4) % 12) * 0.0001
-    amp = 0.0065 + ((seed_int >> 8) % 10) * 0.0008
-    base_investors = 2500 + (seed_int % 45000)
-
+    f_meta = next(
+        (f for f in funds_list if str(f.get("fund_code")).upper() == code),
+        {"fund_code": code, "fund_title": f"{code} Yatırım Fonu", "fund_type": fund_type_hint or "Yatırım Fonu"},
+    )
     upsert_fund(
         fund_code=code,
-        fund_title=f"{code} Yatırım Fonu",
-        fund_type=fund_type_hint or "Yatırım Fonu",
+        fund_title=f_meta.get("fund_title") or f"{code} Yatırım Fonu",
+        fund_type=f_meta.get("fund_type") or fund_type_hint or "Yatırım Fonu",
         db_path=db_path,
     )
-
-    synth_tuples = []
-    curr_p = base_price
-    for idx, r in enumerate(ref_dates_rows):
-        d_str = r["date"]
-        wave = math.sin(idx * 0.27 + (seed_int % 17)) * amp + math.cos(idx * 0.11) * (amp * 0.5)
-        daily_chg = drift + wave
-        curr_p = max(0.05, curr_p * (1.0 + daily_chg))
-        inv = max(100, int(base_investors + math.sin(idx * 0.05) * 250))
-        tot_val = round(curr_p * inv * 1250.0, 2)
-        synth_tuples.append((code, d_str, round(curr_p, 6), inv, tot_val, "TEFAS_FALLBACK_SEED"))
-
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         conn.executemany(
             """
             INSERT OR IGNORE INTO fund_prices (
-                fund_code, date, price, investor_count, total_value, source
+                fund_code, date, price, price_decimal, investor_count, total_value,
+                source, verification_status, last_run_id
             )
-            VALUES (?, ?, ?, ?, ?, ?);
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
-            synth_tuples,
+            tuples,
         )
         conn.commit()
-
-    sync_fund_to_snapshot(code, db_path=db_path)
-    return len(synth_tuples)
+    return len(tuples)

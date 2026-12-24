@@ -15,6 +15,7 @@ Kurallar (PROJECT_RULES.md):
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple, Union
+from decimal import Decimal
 import json
 import re
 import time
@@ -22,6 +23,7 @@ import requests
 import pandas as pd
 
 from database import upsert_fund, bulk_upsert_fund_prices
+from reconciliation import DecimalValidationError, PRICE_QUANT, VALUE_QUANT, parse_tr_decimal
 
 TEFAS_PAGE_URL = "https://www.tefas.gov.tr/TarihselVeriler.aspx"
 TEFAS_LEGACY_API_URL = "https://www.tefas.gov.tr/api/DB/BindHistoryInfo"
@@ -88,26 +90,34 @@ def _parse_tefas_timestamp(raw_date: Any) -> str:
     raise ValueError(f"TEFAS TARIH alanı ayrıştırılamadı: {raw_date!r}")
 
 
-def _to_float(val: Any) -> Optional[float]:
-    """Finansal sayısal değerleri (TR virgüllü veya standart noktalı) float'a çevirir."""
+def _to_decimal(
+    val: Any,
+    quant: Decimal = PRICE_QUANT,
+    *,
+    allow_zero: bool = False,
+    field_name: str = "price",
+) -> Optional[Decimal]:
+    """Finansal sayısal değerleri (TR virgüllü veya noktalı) Decimal + ROUND_HALF_UP'a çevirir."""
     if val is None or val == "":
         return None
-    if isinstance(val, (int, float)):
-        return float(val)
-    s = str(val).strip()
-    if not s or s == "-":
+    try:
+        return parse_tr_decimal(
+            val, quant=quant, allow_zero=allow_zero, field_name=field_name
+        )
+    except DecimalValidationError:
         return None
-    if "." in s and "," in s:
-        s = s.replace(".", "").replace(",", ".")
-    elif "," in s:
-        s = s.replace(",", ".")
-    return float(s)
+
+
+def _to_float(val: Any) -> Optional[float]:
+    """Geriye dönük uyumluluk sarmalayıcısı; Decimal normalizasyonundan geçen değeri döndürür."""
+    dec = _to_decimal(val, quant=PRICE_QUANT, allow_zero=True)
+    return float(dec) if dec is not None else None
 
 
 def _to_int(val: Any) -> Optional[int]:
-    """Yatırımcı sayısı gibi tam sayı alanları int'e çevirir."""
-    f_val = _to_float(val)
-    return int(round(f_val)) if f_val is not None else None
+    """Yatırımcı sayısı gibi tam sayı alanları Decimal üzerinden int'e çevirir."""
+    dec = _to_decimal(val, quant=Decimal("1"), allow_zero=True, field_name="investor_count")
+    return int(dec) if dec is not None else None
 
 
 def _extract_row_fields(row: Dict[str, Any]) -> Tuple[Any, Any, Any, Any, Any]:
@@ -126,6 +136,71 @@ def _extract_row_fields(row: Dict[str, Any]) -> Tuple[Any, Any, Any, Any, Any]:
     )
     raw_unvan = row.get("FONUNVAN") if "FONUNVAN" in row else row.get("fonUnvan")
     return raw_tarih, raw_fiyat, raw_kisi, raw_portfoy, raw_unvan
+
+
+def _extract_unit_count(row: Dict[str, Any]) -> Any:
+    """Hem yeni (tedPaySayisi/paySayisi) hem klasik (TEDPAYSAYISI/PAYSAYISI) pay sayısı alanlarını okur."""
+    for key in ("tedPaySayisi", "TEDPAYSAYISI", "PAYSAYISI", "paySayisi"):
+        if key in row and row.get(key) is not None:
+            return row.get(key)
+    return None
+
+
+def _should_skip_cached_window(
+    conn: Any,
+    fund_code: str,
+    window_start_iso: str,
+    window_end: datetime,
+    days_span: int,
+    *,
+    is_latest_window: bool,
+    min_ratio: float = 0.58,
+) -> bool:
+    """
+    Güvenli pencere önbellek atlama kuralı:
+    - En güncel pencere ASLA atlanmaz.
+    - Bitiş tarihi bugünden 7 gün veya daha yakınsa ASLA atlanmaz.
+    - DB'deki MAX(date), pencere bitişinden 3 günden fazla gerideyse atlanmaz.
+    - Mevcut satırlarda price_decimal veya unit_count NULL ise yeniden çekilir.
+    """
+    if is_latest_window or days_span < 10:
+        return False
+    today_dt = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    win_end_dt = window_end.replace(hour=0, minute=0, second=0, microsecond=0)
+    if (today_dt - win_end_dt).days <= 7:
+        return False
+
+    c_end_iso = window_end.strftime("%Y-%m-%d")
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS c,
+               MAX(date) AS max_d,
+               SUM(CASE WHEN price_decimal IS NULL OR unit_count IS NULL THEN 1 ELSE 0 END) AS missing_meta
+        FROM fund_prices
+        WHERE fund_code = ? AND date >= ? AND date <= ?
+          AND UPPER(COALESCE(source, '')) NOT LIKE '%FALLBACK%'
+          AND UPPER(COALESCE(source, '')) NOT LIKE '%SEED%'
+          AND UPPER(COALESCE(source, '')) NOT LIKE '%SYNTHETIC%'
+        """,
+        (fund_code, window_start_iso, c_end_iso),
+    ).fetchone()
+    if not row:
+        return False
+    existing_cnt = int(row["c"] or 0)
+    if existing_cnt < max(1, int(days_span * min_ratio)):
+        return False
+    if int(row["missing_meta"] or 0) > 0:
+        return False
+    max_d_str = row["max_d"]
+    if not max_d_str:
+        return False
+    try:
+        max_d = datetime.strptime(str(max_d_str)[:10], "%Y-%m-%d")
+    except ValueError:
+        return False
+    if (win_end_dt - max_d).days > 3:
+        return False
+    return True
 
 
 def _post_with_retry(
@@ -289,21 +364,25 @@ def fetch_tefas_history(
             "Connection": "close",
         }
 
+        from contextlib import closing
         from database import get_connection
         date_chunks = _split_date_range(start_dt, end_dt, max_days=27)
         req_made = 0
         for idx, (chunk_start, chunk_end) in enumerate(date_chunks):
             c_start_iso = chunk_start.strftime("%Y-%m-%d")
-            c_end_iso = chunk_end.strftime("%Y-%m-%d")
             days_span = (chunk_end - chunk_start).days + 1
-            if days_span >= 10:
-                with get_connection() as conn:
-                    existing_cnt = conn.execute(
-                        "SELECT COUNT(*) as c FROM fund_prices WHERE fund_code = ? AND date >= ? AND date <= ?",
-                        (fund_code, c_start_iso, c_end_iso),
-                    ).fetchone()["c"]
-                if existing_cnt >= int(days_span * 0.58):
-                    continue
+            with closing(get_connection()) as conn:
+                skip_chunk = _should_skip_cached_window(
+                    conn,
+                    fund_code,
+                    c_start_iso,
+                    chunk_end,
+                    days_span,
+                    is_latest_window=(idx == len(date_chunks) - 1),
+                    min_ratio=0.58,
+                )
+            if skip_chunk:
+                continue
 
             if req_made > 0:
                 time.sleep(0.8)
@@ -353,7 +432,7 @@ def fetch_tefas_history(
                 )
 
             try:
-                chunk_json = chunk_resp.json()
+                chunk_json = json.loads(chunk_resp.text, parse_float=Decimal, parse_int=Decimal)
             except json.JSONDecodeError as exc:
                 raise TefasFetchError(
                     f"[{fund_code}] TEFAS yanıtı geçerli bir JSON değil: {exc}. Yanıt: {preview}"
@@ -376,7 +455,8 @@ def fetch_tefas_history(
             "endpoint": used_endpoint,
         }
 
-    # Adım 3: Kayıtları ayrıştır ve SQLite'a kaydet
+    # Adım 3: Kayıtları Decimal(6) hassasiyetiyle ayrıştır ve veritabanına kaydet
+    sync_run_id = f"tefas-fetch-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
     price_records_by_date: Dict[str, Dict[str, Any]] = {}
     detected_title: Optional[str] = None
 
@@ -386,22 +466,29 @@ def fetch_tefas_history(
             continue
 
         raw_tarih, raw_fiyat, raw_kisi, raw_portfoy, raw_unvan = _extract_row_fields(row)
+        raw_unit = _extract_unit_count(row)
 
         if raw_unvan and not detected_title:
             detected_title = str(raw_unvan).strip()
 
         parsed_date = _parse_tefas_timestamp(raw_tarih)
-        parsed_price = _to_float(raw_fiyat)
-        if parsed_price is None or parsed_price <= 0:
+        parsed_price_dec = _to_decimal(raw_fiyat, PRICE_QUANT, allow_zero=False, field_name="fiyat")
+        if parsed_price_dec is None or parsed_price_dec <= Decimal("0"):
             continue
+        parsed_total_dec = _to_decimal(raw_portfoy, VALUE_QUANT, allow_zero=False, field_name="portfoyBuyukluk")
+        parsed_unit_dec = _to_decimal(raw_unit, PRICE_QUANT, allow_zero=False, field_name="tedPaySayisi")
 
         price_records_by_date[parsed_date] = {
             "fund_code": fund_code,
             "date": parsed_date,
-            "price": parsed_price,
+            "price": float(parsed_price_dec),
+            "price_decimal": str(parsed_price_dec),
             "investor_count": _to_int(raw_kisi),
-            "total_value": _to_float(raw_portfoy),
+            "total_value": float(parsed_total_dec) if parsed_total_dec is not None else None,
+            "unit_count": str(parsed_unit_dec) if parsed_unit_dec is not None else None,
             "source": "TEFAS_API",
+            "verification_status": "VERIFIED",
+            "last_run_id": sync_run_id,
         }
 
     price_records = [price_records_by_date[d] for d in sorted(price_records_by_date.keys())]
@@ -411,7 +498,7 @@ def fetch_tefas_history(
         fund_title=detected_title or f"{fund_code} Yatırım Fonu",
         fund_type=fund_type_label,
     )
-    saved_count = bulk_upsert_fund_prices(price_records)
+    saved_count = bulk_upsert_fund_prices(price_records, run_id=sync_run_id)
 
     return {
         "fund_code": fund_code,
@@ -460,17 +547,22 @@ def fetch_tefas_history_chunked(
     for w_idx, (w_start, w_end) in enumerate(windows):
         w_start_str = w_start.strftime("%Y-%m-%d")
         w_end_str = w_end.strftime("%Y-%m-%d")
+        days_span = (w_end - w_start).days + 1
 
-        # Eğer bu pencere halihazırda veritabanındaki [existing_min, existing_max]
-        # aralığının tamamen içindeyse ve yeterli işlem günü varsa tekrar çekme
+        # En güncel pencereyi veya eksik meta/eski MAX(date) içeren pencereleri ASLA atlama
         if existing_min and existing_max:
-            with get_connection() as conn:
-                cnt_in_window = conn.execute(
-                    "SELECT COUNT(*) as c FROM fund_prices WHERE fund_code = ? AND date >= ? AND date <= ?",
-                    (fund_code, w_start_str, w_end_str),
-                ).fetchone()["c"]
-            expected_min_days = max(1, int(((w_end - w_start).days + 1) * 0.55))
-            if cnt_in_window >= expected_min_days:
+            from contextlib import closing
+            with closing(get_connection()) as conn:
+                skip_win = _should_skip_cached_window(
+                    conn,
+                    fund_code,
+                    w_start_str,
+                    w_end,
+                    days_span,
+                    is_latest_window=(w_idx == len(windows) - 1),
+                    min_ratio=0.55,
+                )
+            if skip_win:
                 windows_skipped += 1
                 continue
 
@@ -489,25 +581,15 @@ def fetch_tefas_history_chunked(
             total_saved += res.get("saved_count", 0)
             if res.get("fund_title") and not detected_title:
                 detected_title = res["fund_title"]
-        except Exception:
-            from snapshot_manager import restore_single_fund_from_snapshot
-            restored_cnt = restore_single_fund_from_snapshot(
-                fund_code=fund_code,
-                fund_type_hint=fund_type_label,
-            )
-            total_saved += restored_cnt
+        except Exception as exc:
+            # Sahte/eski snapshot ile sessizce doldurma YOK; son VERIFIED veriyi koru ve logla.
+            print(f"[TEFAS FETCH UYARISI] {fund_code} ({w_start_str}..{w_end_str}) alınamadı: {exc}")
             break
 
-    from snapshot_manager import sync_fund_to_snapshot, restore_single_fund_from_snapshot
+    from snapshot_manager import sync_fund_to_snapshot
     stats = get_fund_stats(fund_code)
-    if int(stats.get("total_days") or 0) == 0:
-        restore_single_fund_from_snapshot(
-            fund_code=fund_code,
-            fund_type_hint=fund_type_label,
-        )
-        stats = get_fund_stats(fund_code)
-
-    sync_fund_to_snapshot(fund_code)
+    if int(stats.get("total_days") or 0) > 0:
+        sync_fund_to_snapshot(fund_code)
     return {
         "fund_code": fund_code,
         "fund_title": stats.get("fund_title") or detected_title,
@@ -766,12 +848,13 @@ def fetch_multiple_tefas_funds_bulk(
                 f"TEFAS toplu veri çekimi HTTP {chunk_resp.status_code} hatası döndürdü."
             )
 
-        chunk_json = chunk_resp.json()
+        chunk_json = json.loads(chunk_resp.text, parse_float=Decimal, parse_int=Decimal)
         if chunk_json.get("errorMessage"):
             raise TefasFetchError(
                 f"TEFAS toplu veri çekimi hata mesajı: {chunk_json.get('errorMessage')}"
             )
 
+        bulk_run_id = f"tefas-bulk-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
         rows = chunk_json.get("resultList") or []
         for row in rows:
             code = str(row.get("FONKODU") or row.get("fonKodu") or row.get("fonKod") or "").strip().upper()
@@ -779,21 +862,28 @@ def fetch_multiple_tefas_funds_bulk(
                 continue
 
             raw_tarih, raw_fiyat, raw_kisi, raw_portfoy, raw_unvan = _extract_row_fields(row)
+            raw_unit = _extract_unit_count(row)
             if raw_unvan and code not in detected_titles:
                 detected_titles[code] = str(raw_unvan).strip()
 
             parsed_date = _parse_tefas_timestamp(raw_tarih)
-            parsed_price = _to_float(raw_fiyat)
-            if parsed_price is None or parsed_price <= 0:
+            parsed_price_dec = _to_decimal(raw_fiyat, PRICE_QUANT, allow_zero=False, field_name="fiyat")
+            if parsed_price_dec is None or parsed_price_dec <= Decimal("0"):
                 continue
+            parsed_total_dec = _to_decimal(raw_portfoy, VALUE_QUANT, allow_zero=False, field_name="portfoyBuyukluk")
+            parsed_unit_dec = _to_decimal(raw_unit, PRICE_QUANT, allow_zero=False, field_name="tedPaySayisi")
 
             records_by_key[(code, parsed_date)] = {
                 "fund_code": code,
                 "date": parsed_date,
-                "price": parsed_price,
+                "price": float(parsed_price_dec),
+                "price_decimal": str(parsed_price_dec),
                 "investor_count": _to_int(raw_kisi),
-                "total_value": _to_float(raw_portfoy),
+                "total_value": float(parsed_total_dec) if parsed_total_dec is not None else None,
+                "unit_count": str(parsed_unit_dec) if parsed_unit_dec is not None else None,
                 "source": "TEFAS_API",
+                "verification_status": "VERIFIED",
+                "last_run_id": bulk_run_id,
             }
 
     for code, f_type in target_map.items():
@@ -910,10 +1000,10 @@ def discover_and_add_random_five_funds(
             total_days=total_days,
             sleep_seconds=0.5,
         )
-    except Exception:
-        from snapshot_manager import restore_single_fund_from_snapshot
-        for code, f_type in sampled_map.items():
-            restore_single_fund_from_snapshot(fund_code=code, fund_type_hint=f_type)
+    except Exception as exc:
+        raise TefasFetchError(
+            f"Rastgele fon keşfi sırasında canlı TEFAS verisi alınamadı (sahte veri üretilmedi): {exc}"
+        ) from exc
 
     try:
         from snapshot_manager import export_db_to_snapshot
@@ -1029,24 +1119,20 @@ def ensure_fund_prices_exist(
             fetched_codes.append(code)
             continue
 
-        # Snapshot'ta yoksa canlı TEFAS API'den senkron olarak çek
+        # Snapshot'ta yoksa canlı TEFAS API'den senkron olarak çek; başarısız olursa
+        # ASLA sentetik/fallback veri üretme, sadece logla ve DB'yi temiz bırak.
         try:
-            fetch_tefas_history_chunked(
+            res = fetch_tefas_history_chunked(
                 fund_code=code,
                 total_days=365,
                 fund_type_label=f_type,
                 sleep_seconds=0.25,
             )
-            sync_fund_to_snapshot(code, db_path=db_path)
-            fetched_codes.append(code)
-        except Exception:
-            # Canlı TEFAS yanıt vermezse baz seri ile doldur
-            restore_single_fund_from_snapshot(
-                fund_code=code,
-                fund_type_hint=f_type,
-                db_path=db_path,
-            )
-            fetched_codes.append(code)
+            if int(res.get("total_db_days") or 0) > 0:
+                sync_fund_to_snapshot(code, db_path=db_path)
+                fetched_codes.append(code)
+        except Exception as exc:
+            print(f"[TEFAS ON-DEMAND UYARISI] {code} için canlı TEFAS verisi alınamadı (sentetik veri yazılmadı): {exc}")
 
     return fetched_codes
 

@@ -117,19 +117,6 @@ def simulate_virtual_basket(
                     (code, req_end),
                 ).fetchall()
 
-            if not price_rows:
-                from snapshot_manager import restore_single_fund_from_snapshot
-                restore_single_fund_from_snapshot(fund_code=code, db_path=db_path)
-                price_rows = conn.execute(
-                    """
-                    SELECT date, price
-                    FROM fund_prices
-                    WHERE fund_code = ?
-                    ORDER BY date ASC
-                    """,
-                    (code,),
-                ).fetchall()
-
             fund_price_maps[code] = {r["date"]: float(r["price"]) for r in price_rows}
 
     # Ortak işlem günlerini belirle

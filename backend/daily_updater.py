@@ -9,7 +9,8 @@ Kurallar (PROJECT_RULES.md):
 - Hafta sonu veya resmi tatil günlerinde TEFAS'ta yeni fiyat oluşmadığını tespit edip sync_logs tablosuna kaydeder.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import json
 from pathlib import Path
 from typing import Dict, Any, List, Optional
@@ -28,11 +29,13 @@ from tefas_fetcher import (
     TefasFetchError,
     _post_with_retry,
     _extract_row_fields,
+    _extract_unit_count,
     _parse_tefas_timestamp,
-    _to_float,
+    _to_decimal,
     _to_int,
     _split_date_range,
 )
+from reconciliation import PRICE_QUANT, VALUE_QUANT
 import requests
 import time
 
@@ -196,17 +199,21 @@ def run_daily_tefas_sync(
             if resp.status_code != 200:
                 raise TefasFetchError(f"TEFAS HTTP {resp.status_code} hatası döndürdü.")
 
-            rows = (resp.json() or {}).get("resultList") or []
+            daily_run_id = f"daily-sync-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+            rows = (json.loads(resp.text, parse_float=Decimal, parse_int=Decimal) or {}).get("resultList") or []
             for row in rows:
                 code = str(row.get("FONKODU") or row.get("fonKodu") or row.get("fonKod") or "").strip().upper()
                 if code not in target_codes:
                     continue
 
                 raw_tarih, raw_fiyat, raw_kisi, raw_portfoy, raw_unvan = _extract_row_fields(row)
+                raw_unit = _extract_unit_count(row)
                 parsed_date = _parse_tefas_timestamp(raw_tarih)
-                parsed_price = _to_float(raw_fiyat)
-                if parsed_price is None or parsed_price <= 0:
+                parsed_price_dec = _to_decimal(raw_fiyat, PRICE_QUANT, allow_zero=False, field_name="fiyat")
+                if parsed_price_dec is None or parsed_price_dec <= Decimal("0"):
                     continue
+                parsed_total_dec = _to_decimal(raw_portfoy, VALUE_QUANT, allow_zero=False, field_name="portfoyBuyukluk")
+                parsed_unit_dec = _to_decimal(raw_unit, PRICE_QUANT, allow_zero=False, field_name="tedPaySayisi")
 
                 prev_max = funds_needing_check[code]["previous_max_date"]
                 if prev_max and parsed_date <= prev_max and not force_check:
@@ -216,10 +223,14 @@ def run_daily_tefas_sync(
                     {
                         "fund_code": code,
                         "date": parsed_date,
-                        "price": parsed_price,
+                        "price": float(parsed_price_dec),
+                        "price_decimal": str(parsed_price_dec),
                         "investor_count": _to_int(raw_kisi),
-                        "total_value": _to_float(raw_portfoy),
+                        "total_value": float(parsed_total_dec) if parsed_total_dec is not None else None,
+                        "unit_count": str(parsed_unit_dec) if parsed_unit_dec is not None else None,
                         "source": "TEFAS_API",
+                        "verification_status": "VERIFIED",
+                        "last_run_id": daily_run_id,
                     }
                 )
                 if prev_max is None or parsed_date > prev_max:

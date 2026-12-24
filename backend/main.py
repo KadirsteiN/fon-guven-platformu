@@ -6,6 +6,7 @@ Dosya: backend/main.py
 from contextlib import asynccontextmanager
 import csv
 from datetime import datetime
+from decimal import Decimal
 import hmac
 import io
 import json
@@ -30,6 +31,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+
+from reconciliation import DEFAULT_MAX_ABS_DIFF, DEFAULT_MAX_PCT_DIFF, parse_tr_decimal
+from reconciliation_store import (
+    ingest_fund_quotes,
+    list_audit_logs,
+    list_quarantined_records,
+    review_quarantined_record,
+)
+from audit_agent.storage import (
+    apply_fixes_from_report,
+    get_audit_report,
+    list_audit_runs,
+)
 
 from database import (
     init_db,
@@ -1300,7 +1314,10 @@ def api_list_funds() -> Dict[str, Any]:
     load_snapshot_into_db(only_if_empty_or_incomplete=True)
     with get_connection() as conn:
         rows = conn.execute("SELECT fund_code FROM funds ORDER BY fund_code ASC;").fetchall()
-    funds_list = [get_fund_stats(r["fund_code"]) for r in rows]
+    funds_list = [
+        st for st in (get_fund_stats(r["fund_code"]) for r in rows)
+        if int(st.get("total_days") or 0) > 0
+    ]
     return {
         "count": len(funds_list),
         "funds": funds_list,
@@ -1310,9 +1327,8 @@ def api_list_funds() -> Dict[str, Any]:
 @app.get("/api/funds/{fund_code}")
 def api_get_single_fund_detail(fund_code: str) -> Dict[str, Any]:
     """
-    Tekil fon detaylarını ve fiyat geçmişini döndürür.
-    Eğer fon veritabanında yoksa 404 döndürmek yerine anında senkron olarak
-    TEFAS'tan (veya snapshot'tan) çekip veritabanına kaydeder ve yanıt döner.
+    Tekil fon detaylarını ve yalnızca gerçek (sentetik/fallback olmayan) fiyat geçmişini döndürür.
+    Doğrulanmış gerçek TEFAS/DB verisi yoksa ASLA sahte/fallback veri üretmez; HTTP 404 döner.
     """
     code = fund_code.strip().upper()
     ensure_fund_prices_exist([code])
@@ -1320,13 +1336,26 @@ def api_get_single_fund_detail(fund_code: str) -> Dict[str, Any]:
     with get_connection() as conn:
         price_rows = conn.execute(
             """
-            SELECT date, price, investor_count, total_value, source
+            SELECT date, price, price_decimal, investor_count, total_value, unit_count,
+                   source, verification_status
             FROM fund_prices
             WHERE fund_code = ?
+              AND UPPER(COALESCE(source, '')) NOT LIKE '%FALLBACK%'
+              AND UPPER(COALESCE(source, '')) NOT LIKE '%SEED%'
+              AND UPPER(COALESCE(source, '')) NOT LIKE '%SYNTHETIC%'
             ORDER BY date ASC;
             """,
             (code,),
         ).fetchall()
+    if not price_rows:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "DATA_UNAVAILABLE",
+                "fund_code": code,
+                "message": f"{code} fonu için doğrulanmış gerçek TEFAS/DB verisi bulunamadı.",
+            },
+        )
     return {
         **stats,
         "prices": [dict(r) for r in price_rows],
@@ -2195,4 +2224,215 @@ def api_admin_get_telemetry_dashboard(
     5 ana analitik bölümün tamamını döndürür.
     """
     return get_telemetry_dashboard_data()
+
+
+# --- VERİ DOĞRULAMA, MUTABAKAT & KARANTİNA UÇ NOKTALARI ---
+
+class IngestPeerQuote(BaseModel):
+    source: str = Field(..., min_length=1, max_length=64)
+    fund_code: Optional[str] = None
+    date: Any
+    price: Any
+    total_value: Any = None
+    unit_count: Any = None
+    investor_count: Optional[int] = None
+
+
+class IngestFundQuoteRequest(BaseModel):
+    source: str = Field(default="TEFAS", min_length=1, max_length=64)
+    fund_code: str = Field(..., min_length=2, max_length=12)
+    date: Any
+    price: Any
+    total_value: Any = None
+    unit_count: Any = None
+    investor_count: Optional[int] = None
+    fund_title: Optional[str] = None
+    fund_type: Optional[str] = None
+    prev_verified_price: Any = None
+    peers: List[IngestPeerQuote] = Field(default_factory=list)
+    raw_payload: Optional[Dict[str, Any]] = None
+
+
+class IngestBatchRequest(BaseModel):
+    run_id: Optional[str] = None
+    max_abs_diff: Optional[str] = None
+    max_pct_diff: Optional[str] = None
+    quotes: List[IngestFundQuoteRequest] = Field(..., min_length=1)
+
+
+class QuarantineReviewRequest(BaseModel):
+    reviewed_by: str = Field(default="admin", min_length=1, max_length=80)
+    review_note: str = Field(default="", max_length=500)
+
+
+@app.post("/api/admin/ingest/prices")
+def api_admin_ingest_prices(
+    req: IngestBatchRequest,
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """
+    Gelen fon fiyat paketlerini Decimal normalizasyonu ve strict_reconcile ile denetler.
+    Her paketi fund_price_audit_logs tablosuna yazar; yalnızca VERIFIED kayıtlar
+    fund_prices tablosuna işlenir. Karantina veya red durumunda son VERIFIED
+    snapshot ve cache bozulmaz.
+    """
+    try:
+        max_abs = (
+            parse_tr_decimal(req.max_abs_diff, quant=Decimal("0.000001"), allow_zero=True, field_name="max_abs_diff")
+            if req.max_abs_diff is not None
+            else DEFAULT_MAX_ABS_DIFF
+        )
+        max_pct = (
+            parse_tr_decimal(req.max_pct_diff, quant=Decimal("0.000001"), allow_zero=True, field_name="max_pct_diff")
+            if req.max_pct_diff is not None
+            else DEFAULT_MAX_PCT_DIFF
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    items = [q.model_dump() for q in req.quotes]
+    return ingest_fund_quotes(
+        items,
+        run_id=req.run_id,
+        max_abs_diff=max_abs,
+        max_pct_diff=max_pct,
+    )
+
+
+@app.get("/api/admin/reconciliation/quarantine")
+def api_admin_list_quarantine(
+    fund_code: Optional[str] = Query(default=None),
+    review_status: Optional[str] = Query(default="PENDING"),
+    limit: int = Query(default=100, ge=1, le=500),
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Karantinadaki kayıtları listeler."""
+    items = list_quarantined_records(
+        fund_code=fund_code,
+        review_status=review_status,
+        limit=limit,
+    )
+    return {"count": len(items), "items": items}
+
+
+@app.post("/api/admin/reconciliation/quarantine/{audit_id}/approve")
+def api_admin_approve_quarantine(
+    audit_id: int,
+    req: Optional[QuarantineReviewRequest] = None,
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Karantinadaki kaydı manuel olarak onaylar ve fund_prices tablosuna VERIFIED yazar."""
+    body = req or QuarantineReviewRequest()
+    try:
+        updated = review_quarantined_record(
+            audit_id,
+            "APPROVE",
+            reviewed_by=body.reviewed_by,
+            review_note=body.review_note,
+        )
+        return {"status": "APPROVED", "item": updated}
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/reconciliation/quarantine/{audit_id}/reject")
+def api_admin_reject_quarantine(
+    audit_id: int,
+    req: Optional[QuarantineReviewRequest] = None,
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Karantinadaki kaydı manuel olarak reddeder; mevcut VERIFIED snapshot ve cache korunur."""
+    body = req or QuarantineReviewRequest()
+    try:
+        updated = review_quarantined_record(
+            audit_id,
+            "REJECT",
+            reviewed_by=body.reviewed_by,
+            review_note=body.review_note,
+        )
+        return {"status": "REJECTED", "item": updated}
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/admin/reconciliation/audit")
+def api_admin_list_audit_logs(
+    fund_code: Optional[str] = Query(default=None),
+    decision: Optional[str] = Query(default=None),
+    run_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Mutabakat audit kayıtlarını listeler."""
+    items = list_audit_logs(
+        fund_code=fund_code,
+        decision=decision,
+        run_id=run_id,
+        limit=limit,
+    )
+    return {"count": len(items), "items": items}
+
+
+# ─── BAĞIMSIZ TEFAS AUDIT AGENT RAPOR & KONTROLLÜ DÜZELTME UÇLARI ───
+class AuditApplyFixesRequest(BaseModel):
+    funds: List[str] = Field(..., min_length=1)
+    dry_run: bool = Field(default=True)
+    reviewed_by: str = Field(default="admin", min_length=1, max_length=80)
+
+
+@app.get("/api/admin/audit-reports")
+def api_admin_list_audit_reports(
+    window: Optional[str] = Query(default=None),
+    status: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Bağımsız TEFAS Audit Agent denetim raporlarını listeler."""
+    runs = list_audit_runs(limit=limit, window=window, status=status)
+    return {"count": len(runs), "items": runs}
+
+
+@app.get("/api/admin/audit-reports/{report_id}")
+def api_admin_get_audit_report(
+    report_id: str,
+    classification: Optional[str] = Query(default=None),
+    severity: Optional[str] = Query(default=None),
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Belirli bir TEFAS denetim raporunu (isteğe bağlı sınıf/önem filtresiyle) döndürür."""
+    report = get_audit_report(
+        report_id,
+        classification=classification,
+        severity=severity,
+    )
+    if report is None:
+        raise HTTPException(status_code=404, detail=f"Denetim raporu bulunamadı: {report_id}")
+    return report
+
+
+@app.post("/api/admin/audit-reports/{report_id}/apply-fixes")
+def api_admin_apply_audit_fixes(
+    report_id: str,
+    req: AuditApplyFixesRequest,
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """
+    Seçili fonlar için denetim raporu bulgularından kontrollü düzeltme uygular.
+    Varsayılan dry_run=True; dry_run=False olduğunda reconciliation_store hattı kullanılır.
+    """
+    try:
+        return apply_fixes_from_report(
+            report_id,
+            req.funds,
+            dry_run=req.dry_run,
+            reviewed_by=req.reviewed_by,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
