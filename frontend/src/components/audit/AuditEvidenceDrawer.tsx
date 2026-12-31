@@ -5,6 +5,7 @@ import { Check, Copy, X } from "lucide-react";
 import type { AuditFinding } from "@/types/auditReports";
 import {
   formatDecimalExact,
+  formatExactDecimalPrice,
   formatPercentExact,
 } from "@/lib/auditDecimalFormat";
 import {
@@ -172,26 +173,26 @@ export default function AuditEvidenceDrawer({
               {[
                 {
                   label: "TEFAS Fiyat",
-                  value: formatDecimalExact(finding.tefas_price),
+                  value: formatExactDecimalPrice(finding.tefas_price),
                   sub: finding.tefas_date || "-",
                 },
                 {
                   label: "DB Fiyat",
                   value: finding.db_price
-                    ? formatDecimalExact(finding.db_price)
+                    ? formatExactDecimalPrice(finding.db_price)
                     : "Kayıt yok",
                   sub: finding.db_date || "-",
                 },
                 {
                   label: "API Fiyat",
                   value: finding.api_price
-                    ? formatDecimalExact(finding.api_price)
+                    ? formatExactDecimalPrice(finding.api_price)
                     : "404 / Yok",
                   sub: finding.api_date || "-",
                 },
                 {
                   label: "Implied Fiyat (Değer/Pay)",
-                  value: formatDecimalExact(finding.implied_price),
+                  value: formatExactDecimalPrice(finding.implied_price),
                   sub: "total_value / unit_count",
                 },
                 {
@@ -216,7 +217,7 @@ export default function AuditEvidenceDrawer({
                 },
                 {
                   label: "Abs / Yüzde Fark",
-                  value: formatDecimalExact(finding.abs_diff, " TL"),
+                  value: formatExactDecimalPrice(finding.abs_diff),
                   sub: pctDisplay,
                 },
               ].map((item) => (

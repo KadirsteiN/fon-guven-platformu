@@ -62,6 +62,7 @@ import {
 } from "@/lib/api";
 import { invalidateMarketSnapshotCache } from "@/lib/marketData";
 import { DEFAULT_LEGAL_TEXTS, LegalTextsMap } from "@/components/Footer";
+import AdminShell from "@/components/admin/AdminShell";
 
 export type AdminTabKey =
   | "overview"
@@ -1235,9 +1236,11 @@ export default function AdminHubView({
 
   if (!authChecked) {
     return (
-      <div className="p-8 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-sm text-slate-500">
-        Yönetici oturumu doğrulanıyor...
-      </div>
+      <AdminShell title="Platform Yönetimi">
+        <div className="p-8 rounded-2xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] text-sm text-slate-500">
+          Yönetici oturumu doğrulanıyor...
+        </div>
+      </AdminShell>
     );
   }
 
@@ -1325,6 +1328,10 @@ export default function AdminHubView({
     ADMIN_SIDEBAR_CATEGORIES[0];
 
   return (
+    <AdminShell
+      title="Platform Yönetimi"
+      subtitle="Fon havuzu, bültenler, araştırma, gelen kutusu ve site ayarları."
+    >
     <div className="space-y-6">
       {/* 1. ÜST HIZLI DURUM BAŞLIĞI */}
       <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] space-y-5">
@@ -6355,6 +6362,7 @@ ${para3}
         </div>
       </div>
     </div>
+    </AdminShell>
   );
 }
 

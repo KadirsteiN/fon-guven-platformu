@@ -3,39 +3,42 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   AlertTriangle,
-  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
   Loader2,
-  Lock,
   Play,
   RefreshCw,
-  ShieldCheck,
-  XCircle,
+  ShieldAlert,
 } from "lucide-react";
+import AdminShell from "@/components/admin/AdminShell";
 import type {
   PipelineMode,
   PipelineRun,
   PipelineStepLog,
   PipelineStepStatus,
-  QuarantineItem,
 } from "@/types/pipeline";
 import {
   fetchPipelineRunDetail,
   fetchPipelineRuns,
   fetchQuarantineItems,
   PipelineApiError,
-  resolveQuarantineItem,
   startPipeline,
 } from "@/lib/pipelineApi";
 import {
   formatAuditDateTimeTR,
   formatExactDecimalPrice,
 } from "@/lib/auditDecimalFormat";
+
+const TERMINAL_STATUSES = new Set([
+  "COMPLETED",
+  "COMPLETED_WITH_WARNINGS",
+  "FAILED",
+  "ABORTED_SOURCE_BLOCKED",
+]);
 
 const STEP_STATUS_META: Record<
   PipelineStepStatus,
@@ -68,10 +71,22 @@ const STEP_STATUS_META: Record<
 };
 
 const ROUND_TITLES: Record<number, string> = {
-  1: "Tur 1 — Toplu Çekim & 12 Staging Kapısı (Adım 1–12)",
-  2: "Tur 2 — Bağımsız 2. Kanal & Dış Akıl Sağlığı Kontrolü (Adım 13)",
-  3: "Tur 3 — Atomik Yayın & Canlı API Read-Back (Adım 14)",
+  1: "Tur 1: Adım 1–12 — Toplu Çekim & 12 Staging Kapısı",
+  2: "Tur 2: Adım 13 — Bağımsız 2. Kanal & Dış Akıl Sağlığı Kontrolü",
+  3: "Tur 3: Adım 14 — Atomik Yayın & Canlı API Read-Back",
 };
+
+const PRICE_KEYS = new Set([
+  "price_decimal",
+  "tefas_price",
+  "db_price",
+  "api_price",
+  "tefas_price_decimal",
+  "existing_db_price_decimal",
+  "secondary_price_decimal",
+  "implied_price",
+  "abs_diff",
+]);
 
 function modeLabelTR(mode: string): string {
   switch (mode) {
@@ -86,17 +101,45 @@ function modeLabelTR(mode: string): string {
   }
 }
 
+function extractExactPriceSamples(
+  evidence: Record<string, unknown> | null | undefined
+): Array<{ fund_code?: string; key: string; value: string }> {
+  if (!evidence || typeof evidence !== "object") return [];
+  const results: Array<{ fund_code?: string; key: string; value: string }> = [];
+
+  const visit = (obj: unknown, fundCode?: string) => {
+    if (results.length >= 12 || !obj || typeof obj !== "object") return;
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        if (results.length >= 12) break;
+        visit(item, fundCode);
+      }
+      return;
+    }
+    const rec = obj as Record<string, unknown>;
+    const code =
+      typeof rec.fund_code === "string" ? rec.fund_code : fundCode;
+    for (const [k, v] of Object.entries(rec)) {
+      if (results.length >= 12) break;
+      if (PRICE_KEYS.has(k) && typeof v === "string" && v.trim()) {
+        results.push({ fund_code: code, key: k, value: v.trim() });
+      } else if (v && typeof v === "object") {
+        visit(v, code);
+      }
+    }
+  };
+
+  visit(evidence);
+  return results;
+}
+
 export default function PipelineControlRoom() {
-  const [activeTab, setActiveTab] = useState<"stepper" | "quarantine">("stepper");
   const [runs, setRuns] = useState<PipelineRun[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string>("");
   const [activeRun, setActiveRun] = useState<PipelineRun | null>(null);
   const [steps, setSteps] = useState<PipelineStepLog[]>([]);
   const [expandedStep, setExpandedStep] = useState<number | null>(null);
-
-  const [quarantineItems, setQuarantineItems] = useState<QuarantineItem[]>([]);
-  const [confirmApproveItem, setConfirmApproveItem] = useState<QuarantineItem | null>(null);
-  const [resolvingId, setResolvingId] = useState<number | null>(null);
+  const [openQuarantineCount, setOpenQuarantineCount] = useState<number>(0);
 
   const [startingMode, setStartingMode] = useState<PipelineMode | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -144,10 +187,10 @@ export default function PipelineControlRoom() {
     }
   }, []);
 
-  const loadQuarantine = useCallback(async () => {
+  const loadQuarantineCount = useCallback(async () => {
     try {
-      const res = await fetchQuarantineItems({ status: "OPEN", limit: 150 });
-      setQuarantineItems(res.items);
+      const res = await fetchQuarantineItems({ status: "OPEN", limit: 200 });
+      setOpenQuarantineCount(res.count);
     } catch (err) {
       if (err instanceof PipelineApiError && err.isAuthError) {
         setAuthError(err.message);
@@ -159,9 +202,9 @@ export default function PipelineControlRoom() {
     setLoading(true);
     setAuthError(null);
     setErrorMsg(null);
-    await Promise.all([loadRuns(), loadQuarantine()]);
+    await Promise.all([loadRuns(), loadQuarantineCount()]);
     setLoading(false);
-  }, [loadRuns, loadQuarantine]);
+  }, [loadRuns, loadQuarantineCount]);
 
   useEffect(() => {
     void refreshAll();
@@ -172,20 +215,29 @@ export default function PipelineControlRoom() {
     void loadRunDetail(selectedRunId);
   }, [selectedRunId, authError, loadRunDetail]);
 
-  // Canlı 2 saniyelik polling: yalnızca QUEUED veya RUNNING iken
+  // 2 saniyelik otomatik polling: yalnızca QUEUED veya RUNNING iken
   const isRunActive =
-    activeRun?.status === "QUEUED" || activeRun?.status === "RUNNING";
+    Boolean(activeRun) &&
+    (activeRun?.status === "QUEUED" || activeRun?.status === "RUNNING") &&
+    !TERMINAL_STATUSES.has(activeRun?.status || "");
 
   useEffect(() => {
     if (!selectedRunId || !isRunActive || authError) return;
     const timer = window.setInterval(() => {
       void loadRunDetail(selectedRunId).then(() => {
         void loadRuns();
-        void loadQuarantine();
+        void loadQuarantineCount();
       });
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [selectedRunId, isRunActive, authError, loadRunDetail, loadRuns, loadQuarantine]);
+  }, [
+    selectedRunId,
+    isRunActive,
+    authError,
+    loadRunDetail,
+    loadRuns,
+    loadQuarantineCount,
+  ]);
 
   const handleStart = async (mode: PipelineMode) => {
     setStartingMode(mode);
@@ -200,7 +252,6 @@ export default function PipelineControlRoom() {
       await loadRuns();
       setSelectedRunId(res.run_id);
       await loadRunDetail(res.run_id);
-      setActiveTab("stepper");
     } catch (err) {
       if (err instanceof PipelineApiError && err.isAuthError) {
         setAuthError(err.message);
@@ -223,42 +274,6 @@ export default function PipelineControlRoom() {
     }
   };
 
-  const handleResolveQuarantine = async (
-    item: QuarantineItem,
-    action: "APPROVE" | "REJECT"
-  ) => {
-    setResolvingId(item.id);
-    setErrorMsg(null);
-    setNoticeMsg(null);
-    try {
-      await resolveQuarantineItem(item.id, {
-        action,
-        reviewed_by: "admin",
-        review_note:
-          action === "APPROVE"
-            ? "Canlı Kontrol Odası üzerinden manuel onaylandı."
-            : "Canlı Kontrol Odası üzerinden reddedildi.",
-      });
-      setConfirmApproveItem(null);
-      setNoticeMsg(
-        action === "APPROVE"
-          ? `${item.fund_code} (${item.date || "-"}) onaylandı ve fund_prices tablosuna yazıldı.`
-          : `${item.fund_code} (${item.date || "-"}) reddedildi.`
-      );
-      await loadQuarantine();
-    } catch (err) {
-      if (err instanceof PipelineApiError && err.isAuthError) {
-        setAuthError(err.message);
-      } else {
-        setErrorMsg(
-          err instanceof Error ? err.message : "Karantina işlemi başarısız."
-        );
-      }
-    } finally {
-      setResolvingId(null);
-    }
-  };
-
   const stepsByRound = useMemo(() => {
     const groups: Record<number, PipelineStepLog[]> = { 1: [], 2: [], 3: [] };
     for (const s of steps) {
@@ -269,84 +284,38 @@ export default function PipelineControlRoom() {
   }, [steps]);
 
   return (
-    <div className="space-y-5 pb-16">
-      {/* Üst Başlık */}
-      <div className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 font-medium text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0]"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Admin Paneline Dön</span>
-            </Link>
-            <span className="text-black/20 dark:text-white/20">·</span>
-            <Link
-              href="/admin/audit-reports"
-              className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>TEFAS Denetim Raporları</span>
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-[#1d4ed8] dark:text-[#5b9cff]" />
-            <h1 className="text-xl font-semibold tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-              Veri Hattı &amp; Canlı Doğrulama
-            </h1>
-          </div>
-          <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
-            14 adımlı, 3 turlu bulk-first TEFAS veri hattı, 6 hane küsurat kilidi ve canlı karantina kontrol odası.
-          </p>
-        </div>
-
+    <AdminShell
+      title="14 Adımlı Kontrol Odası"
+      subtitle="3 turlu bulk-first TEFAS veri hattı, canlı adım takibi ve 6 haneli kanıt incelemesi."
+      authError={authError}
+      openQuarantineCount={openQuarantineCount}
+      actions={
         <button
           type="button"
           onClick={() => void refreshAll()}
           disabled={loading}
-          className="h-9 px-3.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-[#f6f6f3] dark:bg-[#0b1018] text-xs font-medium text-[#171717] dark:text-[#e8ebf0] inline-flex items-center gap-1.5 self-start shrink-0 disabled:opacity-50"
+          className="h-8 px-3 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-white dark:bg-[#101722] text-xs font-medium text-[#171717] dark:text-[#e8ebf0] inline-flex items-center gap-1.5 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>Yenile</span>
         </button>
-      </div>
-
-      {/* 401/403 */}
-      {authError && (
-        <div className="p-6 rounded-xl border border-[#b42318]/30 bg-[#b42318]/[0.06] space-y-3">
-          <div className="flex items-start gap-2.5 text-[#b42318] dark:text-[#f0706a]">
-            <Lock className="w-5 h-5 shrink-0 mt-0.5" />
-            <div>
-              <h2 className="text-sm font-semibold">Yönetici Yetkisi Gerekli</h2>
-              <p className="text-xs mt-1">{authError}</p>
-            </div>
+      }
+    >
+      <div className="space-y-5 pb-12">
+        {errorMsg && (
+          <div className="p-3.5 rounded-xl border border-[#b42318]/30 bg-[#b42318]/[0.06] text-xs text-[#b42318] dark:text-[#f0706a] flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
           </div>
-          <Link
-            href="/admin/login"
-            className="inline-flex items-center h-9 px-4 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-medium"
-          >
-            Admin Girişine Git
-          </Link>
-        </div>
-      )}
+        )}
+        {noticeMsg && (
+          <div className="p-3.5 rounded-xl border border-[#16794a]/30 bg-[#16794a]/[0.06] text-xs text-[#16794a] dark:text-[#4cc38a] flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{noticeMsg}</span>
+          </div>
+        )}
 
-      {/* Mesaj / Hata */}
-      {!authError && errorMsg && (
-        <div className="p-3.5 rounded-xl border border-[#b42318]/30 bg-[#b42318]/[0.06] text-xs text-[#b42318] dark:text-[#f0706a] flex items-start gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-      {!authError && noticeMsg && (
-        <div className="p-3.5 rounded-xl border border-[#16794a]/30 bg-[#16794a]/[0.06] text-xs text-[#16794a] dark:text-[#4cc38a] flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{noticeMsg}</span>
-        </div>
-      )}
-
-      {/* Üst Kontrol Çubuğu */}
-      {!authError && (
+        {/* Kontrol Çubuğu */}
         <section className="p-4 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -391,7 +360,7 @@ export default function PipelineControlRoom() {
               htmlFor="pipeline-run-select"
               className="text-xs text-[#737373] dark:text-[#7b8696] shrink-0"
             >
-              Koşu:
+              Geçmiş Koşu:
             </label>
             <select
               id="pipeline-run-select"
@@ -411,327 +380,207 @@ export default function PipelineControlRoom() {
             </select>
           </div>
         </section>
-      )}
 
-      {/* Sekmeler */}
-      {!authError && (
-        <div className="inline-flex p-1 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab("stepper")}
-            className={`h-8 px-3.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === "stepper"
-                ? "bg-[#171717] text-white dark:bg-[#e8ebf0] dark:text-[#0b1018]"
-                : "text-[#525252] dark:text-[#9aa4b2] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
-            }`}
-          >
-            Canlı 14 Adımlık Doğrulama
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("quarantine")}
-            className={`h-8 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-              activeTab === "quarantine"
-                ? "bg-[#c2410c] text-white"
-                : "text-[#525252] dark:text-[#9aa4b2] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
-            }`}
-          >
-            <span>Karantina Kutusu</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-black/[0.08] dark:bg-white/[0.12]">
-              {quarantineItems.length}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* TAB 1: CANLI 14 ADIMLIK STEPPER */}
-      {!authError && activeTab === "stepper" && (
-        <div className="space-y-4">
-          {activeRun && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-              {[
-                { label: "Durum", value: activeRun.status },
-                { label: "Mod", value: modeLabelTR(activeRun.mode) },
-                { label: "Staging", value: String(activeRun.staged_count) },
-                { label: "Geçen", value: String(activeRun.passed_count) },
-                { label: "Karantina", value: String(activeRun.quarantined_count) },
-                { label: "Yayınlanan", value: String(activeRun.published_count) },
-              ].map((kpi) => (
-                <div
-                  key={kpi.label}
-                  className="p-3.5 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] space-y-1 min-w-0"
-                >
-                  <div className="text-[11px] text-[#737373] dark:text-[#7b8696]">
-                    {kpi.label}
-                  </div>
-                  <div className="text-sm font-mono tabular-nums font-semibold text-[#171717] dark:text-[#e8ebf0] truncate">
-                    {kpi.value}
-                  </div>
+        {/* Seçili Koşu KPI Özeti */}
+        {activeRun && (
+          <section className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+            {[
+              { label: "Durum", value: activeRun.status },
+              { label: "Mod", value: modeLabelTR(activeRun.mode) },
+              { label: "Staging", value: String(activeRun.staged_count) },
+              { label: "Geçen", value: String(activeRun.passed_count) },
+              { label: "Karantina", value: String(activeRun.quarantined_count) },
+              { label: "Yayınlanan", value: String(activeRun.published_count) },
+            ].map((kpi) => (
+              <div
+                key={kpi.label}
+                className="p-3.5 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] space-y-1 min-w-0"
+              >
+                <div className="text-[11px] text-[#737373] dark:text-[#7b8696]">
+                  {kpi.label}
                 </div>
-              ))}
-            </div>
-          )}
-
-          {!activeRun && !loading ? (
-            <div className="p-10 rounded-xl border border-dashed border-black/[0.15] dark:border-white/[0.15] bg-white dark:bg-[#101722] text-center space-y-2">
-              <p className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
-                Henüz çalıştırılmış veri hattı koşusu yok.
-              </p>
-              <p className="text-xs text-[#737373] dark:text-[#7b8696]">
-                Yukarıdaki butonlardan 14 adımlı günlük güncelleme, backfill veya sadece doğrulama başlatabilirsiniz.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {[1, 2, 3].map((roundNo) => {
-                const roundSteps = stepsByRound[roundNo] || [];
-                if (roundSteps.length === 0) return null;
-                return (
-                  <section
-                    key={roundNo}
-                    className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] overflow-hidden"
-                  >
-                    <div className="px-4 py-2.5 bg-[#f6f6f3] dark:bg-[#0b1018] border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-semibold text-[#171717] dark:text-[#e8ebf0]">
-                        {ROUND_TITLES[roundNo]}
-                      </h2>
-                      {roundNo === 1 && isRunActive && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#1d4ed8] dark:text-[#5b9cff]">
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                          <span>Canlı güncelleniyor (2s)</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-                      {roundSteps.map((step) => {
-                        const meta = STEP_STATUS_META[step.status] || STEP_STATUS_META.PENDING;
-                        const isExpanded = expandedStep === step.step_no;
-                        return (
-                          <div key={step.step_no}>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedStep(isExpanded ? null : step.step_no)
-                              }
-                              className="w-full px-4 py-3 text-left flex flex-wrap items-center justify-between gap-3 hover:bg-[#fafaf8] dark:hover:bg-[#141c29] transition-colors"
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                {isExpanded ? (
-                                  <ChevronDown className="w-4 h-4 text-[#737373] shrink-0" />
-                                ) : (
-                                  <ChevronRight className="w-4 h-4 text-[#737373] shrink-0" />
-                                )}
-                                <span className="w-6 h-6 rounded-full bg-black/[0.06] dark:bg-white/[0.08] inline-flex items-center justify-center text-[11px] font-mono font-semibold text-[#171717] dark:text-[#e8ebf0] shrink-0">
-                                  {step.step_no}
-                                </span>
-                                <div className="min-w-0">
-                                  <div className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#e8ebf0] truncate">
-                                    {step.step_title}
-                                  </div>
-                                  <div className="text-[11px] text-[#737373] dark:text-[#7b8696] truncate">
-                                    {step.message || step.step_key}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums shrink-0">
-                                <span className="text-[#737373] dark:text-[#7b8696]">
-                                  {step.checked_count} /{" "}
-                                  <span className="text-[#16794a] dark:text-[#4cc38a]">
-                                    {step.passed_count}
-                                  </span>{" "}
-                                  /{" "}
-                                  <span className="text-[#b42318] dark:text-[#f0706a]">
-                                    {step.failed_count}
-                                  </span>
-                                </span>
-                                <span className="inline-flex items-center gap-1 text-[#737373] dark:text-[#7b8696] min-w-[58px] justify-end">
-                                  <Clock className="w-3 h-3" />
-                                  {step.duration_ms} ms
-                                </span>
-                                <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-mono border ${meta.cls}`}
-                                >
-                                  {meta.label}
-                                </span>
-                              </div>
-                            </button>
-
-                            {isExpanded && (
-                              <div className="px-4 pb-4 pt-1 bg-[#fafaf8] dark:bg-[#0b1018] border-t border-black/[0.05] dark:border-white/[0.05] space-y-2">
-                                <div className="text-xs text-[#404040] dark:text-[#cbd5e1]">
-                                  {step.message || "Henüz adım mesajı üretilmedi."}
-                                </div>
-                                <pre
-                                  data-lenis-prevent
-                                  className="p-3 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] text-[11px] font-mono tabular-nums overflow-x-auto max-h-64 text-[#171717] dark:text-[#cbd5e1]"
-                                >
-                                  {JSON.stringify(step.evidence || {}, null, 2)}
-                                </pre>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: KARANTİNA KUTUSU */}
-      {!authError && activeTab === "quarantine" && (
-        <section className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] overflow-hidden">
-          <div className="overflow-x-auto" data-lenis-prevent>
-            <table className="w-full text-xs">
-              <thead className="bg-[#f6f6f3] dark:bg-[#0b1018] border-b border-black/[0.08] dark:border-white/[0.08] text-[#525252] dark:text-[#9aa4b2]">
-                <tr>
-                  <th className="px-3 py-3 text-left font-medium">Fon / Tarih</th>
-                  <th className="px-3 py-3 text-left font-medium">Kapı / Önem</th>
-                  <th className="px-3 py-3 text-left font-medium">Neden</th>
-                  <th className="px-3 py-3 text-right font-medium">TEFAS (6 Hane)</th>
-                  <th className="px-3 py-3 text-right font-medium">Mevcut DB</th>
-                  <th className="px-3 py-3 text-right font-medium">2. Kanal</th>
-                  <th className="px-3 py-3 text-center font-medium">İşlem</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-                {quarantineItems.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="px-4 py-10 text-center text-xs text-[#737373] dark:text-[#7b8696]"
-                    >
-                      Açık karantina kaydı bulunmuyor. Tüm temiz kayıtlar yayına hazır.
-                    </td>
-                  </tr>
-                ) : (
-                  quarantineItems.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-[#fafaf8] dark:hover:bg-[#141c29]"
-                    >
-                      <td className="px-3 py-2.5 whitespace-nowrap">
-                        <div className="font-mono font-semibold text-[#171717] dark:text-[#e8ebf0]">
-                          {item.fund_code}
-                        </div>
-                        <div className="text-[10.5px] font-mono text-[#737373] dark:text-[#7b8696]">
-                          {item.date || "-"}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
-                        <div className="font-mono text-[11px] text-[#171717] dark:text-[#e8ebf0]">
-                          Adım {item.failed_step_no}: {item.failed_gate}
-                        </div>
-                        <span className="inline-flex mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono border border-[#b42318]/30 text-[#b42318] dark:text-[#f0706a] bg-[#b42318]/[0.08]">
-                          {item.severity}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 max-w-[300px] text-[#404040] dark:text-[#cbd5e1]">
-                        {item.reason}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-[#171717] dark:text-[#e8ebf0]">
-                        {formatExactDecimalPrice(item.tefas_price_decimal)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-[#737373] dark:text-[#7b8696]">
-                        {formatExactDecimalPrice(item.existing_db_price_decimal)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-[#1d4ed8] dark:text-[#5b9cff]">
-                        {formatExactDecimalPrice(item.secondary_price_decimal)}
-                      </td>
-                      <td className="px-3 py-2.5 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={resolvingId === item.id}
-                            onClick={() => setConfirmApproveItem(item)}
-                            className="h-7 px-2.5 rounded-md bg-[#16794a] hover:bg-[#11603b] text-white text-[11px] font-medium disabled:opacity-40"
-                          >
-                            Onayla ve Yayınla
-                          </button>
-                          <button
-                            type="button"
-                            disabled={resolvingId === item.id}
-                            onClick={() =>
-                              void handleResolveQuarantine(item, "REJECT")
-                            }
-                            className="h-7 px-2.5 rounded-md border border-[#b42318]/30 text-[#b42318] dark:text-[#f0706a] hover:bg-[#b42318]/10 text-[11px] font-medium inline-flex items-center gap-1 disabled:opacity-40"
-                          >
-                            <XCircle className="w-3 h-3" />
-                            <span>Reddet</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          {activeRun?.started_at && (
-            <div className="px-4 py-2 border-t border-black/[0.06] dark:border-white/[0.06] bg-[#fafaf8] dark:bg-[#0b1018] text-[11px] font-mono text-[#737373] dark:text-[#7b8696]">
-              Son seçili koşu başlangıcı: {formatAuditDateTimeTR(activeRun.started_at)}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Onayla ve Yayınla Modalı */}
-      {confirmApproveItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
-          onClick={() => setConfirmApproveItem(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#101722] p-5 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-2.5 text-[#c2410c] dark:text-[#fb923c]">
-              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold">
-                  Karantina Kaydını Onayla ve Yayınla
-                </h3>
-                <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
-                  <span className="font-mono font-semibold text-[#171717] dark:text-[#e8ebf0]">
-                    {confirmApproveItem.fund_code} ({confirmApproveItem.date || "-"})
-                  </span>{" "}
-                  için{" "}
-                  <span className="font-mono font-semibold text-[#171717] dark:text-[#e8ebf0]">
-                    {formatExactDecimalPrice(confirmApproveItem.tefas_price_decimal)}
-                  </span>{" "}
-                  değeri canlı <code className="font-mono">fund_prices</code> ve audit log hattına yazılacak.
-                </p>
+                <div className="text-sm font-mono tabular-nums font-semibold text-[#171717] dark:text-[#e8ebf0] truncate">
+                  {kpi.value}
+                </div>
               </div>
-            </div>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmApproveItem(null)}
-                className="h-9 px-3.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] text-xs font-medium text-[#525252] dark:text-[#9aa4b2]"
-              >
-                İptal
-              </button>
-              <button
-                type="button"
-                disabled={resolvingId === confirmApproveItem.id}
-                onClick={() =>
-                  void handleResolveQuarantine(confirmApproveItem, "APPROVE")
-                }
-                className="h-9 px-4 rounded-lg bg-[#16794a] hover:bg-[#11603b] text-white text-xs font-medium disabled:opacity-40"
-              >
-                Evet, Onayla ve Yayınla
-              </button>
-            </div>
+            ))}
+          </section>
+        )}
+
+        {/* Açık Karantina Hızlı Yönlendirme */}
+        {openQuarantineCount > 0 && (
+          <div className="p-3.5 rounded-xl border border-[#c2410c]/30 bg-[#c2410c]/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-2 text-[#c2410c] dark:text-[#fb923c] font-medium">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>
+                İnceleme bekleyen{" "}
+                <strong className="font-mono tabular-nums">
+                  {openQuarantineCount}
+                </strong>{" "}
+                açık karantina kaydı var.
+              </span>
+            </span>
+            <Link
+              href="/admin/quarantine"
+              className="inline-flex items-center gap-1 font-medium text-[#c2410c] dark:text-[#fb923c] hover:underline"
+            >
+              <span>Karantina Kutusunu Aç</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+
+        {/* 3 Turlu Gruplanmış Stepper */}
+        {!activeRun && !loading ? (
+          <div className="p-10 rounded-xl border border-dashed border-black/[0.15] dark:border-white/[0.15] bg-white dark:bg-[#101722] text-center space-y-2">
+            <p className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
+              Henüz çalıştırılmış veri hattı koşusu yok.
+            </p>
+            <p className="text-xs text-[#737373] dark:text-[#7b8696]">
+              Yukarıdaki butonlardan 14 adımlı günlük güncelleme, backfill veya sadece doğrulama başlatabilirsiniz.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {[1, 2, 3].map((roundNo) => {
+              const roundSteps = stepsByRound[roundNo] || [];
+              if (roundSteps.length === 0) return null;
+              return (
+                <section
+                  key={roundNo}
+                  className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] overflow-hidden"
+                >
+                  <div className="px-4 py-2.5 bg-[#f6f6f3] dark:bg-[#0b1018] border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-2">
+                    <h2 className="text-xs font-semibold text-[#171717] dark:text-[#e8ebf0]">
+                      {ROUND_TITLES[roundNo]}
+                    </h2>
+                    {roundNo === 1 && isRunActive && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#1d4ed8] dark:text-[#5b9cff]">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Canlı güncelleniyor (2s)</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                    {roundSteps.map((step) => {
+                      const meta =
+                        STEP_STATUS_META[step.status] || STEP_STATUS_META.PENDING;
+                      const isExpanded = expandedStep === step.step_no;
+                      const priceSamples = isExpanded
+                        ? extractExactPriceSamples(step.evidence)
+                        : [];
+
+                      return (
+                        <div key={step.step_no}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedStep(isExpanded ? null : step.step_no)
+                            }
+                            className="w-full px-4 py-3 text-left flex flex-wrap items-center justify-between gap-3 hover:bg-[#fafaf8] dark:hover:bg-[#141c29] transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              {isExpanded ? (
+                                <ChevronDown className="w-4 h-4 text-[#737373] shrink-0" />
+                              ) : (
+                                <ChevronRight className="w-4 h-4 text-[#737373] shrink-0" />
+                              )}
+                              <span className="w-6 h-6 rounded-full bg-black/[0.06] dark:bg-white/[0.08] inline-flex items-center justify-center text-[11px] font-mono font-semibold text-[#171717] dark:text-[#e8ebf0] shrink-0">
+                                {step.step_no}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-xs sm:text-sm font-medium text-[#171717] dark:text-[#e8ebf0] truncate">
+                                  {step.step_title}
+                                </div>
+                                <div className="text-[11px] text-[#737373] dark:text-[#7b8696] truncate">
+                                  {step.message || step.step_key}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums shrink-0">
+                              <span className="text-[#737373] dark:text-[#7b8696]">
+                                {step.checked_count} /{" "}
+                                <span className="text-[#16794a] dark:text-[#4cc38a]">
+                                  {step.passed_count}
+                                </span>{" "}
+                                /{" "}
+                                <span className="text-[#b42318] dark:text-[#f0706a]">
+                                  {step.failed_count}
+                                </span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[#737373] dark:text-[#7b8696] min-w-[60px] justify-end">
+                                <Clock className="w-3 h-3" />
+                                {step.duration_ms} ms
+                              </span>
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-mono border ${meta.cls}`}
+                              >
+                                {meta.label}
+                              </span>
+                            </div>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="px-4 pb-4 pt-2 bg-[#fafaf8] dark:bg-[#0b1018] border-t border-black/[0.05] dark:border-white/[0.05] space-y-3">
+                              <div className="text-xs text-[#404040] dark:text-[#cbd5e1]">
+                                {step.message || "Henüz adım mesajı üretilmedi."}
+                              </div>
+
+                              {priceSamples.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <div className="text-[11px] font-semibold text-[#525252] dark:text-[#9aa4b2]">
+                                    Kesin 6 Haneli Fiyat Kıyasları (string)
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                    {priceSamples.map((sample, idx) => (
+                                      <div
+                                        key={`${sample.fund_code || "row"}-${sample.key}-${idx}`}
+                                        className="px-3 py-2 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] flex items-center justify-between gap-2 text-[11px] font-mono"
+                                      >
+                                        <span className="text-[#737373] dark:text-[#7b8696] truncate">
+                                          {sample.fund_code
+                                            ? `${sample.fund_code} · `
+                                            : ""}
+                                          {sample.key}
+                                        </span>
+                                        <span className="tabular-nums font-semibold text-[#171717] dark:text-[#e8ebf0] shrink-0">
+                                          {formatExactDecimalPrice(sample.value)}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              <pre
+                                data-lenis-prevent
+                                className="p-3 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#101722] text-[11px] font-mono tabular-nums overflow-x-auto max-h-64 text-[#171717] dark:text-[#cbd5e1]"
+                              >
+                                {JSON.stringify(step.evidence || {}, null, 2)}
+                              </pre>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        {activeRun?.started_at && (
+          <div className="text-[11px] font-mono text-[#737373] dark:text-[#7b8696]">
+            Seçili koşu başlangıcı: {formatAuditDateTimeTR(activeRun.started_at)}
+            {activeRun.finished_at
+              ? ` · Bitiş: ${formatAuditDateTimeTR(activeRun.finished_at)}`
+              : ""}
+          </div>
+        )}
+      </div>
+    </AdminShell>
   );
 }

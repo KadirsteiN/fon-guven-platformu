@@ -17,6 +17,7 @@ Bu modül:
    verilerini üretir.
 """
 
+from contextlib import closing
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -232,7 +233,7 @@ def record_telemetry_event(
     meta_json = json.dumps(metadata, ensure_ascii=False) if metadata else None
     ts = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.execute(
             """
             INSERT INTO analytics_events (
@@ -297,7 +298,7 @@ def seed_telemetry_events(db_path: Optional[Path] = None) -> int:
     ve gerçekçi başlangıç verileriyle (AFT, TTE, YAY, TI2, IPB, MAC, TTA) çalışması
     için temel etkileşim kayıtlarını oluşturur. Mevcut kayıt varsa dokunmaz.
     """
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cnt = conn.execute("SELECT COUNT(*) as c FROM analytics_events").fetchone()["c"]
         if cnt > 0:
             return 0

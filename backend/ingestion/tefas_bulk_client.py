@@ -32,6 +32,7 @@ TEFAS_WARMUP_URL = "https://www.tefas.gov.tr/TarihselVeriler.aspx"
 TEFAS_JSON_API_URL = "https://www.tefas.gov.tr/api/funds/fonGnlBlgSiraliGetirDosya"
 TEFAS_SECONDARY_HTML_URL = "https://www.tefas.gov.tr/FonAnaliz.aspx"
 BULK_FUND_TYPES: Tuple[str, ...] = ("YAT", "EMK", "BYF")
+CIRCUIT_BREAKER_THRESHOLD = 3
 
 _BASE_HEADERS = {
     "User-Agent": "python-requests/tefas-client",
@@ -65,6 +66,8 @@ class BulkFetchBatch:
     date_from: Optional[str] = None
     date_to: Optional[str] = None
     missing_retried: List[str] = field(default_factory=list)
+    completed_chunks: List[str] = field(default_factory=list)
+    failed_chunks: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -114,6 +117,7 @@ class TefasBulkClient:
         max_delay: float = 1.4,
         timeout: int = 25,
         max_retries: int = 3,
+        circuit_breaker_limit: int = CIRCUIT_BREAKER_THRESHOLD,
         session: Optional[requests.Session] = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         rng: Optional[random.Random] = None,
@@ -123,6 +127,7 @@ class TefasBulkClient:
         self.max_delay = max_delay
         self.timeout = timeout
         self.max_retries = max_retries
+        self.circuit_breaker_limit = max(1, int(circuit_breaker_limit))
         self.session = session or requests.Session()
         self.session.headers.update(_BASE_HEADERS)
         self._sleep = sleep_fn
@@ -174,8 +179,9 @@ class TefasBulkClient:
         refreshed = False
         last_status: Optional[int] = None
         last_ct = ""
+        attempt = 0
 
-        for attempt in range(self.max_retries + 1):
+        while True:
             try:
                 self._pace()
                 resp = self.session.post(TEFAS_JSON_API_URL, json=payload, headers=headers, timeout=self.timeout)
@@ -183,8 +189,9 @@ class TefasBulkClient:
                 last_ct = resp.headers.get("Content-Type", "") if getattr(resp, "headers", None) else ""
                 body = resp.text or ""
 
-                if resp.status_code in (429, 502, 503, 504) and attempt < self.max_retries:
+                if (resp.status_code == 429 or resp.status_code >= 500) and attempt < self.max_retries:
                     self._sleep((2 ** attempt) * 1.5 + self._rng.uniform(0.1, 0.6))
+                    attempt += 1
                     continue
 
                 blk = _detect_block(resp.status_code, body, content_type=last_ct, expect_json=True)
@@ -209,8 +216,12 @@ class TefasBulkClient:
                 err_code_str = str(err_code).strip() if err_code not in (None, "", 0, Decimal(0), "0") else None
                 err_msg_str = str(err_msg).strip() if err_msg not in (None, "", "ok", "OK", "success") else None
                 if err_code_str or err_msg_str:
-                    if err_code_str == "ERR-224" and attempt < self.max_retries:
-                        self._sleep((2 ** attempt) * 2.0)
+                    is_err224 = (err_code_str is not None and err_code_str.upper() == "ERR-224") or (
+                        err_msg_str is not None and "ERR-224" in err_msg_str.upper()
+                    )
+                    if is_err224 and attempt < self.max_retries:
+                        self._sleep((2 ** attempt) * 2.0 + self._rng.uniform(0.1, 0.6))
+                        attempt += 1
                         continue
                     return (
                         "SOURCE_BLOCKED",
@@ -235,11 +246,10 @@ class TefasBulkClient:
                 return "OK", tagged_rows, last_status, last_ct, None, None, None, refreshed
             except requests.RequestException as exc:
                 if attempt < self.max_retries:
-                    self._sleep((2 ** attempt) * 1.2)
+                    self._sleep((2 ** attempt) * 1.2 + self._rng.uniform(0.1, 0.6))
+                    attempt += 1
                     continue
                 return "SOURCE_BLOCKED", [], last_status, last_ct, None, None, f"{type(exc).__name__}:{exc}", refreshed
-
-        return "SOURCE_BLOCKED", [], last_status, last_ct, None, None, "MAX_RETRIES_EXCEEDED", refreshed
 
     def fetch_bulk(
         self,
@@ -249,13 +259,29 @@ class TefasBulkClient:
         target_date: Optional[str] = None,
         expected_funds: Optional[Sequence[str]] = None,
         fund_types: Sequence[str] = BULK_FUND_TYPES,
+        completed_chunks: Optional[Sequence[str]] = None,
     ) -> BulkFetchBatch:
         end_dt = datetime.strptime(normalize_iso_date(target_date), "%Y-%m-%d").date() if target_date else self._today_fn()
         span_days = days if (days and days > 0) else (7 if mode == "daily" else 60)
         start_dt = end_dt - timedelta(days=span_days)
         chunks = [(start_dt, end_dt)] if mode == "daily" else _split_chunks(start_dt, end_dt, max_days=26)
 
-        if not self._warmed_up:
+        done_chunks_list: List[str] = list(
+            dict.fromkeys(str(x).strip() for x in (completed_chunks or []) if str(x).strip())
+        )
+        done_chunks_set: set[str] = set(done_chunks_list)
+        failed_chunks_list: List[str] = []
+
+        pending_pairs: List[Tuple[str, str, str, str]] = []
+        for c_start, c_end in chunks:
+            bas_str = c_start.strftime("%Y%m%d")
+            bit_str = c_end.strftime("%Y%m%d")
+            for ft in fund_types:
+                chunk_key = f"{bas_str}_{bit_str}:{ft}"
+                if chunk_key not in done_chunks_set:
+                    pending_pairs.append((chunk_key, ft, bas_str, bit_str))
+
+        if pending_pairs and not self._warmed_up:
             ok = self.warm_up()
             if not ok:
                 return BulkFetchBatch(
@@ -263,6 +289,7 @@ class TefasBulkClient:
                     block_reason="WARMUP_FAILED",
                     date_from=start_dt.isoformat(),
                     date_to=end_dt.isoformat(),
+                    completed_chunks=done_chunks_list,
                 )
 
         all_rows: List[Dict[str, Any]] = []
@@ -270,18 +297,30 @@ class TefasBulkClient:
         any_refreshed = False
         last_http: Optional[int] = None
         last_ct = ""
+        consecutive_errors = 0
+        last_error_info: Tuple[Optional[int], str, Optional[str], Optional[str], Optional[str]] = (
+            None,
+            "",
+            None,
+            None,
+            None,
+        )
+        newly_completed_count = 0
 
-        for c_start, c_end in chunks:
-            bas_str = c_start.strftime("%Y%m%d")
-            bit_str = c_end.strftime("%Y%m%d")
-            for ft in fund_types:
-                if ft not in queried_types:
-                    queried_types.append(ft)
-                status, rows, http_s, ct, err_c, err_m, blk, refreshed = self._post_bulk(ft, bas_str, bit_str, fund_code=None)
-                last_http = http_s
-                last_ct = ct
-                any_refreshed = any_refreshed or refreshed
-                if status == "SOURCE_BLOCKED":
+        for chunk_key, ft, bas_str, bit_str in pending_pairs:
+            if ft not in queried_types:
+                queried_types.append(ft)
+            status, rows, http_s, ct, err_c, err_m, blk, refreshed = self._post_bulk(
+                ft, bas_str, bit_str, fund_code=None
+            )
+            last_http = http_s
+            last_ct = ct
+            any_refreshed = any_refreshed or refreshed
+            if status == "SOURCE_BLOCKED":
+                consecutive_errors += 1
+                failed_chunks_list.append(chunk_key)
+                last_error_info = (http_s, ct, err_c, err_m, blk)
+                if consecutive_errors >= self.circuit_breaker_limit:
                     return BulkFetchBatch(
                         status="SOURCE_BLOCKED",
                         rows=all_rows,
@@ -289,13 +328,39 @@ class TefasBulkClient:
                         content_type=ct,
                         error_code=err_c,
                         error_message=err_m,
-                        block_reason=blk,
+                        block_reason="CIRCUIT_BREAKER_TRIGGERED",
                         fund_types_queried=queried_types,
                         session_refreshed=any_refreshed,
                         date_from=start_dt.isoformat(),
                         date_to=end_dt.isoformat(),
+                        completed_chunks=done_chunks_list,
+                        failed_chunks=failed_chunks_list,
                     )
-                all_rows.extend(rows)
+                continue
+
+            consecutive_errors = 0
+            newly_completed_count += 1
+            done_chunks_set.add(chunk_key)
+            done_chunks_list.append(chunk_key)
+            all_rows.extend(rows)
+
+        if failed_chunks_list and newly_completed_count == 0:
+            http_s, ct, err_c, err_m, blk = last_error_info
+            return BulkFetchBatch(
+                status="SOURCE_BLOCKED",
+                rows=all_rows,
+                http_status=http_s,
+                content_type=ct,
+                error_code=err_c,
+                error_message=err_m,
+                block_reason=blk,
+                fund_types_queried=queried_types,
+                session_refreshed=any_refreshed,
+                date_from=start_dt.isoformat(),
+                date_to=end_dt.isoformat(),
+                completed_chunks=done_chunks_list,
+                failed_chunks=failed_chunks_list,
+            )
 
         # Günlük modda toplu pakette gelmeyen aktif fonlar için nazik tekil retry
         retried: List[str] = []
@@ -315,16 +380,20 @@ class TefasBulkClient:
                         all_rows.extend(rows)
                         break
 
+        final_status = "PARTIAL" if failed_chunks_list else "OK"
         return BulkFetchBatch(
-            status="OK",
+            status=final_status,
             rows=all_rows,
             http_status=last_http or 200,
             content_type=last_ct or "application/json",
+            block_reason=last_error_info[4] if failed_chunks_list else None,
             fund_types_queried=queried_types,
             session_refreshed=any_refreshed,
             date_from=start_dt.isoformat(),
             date_to=end_dt.isoformat(),
             missing_retried=retried,
+            completed_chunks=done_chunks_list,
+            failed_chunks=failed_chunks_list,
         )
 
     def fetch_secondary_channel(self, fund_code: str, target_date: Optional[str] = None) -> SecondaryCheckOutcome:

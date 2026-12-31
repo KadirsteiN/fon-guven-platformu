@@ -1,5 +1,8 @@
-import AdminHubView from "@/components/AdminHubView";
+import React from "react";
+import SystemHealthDashboard from "@/components/admin/SystemHealthDashboard";
+
+export const dynamic = "force-dynamic";
 
 export default function AdminOverviewPage() {
-  return <AdminHubView initialTab="overview" />;
+  return <SystemHealthDashboard />;
 }

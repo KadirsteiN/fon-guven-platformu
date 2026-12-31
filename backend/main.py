@@ -3,17 +3,17 @@ FastAPI REST API Sunucusu (Tüm Modüller: A, B, C, D, E, F, G, H + APScheduler 
 Dosya: backend/main.py
 """
 
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 import csv
-from datetime import datetime
-from decimal import Decimal
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hmac
 import io
 import json
 import os
 from pathlib import Path
 import shutil
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -53,10 +53,13 @@ from ingestion import (
     resolve_quarantine_item,
     start_pipeline_background,
 )
+from ingestion.scheduler import weekday_scheduler
 
 from database import (
     init_db,
     get_connection,
+    get_pg_pool,
+    safe_json_loads,
     get_fund_stats,
     get_total_price_records,
     seed_settings,
@@ -187,7 +190,7 @@ def ensure_initialized() -> None:
         seed_survey_questions()
     except Exception as exc:
         print(f"[STARTUP] Anket tohumlama uyarısı: {exc}")
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         ev_cnt = conn.execute("SELECT COUNT(*) as c FROM evidence_cards;").fetchone()["c"]
         b_cnt = conn.execute("SELECT COUNT(*) as c FROM bulletins;").fetchone()["c"]
         tx_cnt = conn.execute("SELECT COUNT(*) as c FROM finance_transactions;").fetchone()["c"]
@@ -263,11 +266,13 @@ async def lifespan(app_instance: FastAPI):
     if not scheduler.running:
         scheduler.start()
 
+    weekday_scheduler.start()
+
     # 3. Sistem ilk açıldığında (startup) eksik fiyatlı takip edilen fonları ve günlük güncellemeyi arka planda tamamla
     def _startup_bg():
         try:
             load_snapshot_into_db(only_if_empty_or_incomplete=True)
-            with get_connection() as conn:
+            with closing(get_connection()) as conn:
                 missing_rows = conn.execute(
                     """
                     SELECT f.fund_code
@@ -289,6 +294,8 @@ async def lifespan(app_instance: FastAPI):
     threading.Thread(target=_startup_bg, daemon=True).start()
 
     yield
+
+    weekday_scheduler.stop()
 
     if scheduler.running:
         scheduler.shutdown(wait=False)
@@ -590,6 +597,125 @@ class EconomicSettingsUpdateRequest(BaseModel):
     mgmt_fee_default_pct: float = Field(default=2.0)
 
 
+# --- ORTAK DECIMAL, TARİH & SORGU YARDIMCILARI ---
+REAL_SOURCE_FILTER_SQL = (
+    "UPPER(COALESCE(source, '')) NOT LIKE '%FALLBACK%' "
+    "AND UPPER(COALESCE(source, '')) NOT LIKE '%SEED%' "
+    "AND UPPER(COALESCE(source, '')) NOT LIKE '%SYNTHETIC%'"
+)
+REAL_SOURCE_FILTER_FP_SQL = (
+    "UPPER(COALESCE(fp.source, '')) NOT LIKE '%FALLBACK%' "
+    "AND UPPER(COALESCE(fp.source, '')) NOT LIKE '%SEED%' "
+    "AND UPPER(COALESCE(fp.source, '')) NOT LIKE '%SYNTHETIC%'"
+)
+ALLOWED_FUND_SORTS = ("code", "price", "date", "days", "return")
+CHART_RANGES = ("1w", "1m", "3m", "6m", "ytd", "1y", "all")
+REQUIRED_COMPOSITE_INDEXES = (
+    "idx_fund_prices_code_date_desc",
+    "idx_fund_prices_date_desc",
+    "idx_pipeline_steps_run_round_step",
+    "idx_quarantine_res_run",
+    "idx_audit_findings_rep_sev",
+)
+HEALTH_TRACKED_TABLES = (
+    "funds",
+    "fund_prices",
+    "tracked_funds",
+    "bulletins",
+    "evidence_cards",
+    "fund_price_audit_logs",
+    "audit_runs",
+    "audit_findings",
+    "pipeline_runs",
+    "pipeline_step_logs",
+    "fund_prices_staging",
+    "fund_prices_quarantine",
+    "price_revision_logs",
+    "sync_logs",
+    "contact_messages",
+    "survey_responses",
+    "analytics_events",
+)
+
+
+def _to_decimal(val: Any) -> Optional[Decimal]:
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, Decimal):
+        dec = val
+    elif isinstance(val, int):
+        dec = Decimal(val)
+    elif isinstance(val, float):
+        if val != val or val in (float("inf"), float("-inf")):
+            return None
+        dec = Decimal(str(val))
+    elif isinstance(val, str):
+        cleaned = val.strip()
+        if not cleaned:
+            return None
+        if "," in cleaned and "." in cleaned:
+            if cleaned.rfind(",") > cleaned.rfind("."):
+                cleaned = cleaned.replace(".", "").replace(",", ".")
+            else:
+                cleaned = cleaned.replace(",", "")
+        elif "," in cleaned and cleaned.count(",") == 1:
+            cleaned = cleaned.replace(",", ".")
+        try:
+            dec = Decimal(cleaned)
+        except InvalidOperation:
+            return None
+    else:
+        return None
+    if not dec.is_finite():
+        return None
+    return dec
+
+
+def _fmt_dec(val: Optional[Decimal], places: int = 6) -> Optional[str]:
+    if val is None or not val.is_finite():
+        return None
+    quant = Decimal("1") if places == 0 else Decimal(f"0.{'0' * (places - 1)}1")
+    return f"{val.quantize(quant, rounding=ROUND_HALF_UP):.{places}f}"
+
+
+def _price_dec_6(raw_dec: Any, raw_price: Any) -> Optional[Decimal]:
+    dec = _to_decimal(raw_dec)
+    if dec is None:
+        dec = _to_decimal(raw_price)
+    if dec is None or dec <= Decimal("0"):
+        return None
+    return dec.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+
+
+def _compute_age_and_stale(latest_date_str: Optional[str]) -> Tuple[Optional[int], bool]:
+    if not latest_date_str:
+        return None, True
+    try:
+        latest_dt = datetime.strptime(str(latest_date_str)[:10], "%Y-%m-%d").date()
+        age = (datetime.now().date() - latest_dt).days
+        return age, age > 4
+    except Exception:
+        return None, True
+
+
+def _validate_iso_date(raw: Optional[str], param_name: str) -> Optional[str]:
+    if raw is None or not str(raw).strip():
+        return None
+    text = str(raw).strip()
+    try:
+        dt = datetime.strptime(text, "%Y-%m-%d").date()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Geçersiz {param_name} formatı: '{text}'. YYYY-MM-DD bekleniyor.",
+        ) from exc
+    return dt.isoformat()
+
+
+def _tr_lower(text: str) -> str:
+    return text.replace("İ", "i").replace("I", "ı").lower()
+
+
 # --- GENEL (PUBLIC) SİSTEM & SENKRONİZASYON UÇ NOKTALARI ---
 
 @app.get("/")
@@ -597,7 +723,7 @@ class EconomicSettingsUpdateRequest(BaseModel):
 def api_health() -> Dict[str, Any]:
     """Veritabanı ve gerçek TEFAS veri güncelliği durumunu döndürür (gerekirse snapshot'tan geri yükler)."""
     load_snapshot_into_db(only_if_empty_or_incomplete=True)
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         funds_cnt = conn.execute("SELECT COUNT(*) as c FROM funds;").fetchone()["c"]
         min_max = conn.execute(
             "SELECT MIN(date) as min_d, MAX(date) as max_d FROM fund_prices;"
@@ -963,7 +1089,7 @@ def api_admin_publish_bulletin(
 ) -> Dict[str, Any]:
     """GÖREV 4: Yöneticinin inceleyip düzenlediği 7 başlıklı bülteni bulletins tablosuna kaydeder."""
     code = req.fund_code.strip().upper() if req.fund_code and req.fund_code.strip() else None
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         cur = conn.execute(
             """
             INSERT INTO bulletins (
@@ -1001,7 +1127,7 @@ def api_admin_delete_bulletin(
     _token: str = Depends(verify_admin_token),
 ) -> Dict[str, Any]:
     """Yöneticinin bülten silmesine olanak tanır."""
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         conn.execute("DELETE FROM bulletins WHERE id = ?;", (bulletin_id,))
         conn.commit()
     return {"status": "DELETED", "bulletin_id": bulletin_id}
@@ -1030,7 +1156,7 @@ def api_admin_research_metrics(
         else 0.0
     )
 
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         baskets_cnt = conn.execute("SELECT COUNT(*) as c FROM virtual_baskets;").fetchone()["c"]
         funds_cnt = conn.execute("SELECT COUNT(*) as c FROM funds;").fetchone()["c"]
         ev_cnt = conn.execute("SELECT COUNT(*) as c FROM evidence_cards;").fetchone()["c"]
@@ -1057,7 +1183,7 @@ def api_admin_add_research_log(
     _token: str = Depends(verify_admin_token),
 ) -> Dict[str, Any]:
     """Yeni bir anonim katılımcı etkileşim / test kaydı ekler."""
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         cur = conn.execute(
             """
             INSERT INTO research_logs (
@@ -1310,7 +1436,7 @@ def api_compare_bulletin_periods(
 
 @app.get("/api/bulletins/{bulletin_id}")
 def api_get_bulletin_detail(bulletin_id: int) -> Dict[str, Any]:
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         row = conn.execute(
             "SELECT * FROM bulletins WHERE id = ?;",
             (bulletin_id,),
@@ -1318,7 +1444,7 @@ def api_get_bulletin_detail(bulletin_id: int) -> Dict[str, Any]:
     if not row:
         raise HTTPException(status_code=404, detail=f"ID={bulletin_id} olan bülten bulunamadı.")
     item = dict(row)
-    item["ai_summary"] = json.loads(item["ai_summary_json"])
+    item["ai_summary"] = safe_json_loads(item.get("ai_summary_json"), {})
     try:
         record_telemetry_event(
             event_type="BULLETIN_OPEN",
@@ -1334,17 +1460,202 @@ def api_get_bulletin_detail(bulletin_id: int) -> Dict[str, Any]:
 
 # Modül C: Fon Listesi, Canlı TEFAS Fon Ekleme, Performans Analizi ve 100 Bazlı Normalizasyon
 @app.get("/api/funds")
-def api_list_funds() -> Dict[str, Any]:
+def api_list_funds(
+    q: Optional[str] = Query(default=None, max_length=120),
+    fund_type: Optional[str] = Query(default=None, max_length=120),
+    sort: str = Query(default="code"),
+    limit: Optional[int] = Query(default=None, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+) -> Dict[str, Any]:
+    norm_sort = (sort or "code").strip().lower()
+    if norm_sort not in ALLOWED_FUND_SORTS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Geçersiz sort parametresi: '{sort}'. "
+                f"Geçerli değerler: {', '.join(ALLOWED_FUND_SORTS)}."
+            ),
+        )
+
     load_snapshot_into_db(only_if_empty_or_incomplete=True)
-    with get_connection() as conn:
-        rows = conn.execute("SELECT fund_code FROM funds ORDER BY fund_code ASC;").fetchall()
-    funds_list = [
-        st for st in (get_fund_stats(r["fund_code"]) for r in rows)
-        if int(st.get("total_days") or 0) > 0
-    ]
+
+    where_clauses = ["l.total_days > 0"]
+    params: List[Any] = []
+
+    q_clean = q.strip() if q and q.strip() else None
+    if q_clean and q_clean.isascii():
+        q_like = f"%{q_clean.lower()}%"
+        where_clauses.append(
+            "(LOWER(f.fund_code) LIKE ? OR LOWER(COALESCE(f.fund_title, '')) LIKE ?)"
+        )
+        params.extend([q_like, q_like])
+
+    ft_clean = fund_type.strip() if fund_type and fund_type.strip() else None
+    if ft_clean and ft_clean.isascii():
+        where_clauses.append("LOWER(COALESCE(f.fund_type, '')) LIKE ?")
+        params.append(f"%{ft_clean.lower()}%")
+
+    where_sql = " AND ".join(where_clauses)
+    sql = f"""
+        WITH real_prices AS (
+            SELECT
+                fp.fund_code,
+                fp.date,
+                fp.price,
+                fp.price_decimal,
+                fp.investor_count,
+                fp.total_value,
+                fp.unit_count,
+                fp.source,
+                fp.verification_status,
+                ROW_NUMBER() OVER (PARTITION BY fp.fund_code ORDER BY fp.date DESC) AS rn_desc,
+                ROW_NUMBER() OVER (PARTITION BY fp.fund_code ORDER BY fp.date ASC) AS rn_asc,
+                COUNT(*) OVER (PARTITION BY fp.fund_code) AS total_days
+            FROM fund_prices fp
+            WHERE {REAL_SOURCE_FILTER_FP_SQL}
+        ),
+        latest AS (
+            SELECT * FROM real_prices WHERE rn_desc = 1
+        ),
+        prev AS (
+            SELECT fund_code, date, price, price_decimal FROM real_prices WHERE rn_desc = 2
+        ),
+        oldest AS (
+            SELECT * FROM real_prices WHERE rn_asc = 1
+        )
+        SELECT
+            f.fund_code,
+            f.fund_title,
+            f.fund_type,
+            l.total_days,
+            o.date AS oldest_date,
+            o.price AS oldest_price,
+            o.price_decimal AS oldest_price_decimal,
+            o.investor_count AS oldest_investor_count,
+            o.total_value AS oldest_total_value,
+            o.unit_count AS oldest_unit_count,
+            o.source AS oldest_source,
+            o.verification_status AS oldest_verification_status,
+            l.date AS newest_date,
+            l.price AS newest_price,
+            l.price_decimal AS newest_price_decimal,
+            l.investor_count AS newest_investor_count,
+            l.total_value AS newest_total_value,
+            l.unit_count AS newest_unit_count,
+            l.source AS newest_source,
+            l.verification_status AS newest_verification_status,
+            p.price AS prev_price,
+            p.price_decimal AS prev_price_decimal
+        FROM funds f
+        INNER JOIN latest l ON l.fund_code = f.fund_code
+        LEFT JOIN prev p ON p.fund_code = f.fund_code
+        LEFT JOIN oldest o ON o.fund_code = f.fund_code
+        WHERE {where_sql}
+        ORDER BY f.fund_code ASC;
+    """
+
+    with closing(get_connection()) as conn:
+        rows = conn.execute(sql, tuple(params)).fetchall()
+
+    q_needle = _tr_lower(q_clean) if q_clean else None
+    ft_needle = _tr_lower(ft_clean) if ft_clean else None
+
+    items: List[Dict[str, Any]] = []
+    for r in rows:
+        code = str(r["fund_code"])
+        title = r["fund_title"] or ""
+        ftype = r["fund_type"] or ""
+
+        if q_needle and q_needle not in _tr_lower(code) and q_needle not in _tr_lower(title):
+            continue
+        if ft_needle and ft_needle not in _tr_lower(ftype):
+            continue
+
+        latest_dec = _price_dec_6(r["newest_price_decimal"], r["newest_price"])
+        oldest_dec = _price_dec_6(r["oldest_price_decimal"], r["oldest_price"])
+        prev_dec = _price_dec_6(r["prev_price_decimal"], r["prev_price"])
+
+        latest_price_str = _fmt_dec(latest_dec, 6)
+        oldest_price_str = _fmt_dec(oldest_dec, 6)
+
+        daily_change_dec: Optional[Decimal] = None
+        daily_change_pct_str: Optional[str] = None
+        if latest_dec is not None and prev_dec is not None and prev_dec > Decimal("0"):
+            daily_change_dec = ((latest_dec - prev_dec) / prev_dec) * Decimal("100")
+            daily_change_pct_str = _fmt_dec(daily_change_dec, 4)
+
+        latest_date = r["newest_date"]
+        _age, is_stale = _compute_age_and_stale(latest_date)
+
+        items.append(
+            {
+                "fund_code": code,
+                "fund_title": r["fund_title"],
+                "fund_type": r["fund_type"],
+                "total_days": int(r["total_days"]),
+                "oldest": {
+                    "date": r["oldest_date"],
+                    "price": r["oldest_price"],
+                    "price_decimal": oldest_price_str,
+                    "investor_count": r["oldest_investor_count"],
+                    "total_value": r["oldest_total_value"],
+                    "unit_count": r["oldest_unit_count"],
+                    "source": r["oldest_source"],
+                    "verification_status": r["oldest_verification_status"],
+                } if r["oldest_date"] else None,
+                "newest": {
+                    "date": latest_date,
+                    "price": r["newest_price"],
+                    "price_decimal": latest_price_str,
+                    "investor_count": r["newest_investor_count"],
+                    "total_value": r["newest_total_value"],
+                    "unit_count": r["newest_unit_count"],
+                    "source": r["newest_source"],
+                    "verification_status": r["newest_verification_status"],
+                } if latest_date else None,
+                "latest_price_decimal": latest_price_str,
+                "latest_date": latest_date,
+                "daily_change_pct": daily_change_pct_str,
+                "is_stale": is_stale,
+                "_price_dec": latest_dec,
+                "_ret_dec": daily_change_dec,
+            }
+        )
+
+    if norm_sort == "code":
+        items.sort(key=lambda x: x["fund_code"])
+    elif norm_sort == "price":
+        items.sort(
+            key=lambda x: (
+                x["_price_dec"] is None,
+                -(x["_price_dec"] if x["_price_dec"] is not None else Decimal("0")),
+                x["fund_code"],
+            )
+        )
+    elif norm_sort == "date":
+        items.sort(key=lambda x: x["fund_code"])
+        items.sort(key=lambda x: x["latest_date"] or "", reverse=True)
+    elif norm_sort == "days":
+        items.sort(key=lambda x: (-x["total_days"], x["fund_code"]))
+    elif norm_sort == "return":
+        items.sort(
+            key=lambda x: (
+                x["_ret_dec"] is None,
+                -(x["_ret_dec"] if x["_ret_dec"] is not None else Decimal("0")),
+                x["fund_code"],
+            )
+        )
+
+    total_count = len(items)
+    sliced = items[offset:] if limit is None else items[offset : offset + limit]
+    for x in sliced:
+        x.pop("_price_dec", None)
+        x.pop("_ret_dec", None)
+
     return {
-        "count": len(funds_list),
-        "funds": funds_list,
+        "count": len(sliced),
+        "total_count": total_count,
+        "funds": sliced,
     }
 
 
@@ -1357,16 +1668,14 @@ def api_get_single_fund_detail(fund_code: str) -> Dict[str, Any]:
     code = fund_code.strip().upper()
     ensure_fund_prices_exist([code])
     stats = get_fund_stats(code)
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         price_rows = conn.execute(
-            """
+            f"""
             SELECT date, price, price_decimal, investor_count, total_value, unit_count,
                    source, verification_status
             FROM fund_prices
             WHERE fund_code = ?
-              AND UPPER(COALESCE(source, '')) NOT LIKE '%FALLBACK%'
-              AND UPPER(COALESCE(source, '')) NOT LIKE '%SEED%'
-              AND UPPER(COALESCE(source, '')) NOT LIKE '%SYNTHETIC%'
+              AND {REAL_SOURCE_FILTER_SQL}
             ORDER BY date ASC;
             """,
             (code,),
@@ -1383,19 +1692,238 @@ def api_get_single_fund_detail(fund_code: str) -> Dict[str, Any]:
     formatted_prices: List[Dict[str, Any]] = []
     for r in price_rows:
         item = dict(r)
-        p_dec_raw = item.get("price_decimal")
-        if not p_dec_raw and item.get("price") is not None:
-            try:
-                from decimal import ROUND_HALF_UP
-                p_dec_raw = f"{Decimal(str(item['price'])).quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP):.6f}"
-            except Exception:
-                p_dec_raw = str(item["price"])
-        item["price_decimal"] = str(p_dec_raw) if p_dec_raw is not None else None
+        p_dec = _price_dec_6(item.get("price_decimal"), item.get("price"))
+        item["price_decimal"] = _fmt_dec(p_dec, 6) if p_dec is not None else (
+            str(item["price_decimal"]) if item.get("price_decimal") is not None else None
+        )
         formatted_prices.append(item)
+
+    if stats.get("newest"):
+        nd = _price_dec_6(stats["newest"].get("price_decimal"), stats["newest"].get("price"))
+        stats["newest"]["price_decimal"] = _fmt_dec(nd, 6)
+    if stats.get("oldest"):
+        od = _price_dec_6(stats["oldest"].get("price_decimal"), stats["oldest"].get("price"))
+        stats["oldest"]["price_decimal"] = _fmt_dec(od, 6)
 
     return {
         **stats,
         "prices": formatted_prices,
+    }
+
+
+@app.get("/api/funds/{fund_code}/chart")
+def api_get_fund_chart(
+    fund_code: str,
+    range_param: str = Query(default="1y", alias="range"),
+    start_date: Optional[str] = Query(default=None),
+    end_date: Optional[str] = Query(default=None),
+) -> Dict[str, Any]:
+    """
+    Salt-okunur (canlı TEFAS çağrısı yapmayan) fon grafik ve özet serisi uç noktası.
+    Tüm fiyat, fark, getiri ve max drawdown hesapları saf Decimal (ROUND_HALF_UP) ile yapılır.
+    """
+    code = fund_code.strip().upper()
+    norm_range = (range_param or "1y").strip().lower()
+    if norm_range not in CHART_RANGES:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Geçersiz range parametresi: '{range_param}'. "
+                f"Geçerli değerler: {', '.join(CHART_RANGES)}."
+            ),
+        )
+
+    valid_start = _validate_iso_date(start_date, "start_date")
+    valid_end = _validate_iso_date(end_date, "end_date")
+    if valid_start and valid_end and valid_start > valid_end:
+        raise HTTPException(
+            status_code=400,
+            detail="start_date, end_date tarihinden büyük olamaz.",
+        )
+
+    with closing(get_connection()) as conn:
+        fund_row = conn.execute(
+            "SELECT fund_code, fund_title, fund_type FROM funds WHERE fund_code = ?;",
+            (code,),
+        ).fetchone()
+        all_rows_raw = conn.execute(
+            f"""
+            SELECT date, price, price_decimal, total_value, unit_count,
+                   investor_count, source, verification_status
+            FROM fund_prices
+            WHERE fund_code = ?
+              AND {REAL_SOURCE_FILTER_SQL}
+            ORDER BY date ASC;
+            """,
+            (code,),
+        ).fetchall()
+
+    all_rows: List[Dict[str, Any]] = []
+    for r in all_rows_raw:
+        p_dec = _price_dec_6(r["price_decimal"], r["price"])
+        if p_dec is None or p_dec <= Decimal("0"):
+            continue
+        all_rows.append(
+            {
+                "date": str(r["date"])[:10],
+                "price_dec": p_dec,
+                "total_value_dec": _to_decimal(r["total_value"]),
+                "unit_count_dec": _to_decimal(r["unit_count"]),
+                "investor_count": int(r["investor_count"]) if r["investor_count"] is not None else None,
+                "source": r["source"],
+                "verification_status": r["verification_status"],
+            }
+        )
+
+    if not all_rows:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "DATA_UNAVAILABLE",
+                "fund_code": code,
+                "message": f"{code} fonu için doğrulanmış gerçek TEFAS/DB verisi bulunamadı.",
+            },
+        )
+
+    overall_latest = all_rows[-1]
+    overall_prev = all_rows[-2] if len(all_rows) >= 2 else None
+    overall_latest_dt = datetime.strptime(overall_latest["date"], "%Y-%m-%d").date()
+
+    if valid_start or valid_end:
+        effective_range = "custom"
+        window_indices = [
+            idx for idx, row in enumerate(all_rows)
+            if (not valid_start or row["date"] >= valid_start)
+            and (not valid_end or row["date"] <= valid_end)
+        ]
+    else:
+        effective_range = norm_range
+        cutoff_str: Optional[str] = None
+        if norm_range == "1w":
+            cutoff_str = (overall_latest_dt - timedelta(days=7)).isoformat()
+        elif norm_range == "1m":
+            cutoff_str = (overall_latest_dt - timedelta(days=30)).isoformat()
+        elif norm_range == "3m":
+            cutoff_str = (overall_latest_dt - timedelta(days=90)).isoformat()
+        elif norm_range == "6m":
+            cutoff_str = (overall_latest_dt - timedelta(days=182)).isoformat()
+        elif norm_range == "ytd":
+            cutoff_str = f"{overall_latest_dt.year:04d}-01-01"
+        elif norm_range == "1y":
+            cutoff_str = (overall_latest_dt - timedelta(days=365)).isoformat()
+        window_indices = [
+            idx for idx, row in enumerate(all_rows)
+            if cutoff_str is None or row["date"] >= cutoff_str
+        ]
+
+    if not window_indices:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "DATA_UNAVAILABLE",
+                "fund_code": code,
+                "message": f"{code} fonu için seçilen tarih aralığında doğrulanmış veri bulunamadı.",
+            },
+        )
+
+    first_idx = window_indices[0]
+    first_row = all_rows[first_idx]
+    first_price_dec: Decimal = first_row["price_dec"]
+
+    points: List[Dict[str, Any]] = []
+    period_high_price = first_price_dec
+    period_high_date = first_row["date"]
+    period_low_price = first_price_dec
+    period_low_date = first_row["date"]
+    running_peak = first_price_dec
+    max_drawdown = Decimal("0")
+
+    for idx in window_indices:
+        cur = all_rows[idx]
+        cur_price: Decimal = cur["price_dec"]
+        prev_row = all_rows[idx - 1] if idx > 0 else None
+
+        daily_abs_str: Optional[str] = None
+        daily_pct_str: Optional[str] = None
+        if prev_row is not None and prev_row["price_dec"] > Decimal("0"):
+            d_abs = cur_price - prev_row["price_dec"]
+            d_pct = (d_abs / prev_row["price_dec"]) * Decimal("100")
+            daily_abs_str = _fmt_dec(d_abs, 6)
+            daily_pct_str = _fmt_dec(d_pct, 4)
+
+        cum_pct = ((cur_price - first_price_dec) / first_price_dec) * Decimal("100")
+
+        if cur_price > period_high_price:
+            period_high_price = cur_price
+            period_high_date = cur["date"]
+        if cur_price < period_low_price:
+            period_low_price = cur_price
+            period_low_date = cur["date"]
+        if cur_price > running_peak:
+            running_peak = cur_price
+        if running_peak > Decimal("0"):
+            dd = ((cur_price - running_peak) / running_peak) * Decimal("100")
+            if dd < max_drawdown:
+                max_drawdown = dd
+
+        points.append(
+            {
+                "date": cur["date"],
+                "price_decimal": _fmt_dec(cur_price, 6),
+                "daily_change_abs": daily_abs_str,
+                "daily_change_pct": daily_pct_str,
+                "cumulative_return_pct": _fmt_dec(cum_pct, 4),
+                "total_value": _fmt_dec(cur["total_value_dec"], 2),
+                "unit_count": _fmt_dec(cur["unit_count_dec"], 6),
+                "investor_count": cur["investor_count"],
+                "source": cur["source"],
+                "verification_status": cur["verification_status"],
+            }
+        )
+
+    last_row = all_rows[window_indices[-1]]
+    period_return_abs = last_row["price_dec"] - first_price_dec
+    period_return_pct = (period_return_abs / first_price_dec) * Decimal("100")
+
+    overall_daily_abs_str: Optional[str] = None
+    overall_daily_pct_str: Optional[str] = None
+    if overall_prev is not None and overall_prev["price_dec"] > Decimal("0"):
+        o_abs = overall_latest["price_dec"] - overall_prev["price_dec"]
+        o_pct = (o_abs / overall_prev["price_dec"]) * Decimal("100")
+        overall_daily_abs_str = _fmt_dec(o_abs, 6)
+        overall_daily_pct_str = _fmt_dec(o_pct, 4)
+
+    data_age_days, is_stale = _compute_age_and_stale(overall_latest["date"])
+
+    return {
+        "fund_code": code,
+        "fund_title": fund_row["fund_title"] if fund_row else None,
+        "fund_type": fund_row["fund_type"] if fund_row else None,
+        "range": effective_range,
+        "points": points,
+        "summary": {
+            "latest_date": overall_latest["date"],
+            "latest_price_decimal": _fmt_dec(overall_latest["price_dec"], 6),
+            "previous_date": overall_prev["date"] if overall_prev else None,
+            "previous_price_decimal": _fmt_dec(overall_prev["price_dec"], 6) if overall_prev else None,
+            "daily_change_abs": overall_daily_abs_str,
+            "daily_change_pct": overall_daily_pct_str,
+            "period_start_date": first_row["date"],
+            "period_end_date": last_row["date"],
+            "period_start_price": _fmt_dec(first_price_dec, 6),
+            "period_end_price": _fmt_dec(last_row["price_dec"], 6),
+            "period_return_abs": _fmt_dec(period_return_abs, 6),
+            "period_return_pct": _fmt_dec(period_return_pct, 4),
+            "period_high_price": _fmt_dec(period_high_price, 6),
+            "period_high_date": period_high_date,
+            "period_low_price": _fmt_dec(period_low_price, 6),
+            "period_low_date": period_low_date,
+            "max_drawdown_pct": _fmt_dec(max_drawdown, 4),
+            "trading_days_count": len(points),
+            "data_age_days": data_age_days,
+            "is_stale": is_stale,
+            "available_ranges": list(CHART_RANGES),
+        },
     }
 
 
@@ -1504,7 +2032,7 @@ def api_export_analytics_xlsx(req: AnalyticsCompareRequest) -> StreamingResponse
 
     # Seçilen fonların günlük birim pay fiyatlarını SQLite'tan çek
     raw_prices_by_date: Dict[str, Dict[str, float]] = {}
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         placeholders = ",".join("?" for _ in codes)
         rows = conn.execute(
             f"""
@@ -1682,7 +2210,7 @@ def api_simulate_basket(req: BasketSimulateRequest) -> Dict[str, Any]:
 
 @app.get("/api/baskets")
 def api_list_saved_baskets() -> Dict[str, Any]:
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         rows = conn.execute(
             "SELECT id FROM virtual_baskets ORDER BY id DESC;"
         ).fetchall()
@@ -2059,7 +2587,7 @@ def api_admin_upsert_survey_question(
     _token: str = Depends(verify_admin_token),
 ) -> Dict[str, Any]:
     """Admin Paneli — Yeni anket sorusu ekler veya günceller."""
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         if req.id:
             conn.execute(
                 """
@@ -2109,7 +2637,7 @@ def api_admin_delete_survey_question(
     _token: str = Depends(verify_admin_token),
 ) -> Dict[str, Any]:
     """Admin Paneli — Anket sorusunu siler veya pasife alır."""
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         conn.execute("UPDATE survey_questions SET is_active = 0 WHERE id = ?;", (qid,))
         conn.commit()
     return {"status": "DEACTIVATED", "question_id": qid}
@@ -2149,10 +2677,117 @@ def api_update_economic_settings(
 
 # --- SİSTEM SAĞLIĞI & FULL DB BACKUP / RESTORE ---
 
+@app.get("/api/admin/system/health")
+def api_admin_system_health(
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Yönetici korumalı detaylı veritabanı, WAL, indeks, karantina ve veri hattı sağlık raporu."""
+    try:
+        with closing(get_connection()) as conn:
+            wal_row = conn.execute("PRAGMA journal_mode;").fetchone()
+            wal_mode = str(wal_row[0]).lower() if wal_row and wal_row[0] is not None else "unknown"
+
+            existing_tables = {
+                str(r[0])
+                for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table';"
+                ).fetchall()
+            }
+            existing_indexes = {
+                str(r[0])
+                for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='index';"
+                ).fetchall()
+            }
+
+            tables_info: Dict[str, Dict[str, Any]] = {}
+            for tbl in HEALTH_TRACKED_TABLES:
+                exists = tbl in existing_tables
+                row_count = 0
+                if exists:
+                    row = conn.execute(f"SELECT COUNT(*) FROM {tbl};").fetchone()
+                    row_count = int(row[0]) if row else 0
+                tables_info[tbl] = {"exists": exists, "row_count": row_count}
+
+            indexes_info: Dict[str, bool] = {
+                idx_name: (idx_name in existing_indexes)
+                for idx_name in REQUIRED_COMPOSITE_INDEXES
+            }
+
+            last_successful_pipeline_at: Optional[str] = None
+            if "pipeline_runs" in existing_tables:
+                pr_row = conn.execute(
+                    """
+                    SELECT COALESCE(finished_at, started_at) AS ts
+                    FROM pipeline_runs
+                    WHERE status IN ('COMPLETED', 'COMPLETED_WITH_WARNINGS')
+                    ORDER BY COALESCE(finished_at, started_at) DESC
+                    LIMIT 1;
+                    """
+                ).fetchone()
+                if pr_row and pr_row["ts"]:
+                    last_successful_pipeline_at = str(pr_row["ts"])
+
+            open_quarantine_count = 0
+            if "fund_prices_quarantine" in existing_tables:
+                q_row = conn.execute(
+                    """
+                    SELECT COUNT(*) FROM fund_prices_quarantine
+                    WHERE resolution_status = 'OPEN';
+                    """
+                ).fetchone()
+                open_quarantine_count = int(q_row[0]) if q_row else 0
+
+            verified_funds_count = 0
+            if "fund_prices" in existing_tables:
+                vf_row = conn.execute(
+                    f"""
+                    SELECT COUNT(DISTINCT fund_code)
+                    FROM fund_prices
+                    WHERE verification_status = 'VERIFIED'
+                      AND {REAL_SOURCE_FILTER_SQL};
+                    """
+                ).fetchone()
+                verified_funds_count = int(vf_row[0]) if vf_row else 0
+
+        core_required = (
+            "funds",
+            "fund_prices",
+            "fund_price_audit_logs",
+            "audit_runs",
+            "audit_findings",
+            "pipeline_runs",
+            "pipeline_step_logs",
+            "fund_prices_staging",
+            "fund_prices_quarantine",
+            "price_revision_logs",
+        )
+        all_tables_ok = all(tables_info[t]["exists"] for t in core_required)
+        all_indexes_ok = all(indexes_info.values())
+        status = "HEALTHY" if (all_tables_ok and all_indexes_ok) else "DEGRADED"
+
+        return {
+            "status": status,
+            "db_engine": "sqlite",
+            "wal_mode": wal_mode,
+            "tables": tables_info,
+            "indexes": indexes_info,
+            "last_successful_pipeline_at": last_successful_pipeline_at,
+            "open_quarantine_count": open_quarantine_count,
+            "verified_funds_count": verified_funds_count,
+            "checked_at": datetime.now(timezone.utc).isoformat(),
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Sistem sağlık kontrolü başarısız: {exc}",
+        ) from exc
+
+
 @app.get("/api/system/health-detail")
 def api_get_system_health_detail() -> Dict[str, Any]:
     """Tüm API uç noktalarının, veritabanının ve senkronizasyon motorunun sağlık durumunu raporlar."""
-    with get_connection() as conn:
+    with closing(get_connection()) as conn:
         f_cnt = conn.execute("SELECT COUNT(*) as c FROM funds;").fetchone()["c"]
         p_cnt = conn.execute("SELECT COUNT(*) as c FROM fund_prices;").fetchone()["c"]
         b_cnt = conn.execute("SELECT COUNT(*) as c FROM bulletins;").fetchone()["c"]
@@ -2412,6 +3047,50 @@ def api_admin_list_audit_logs(
         limit=limit,
     )
     return {"count": len(items), "items": items}
+
+
+class SchedulerToggleRequest(BaseModel):
+    enabled: bool
+
+
+@app.get("/api/admin/scheduler/status")
+def api_admin_scheduler_status(
+    _token: str = Depends(verify_admin_token),
+):
+    """Hafta içi otomatik 14 adımlı veri hattı zamanlayıcısının durumunu döndürür."""
+    try:
+        return JSONResponse(
+            status_code=200,
+            content=weekday_scheduler.get_status(),
+            headers={"Cache-Control": "no-store"},
+        )
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={"detail": f"Zamanlayıcı durumu alınamadı: {exc}"},
+            headers={"Cache-Control": "no-store"},
+        )
+
+
+@app.post("/api/admin/scheduler/toggle")
+def api_admin_scheduler_toggle(
+    req: SchedulerToggleRequest,
+    _token: str = Depends(verify_admin_token),
+):
+    """Hafta içi otomatik 14 adımlı veri hattı zamanlayıcısını açar veya kapatır (kalıcı)."""
+    try:
+        updated = weekday_scheduler.set_enabled(req.enabled)
+        return JSONResponse(
+            status_code=200,
+            content=updated,
+            headers={"Cache-Control": "no-store"},
+        )
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={"detail": f"Zamanlayıcı durumu güncellenemedi: {exc}"},
+            headers={"Cache-Control": "no-store"},
+        )
 
 
 # ─── BAĞIMSIZ TEFAS AUDIT AGENT RAPOR & KONTROLLÜ DÜZELTME UÇLARI ───

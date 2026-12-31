@@ -242,7 +242,7 @@ def load_snapshot_into_db(
     if not funds_list and not prices_map:
         return {"loaded": False, "reason": "SNAPSHOT_EMPTY", "inserted_prices": 0}
 
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         existing_price_cnt = conn.execute(
             "SELECT COUNT(*) AS c FROM fund_prices;"
         ).fetchone()["c"]

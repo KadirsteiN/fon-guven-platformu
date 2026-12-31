@@ -6,7 +6,7 @@ import type {
   ApplyFixesDryRunResponse,
   ApplyFixesLiveResponse,
 } from "@/types/auditReports";
-import { formatDecimalExact } from "@/lib/auditDecimalFormat";
+import { formatExactDecimalPrice } from "@/lib/auditDecimalFormat";
 
 export type FixModalMode = "dry_run" | "confirm" | "result";
 
@@ -135,11 +135,11 @@ export default function AuditFixModal({
                           </td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums text-[#737373] dark:text-[#7b8696]">
                             {item.previous_db_price
-                              ? `${formatDecimalExact(item.previous_db_price)} (${item.previous_db_date || "-"})`
+                              ? `${formatExactDecimalPrice(item.previous_db_price)} (${item.previous_db_date || "-"})`
                               : "Kayıt yok"}
                           </td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums text-[#16794a] dark:text-[#4cc38a] font-medium">
-                            {formatDecimalExact(item.price)} ({item.date})
+                            {formatExactDecimalPrice(item.price)} ({item.date})
                           </td>
                         </tr>
                       ))}

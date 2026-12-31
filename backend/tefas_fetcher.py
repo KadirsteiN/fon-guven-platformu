@@ -12,6 +12,7 @@ Kurallar (PROJECT_RULES.md):
   (backoff) uygulayarak gerçek veriyi çeker.
 """
 
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple, Union
@@ -337,7 +338,7 @@ def fetch_tefas_history(
 
         if legacy_resp.status_code == 200 and "application/json" in legacy_resp.headers.get("Content-Type", "").lower():
             try:
-                legacy_json = legacy_resp.json()
+                legacy_json = json.loads(legacy_resp.text, parse_float=Decimal, parse_int=Decimal)
                 if isinstance(legacy_json, dict) and "data" in legacy_json:
                     raw_rows = legacy_json.get("data") or []
                 else:
@@ -482,10 +483,10 @@ def fetch_tefas_history(
             "fund_code": fund_code,
             "date": parsed_date,
             "price": float(parsed_price_dec),
-            "price_decimal": str(parsed_price_dec),
+            "price_decimal": f"{parsed_price_dec.quantize(PRICE_QUANT):.6f}",
             "investor_count": _to_int(raw_kisi),
             "total_value": float(parsed_total_dec) if parsed_total_dec is not None else None,
-            "unit_count": str(parsed_unit_dec) if parsed_unit_dec is not None else None,
+            "unit_count": f"{parsed_unit_dec.quantize(PRICE_QUANT):.6f}" if parsed_unit_dec is not None else None,
             "source": "TEFAS_API",
             "verification_status": "VERIFIED",
             "last_run_id": sync_run_id,
@@ -877,10 +878,10 @@ def fetch_multiple_tefas_funds_bulk(
                 "fund_code": code,
                 "date": parsed_date,
                 "price": float(parsed_price_dec),
-                "price_decimal": str(parsed_price_dec),
+                "price_decimal": f"{parsed_price_dec.quantize(PRICE_QUANT):.6f}",
                 "investor_count": _to_int(raw_kisi),
                 "total_value": float(parsed_total_dec) if parsed_total_dec is not None else None,
-                "unit_count": str(parsed_unit_dec) if parsed_unit_dec is not None else None,
+                "unit_count": f"{parsed_unit_dec.quantize(PRICE_QUANT):.6f}" if parsed_unit_dec is not None else None,
                 "source": "TEFAS_API",
                 "verification_status": "VERIFIED",
                 "last_run_id": bulk_run_id,
@@ -1081,7 +1082,7 @@ def ensure_fund_prices_exist(
         return []
 
     missing_codes: List[str] = []
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         for code in cleaned:
             total_row = conn.execute(
                 "SELECT COUNT(*) as c FROM fund_prices WHERE fund_code = ?;",

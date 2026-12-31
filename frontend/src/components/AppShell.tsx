@@ -132,12 +132,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  // Landing (/) ve admin girişi tam ekran: kabuk (yan menü / üst bar) yok
+  // Landing (/), admin girişi ve yönetim paneli kendi tam ekran kabuğunu kullanır.
   const isLanding = pathname === "/";
   const isAdminLogin = pathname === "/admin/login";
   const isAdmin = pathname.startsWith("/admin");
 
-  if (isLanding || isAdminLogin) {
+  if (isLanding || isAdminLogin || isAdmin) {
     return (
       <div className="min-h-screen bg-[#f6f6f3] dark:bg-[#0b1018] text-[#171717] dark:text-[#e8ebf0]">
         {children}

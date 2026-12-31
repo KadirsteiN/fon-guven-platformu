@@ -168,7 +168,7 @@ def check_source_allowlist(candidates: Sequence[StagingCandidate]) -> Tuple[int,
     passed = 0
     failed = 0
     for c in candidates:
-        src_upper = c.source.upper()
+        src_upper = str(c.source or "").strip().upper()
         if is_synthetic_source(src_upper) or src_upper not in APPROVED_SOURCES:
             c.fail(5, "source_allowlist", "CRITICAL", f"Onaylanmamış veya sentetik kaynak reddedildi: {c.source!r}")
             failed += 1
@@ -209,6 +209,10 @@ def check_internal_math(candidates: Sequence[StagingCandidate]) -> Tuple[int, in
         if c.price_decimal is None or c.total_value_decimal is None or c.unit_count_decimal is None:
             failed += 1
             continue
+        if c.price_decimal <= Decimal("0"):
+            c.fail(7, "internal_math_check", "CRITICAL", "price_decimal <= 0")
+            failed += 1
+            continue
         if c.unit_count_decimal <= Decimal("0"):
             c.fail(7, "internal_math_check", "CRITICAL", "unit_count <= 0")
             failed += 1
@@ -219,8 +223,7 @@ def check_internal_math(candidates: Sequence[StagingCandidate]) -> Tuple[int, in
             continue
         implied = (c.total_value_decimal / c.unit_count_decimal).quantize(PRICE_QUANT, rounding=ROUND_HALF_UP)
         abs_diff = abs(implied - c.price_decimal).quantize(PRICE_QUANT, rounding=ROUND_HALF_UP)
-        pct_diff = (abs_diff / c.price_decimal).quantize(PCT_QUANT, rounding=ROUND_HALF_UP) if c.price_decimal > 0 else Decimal("0")
-        if abs_diff > MATH_ROUNDING_TOLERANCE and (abs_diff > Decimal("0.001000") or pct_diff > Decimal("0.001000")):
+        if abs_diff > MATH_ROUNDING_TOLERANCE:
             c.fail(
                 7,
                 "internal_math_check",

@@ -5,15 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
-  ArrowLeft,
   Eye,
   FilterX,
-  Lock,
   RefreshCw,
   Search,
-  ShieldAlert,
   Wrench,
 } from "lucide-react";
+import AdminShell from "@/components/admin/AdminShell";
 import type {
   ApplyFixesDryRunResponse,
   ApplyFixesLiveResponse,
@@ -28,7 +26,7 @@ import {
 } from "@/lib/auditReportsApi";
 import {
   formatAuditDateTimeTR,
-  formatDecimalExact,
+  formatExactDecimalPrice,
   formatPercentExact,
   formatWindowLabelTR,
   isFindingFixable,
@@ -306,70 +304,26 @@ export default function AuditReportsView() {
       activeRun.status === "PAUSED_CIRCUIT_BREAKER");
 
   return (
-    <div className="space-y-5 pb-24">
-      {/* Üst Başlık */}
-      <div className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 font-medium text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Admin Paneline Dön</span>
-            </Link>
-            <span className="text-black/20 dark:text-white/20">·</span>
-            <Link
-              href="/admin/pipeline"
-              className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
-            >
-              <span>Veri Hattı &amp; Canlı Doğrulama</span>
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.6} />
-            <h1 className="text-xl font-semibold tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">
-              TEFAS Denetim Raporları
-            </h1>
-          </div>
-          <p className="text-xs text-[#525252] dark:text-[#9aa4b2]">
-            Bağımsız 3 noktalı doğrulama (TEFAS · DB · API), kesin Decimal(6) karşılaştırma ve onaylı düzeltme merkezi.
-          </p>
-        </div>
-
+    <AdminShell
+      title="TEFAS Denetim Raporları"
+      subtitle="Bağımsız 3 noktalı doğrulama (TEFAS · DB · API), kesin 6 haneli karşılaştırma ve onaylı düzeltme merkezi."
+      authError={authError}
+      actions={
         <button
           type="button"
           onClick={() => void handleRefreshAll()}
           disabled={loadingRuns || loadingDetail}
-          className="h-9 px-3.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-[#f6f6f3] dark:bg-[#0b1018] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-xs font-medium text-[#171717] dark:text-[#e8ebf0] inline-flex items-center gap-1.5 self-start shrink-0 disabled:opacity-50 transition-colors"
+          className="h-8 px-3 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-white dark:bg-[#101722] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] text-xs font-medium text-[#171717] dark:text-[#e8ebf0] inline-flex items-center gap-1.5 disabled:opacity-50 transition-colors"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${loadingRuns || loadingDetail ? "animate-spin" : ""}`}
           />
           <span>Yenile</span>
         </button>
-      </div>
-
-      {/* 401/403 Yetki Hatası */}
-      {authError && (
-        <div className="p-6 rounded-xl border border-[#b42318]/30 bg-[#b42318]/[0.06] space-y-3">
-          <div className="flex items-start gap-2.5 text-[#b42318] dark:text-[#f0706a]">
-            <Lock className="w-5 h-5 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h2 className="text-sm font-semibold">Yönetici Yetkisi Gerekli</h2>
-              <p className="text-xs">{authError}</p>
-            </div>
-          </div>
-          <Link
-            href="/admin/login"
-            className="inline-flex items-center h-9 px-4 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-medium transition-colors"
-          >
-            Admin Girişine Git
-          </Link>
-        </div>
-      )}
-
-      {/* Genel Ağ/API Hatası */}
+      }
+    >
+      <div className="space-y-5 pb-24">
+        {/* Genel Ağ/API Hatası */}
       {!authError && errorMsg && (
         <div className="p-4 rounded-xl border border-[#b42318]/30 bg-[#b42318]/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2 text-xs text-[#b42318] dark:text-[#f0706a]">
@@ -407,14 +361,19 @@ export default function AuditReportsView() {
           ) : runs.length === 0 && !errorMsg ? (
             <div className="p-8 rounded-xl border border-dashed border-black/[0.15] dark:border-white/[0.15] bg-white dark:bg-[#101722] text-center space-y-2">
               <p className="text-sm font-medium text-[#171717] dark:text-[#e8ebf0]">
-                Henüz kayıtlı denetim raporu bulunmuyor.
+                Henüz denetim turu çalışmadı
               </p>
               <p className="text-xs text-[#737373] dark:text-[#7b8696]">
-                İlk raporu üretmek için backend üzerinde TEFAS Audit Agent çalıştırın:
+                İlk raporu üretmek için backend üzerinde denetim ajanını çalıştırın veya 14 Adımlı Kontrol Odası üzerinden doğrulama başlatın.
               </p>
-              <code className="inline-block px-3 py-1.5 rounded-lg bg-[#f6f6f3] dark:bg-[#0b1018] text-[11px] font-mono text-[#171717] dark:text-[#cbd5e1]">
-                python tefas_audit_agent.py --window afternoon --api-base-url http://127.0.0.1:8000
-              </code>
+              <div className="pt-1">
+                <Link
+                  href="/admin/pipeline"
+                  className="inline-flex items-center h-8 px-3 rounded-lg border border-black/[0.12] dark:border-white/[0.12] text-xs font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:bg-[#1d4ed8]/[0.06]"
+                >
+                  14 Adımlı Kontrol Odasına Git
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="flex gap-3 overflow-x-auto pb-2" data-lenis-prevent>
@@ -812,7 +771,7 @@ export default function AuditReportsView() {
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
                           <div className="text-[#171717] dark:text-[#e8ebf0]">
-                            {formatDecimalExact(finding.tefas_price)}
+                            {formatExactDecimalPrice(finding.tefas_price)}
                           </div>
                           <div className="text-[10.5px] text-[#737373] dark:text-[#7b8696]">
                             {finding.tefas_date || "-"}
@@ -827,7 +786,7 @@ export default function AuditReportsView() {
                             }
                           >
                             {finding.db_price
-                              ? formatDecimalExact(finding.db_price)
+                              ? formatExactDecimalPrice(finding.db_price)
                               : "Kayıt yok"}
                           </div>
                           <div className="text-[10.5px] text-[#737373] dark:text-[#7b8696]">
@@ -843,7 +802,7 @@ export default function AuditReportsView() {
                             }
                           >
                             {finding.api_price
-                              ? formatDecimalExact(finding.api_price)
+                              ? formatExactDecimalPrice(finding.api_price)
                               : "404 / Yok"}
                           </div>
                           <div className="text-[10.5px] text-[#737373] dark:text-[#7b8696]">
@@ -852,7 +811,7 @@ export default function AuditReportsView() {
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-[#171717] dark:text-[#e8ebf0]">
                           {finding.abs_diff
-                            ? formatDecimalExact(finding.abs_diff)
+                            ? formatExactDecimalPrice(finding.abs_diff)
                             : "-"}
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-[#171717] dark:text-[#e8ebf0]">
@@ -952,6 +911,7 @@ export default function AuditReportsView() {
         onProceedToConfirm={() => setFixModalMode("confirm")}
         onConfirmExecute={(by) => void handleConfirmExecute(by)}
       />
-    </div>
+      </div>
+    </AdminShell>
   );
 }

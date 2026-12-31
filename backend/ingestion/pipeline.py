@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 from decimal import Decimal
+import json
 from pathlib import Path
 import threading
 import time
@@ -74,7 +75,7 @@ def _default_local_api_readback(fund_code: str) -> Optional[Dict[str, Any]]:
     resp = client.get(f"/api/funds/{fund_code}")
     if resp.status_code != 200:
         return {"_error": f"HTTP {resp.status_code}"}
-    return resp.json()
+    return json.loads(resp.text, parse_float=Decimal, parse_int=Decimal)
 
 
 def _extract_latest_api_price(payload: Optional[Dict[str, Any]]) -> Tuple[Optional[str], Optional[str]]:
@@ -100,6 +101,7 @@ def run_ingestion_pipeline(
     api_readback_fetcher: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
     canary_funds: Sequence[str] = DEFAULT_CANARY_FUNDS,
     min_bulk_volume: int = 1,
+    completed_chunks: Optional[Sequence[str]] = None,
     today_date: Optional[date] = None,
     db_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
@@ -123,6 +125,14 @@ def run_ingestion_pipeline(
         )
     else:
         update_pipeline_run(active_run_id, status="RUNNING", db_path=db_path)
+
+    resume_completed: List[str] = []
+    if completed_chunks is not None:
+        resume_completed = list(dict.fromkeys(str(x).strip() for x in completed_chunks if str(x).strip()))
+    elif existing_detail:
+        prior_chunks = (existing_detail.get("run") or {}).get("summary", {}).get("completed_chunks")
+        if isinstance(prior_chunks, list):
+            resume_completed = list(dict.fromkeys(str(x).strip() for x in prior_chunks if str(x).strip()))
 
     own_client = False
     client = bulk_client
@@ -188,12 +198,17 @@ def run_ingestion_pipeline(
         # ─── ADIM 1: session_waf_check ───
         t0 = _begin_step(1)
         fetch_mode = "backfill" if norm_mode == "backfill" else "daily"
-        batch: BulkFetchBatch = client.fetch_bulk(
-            mode=fetch_mode,
-            days=days,
-            target_date=target_date,
-            expected_funds=eff_funds or None,
-        )
+        fetch_kwargs: Dict[str, Any] = {
+            "mode": fetch_mode,
+            "days": days,
+            "target_date": target_date,
+            "expected_funds": eff_funds or None,
+        }
+        if resume_completed:
+            fetch_kwargs["completed_chunks"] = resume_completed
+        batch: BulkFetchBatch = client.fetch_bulk(**fetch_kwargs)
+        batch_completed = list(getattr(batch, "completed_chunks", None) or resume_completed)
+        batch_failed = list(getattr(batch, "failed_chunks", None) or [])
         if batch.status == "SOURCE_BLOCKED":
             _end_step(
                 1,
@@ -210,6 +225,8 @@ def run_ingestion_pipeline(
                     "error_message": batch.error_message,
                     "block_reason": batch.block_reason,
                     "session_refreshed": batch.session_refreshed,
+                    "completed_chunks": batch_completed,
+                    "failed_chunks": batch_failed,
                 },
             )
             _skip_remaining(2, "Adım 1 WAF/kaynak engeli nedeniyle atlandı.")
@@ -219,7 +236,11 @@ def run_ingestion_pipeline(
                 date_from=batch.date_from,
                 date_to=batch.date_to,
                 finished_at=_utc_now(),
-                summary_json={"block_reason": batch.block_reason},
+                summary_json={
+                    "block_reason": batch.block_reason,
+                    "completed_chunks": batch_completed,
+                    "failed_chunks": batch_failed,
+                },
                 db_path=db_path,
             )
             return get_pipeline_run_detail(active_run_id, db_path=db_path) or {}
@@ -236,22 +257,32 @@ def run_ingestion_pipeline(
             active_run_id,
             date_from=batch.date_from,
             date_to=batch.date_to,
+            summary_json={
+                "completed_chunks": batch_completed,
+                "failed_chunks": batch_failed,
+            },
             db_path=db_path,
         )
+        s1_is_partial = batch.status == "PARTIAL" or bool(batch_failed)
         _end_step(
             1,
             t0,
-            "PASSED",
+            "WARNING" if s1_is_partial else "PASSED",
             checked=len(batch.fund_types_queried) or 1,
-            passed=len(batch.fund_types_queried) or 1,
-            failed=0,
-            message=f"Oturum ısıtıldı, {len(raw_rows)} toplu satır alındı.",
+            passed=max(0, (len(batch.fund_types_queried) or 1) - len(batch_failed)),
+            failed=len(batch_failed),
+            message=(
+                f"Oturum ısıtıldı, {len(raw_rows)} toplu satır alındı "
+                f"(tamamlanan chunk={len(batch_completed)}, başarısız={len(batch_failed)})."
+            ),
             evidence={
                 "http_status": batch.http_status,
                 "fund_types_queried": batch.fund_types_queried,
                 "session_refreshed": batch.session_refreshed,
                 "raw_row_count": len(raw_rows),
                 "missing_retried": batch.missing_retried,
+                "completed_chunks": batch_completed,
+                "failed_chunks": batch_failed,
             },
         )
 
@@ -564,10 +595,15 @@ def run_ingestion_pipeline(
             )
         else:
             published_count = atomic_publish_clean_rows(active_run_id, clean_candidates, db_path=db_path)
-            # Yayınlanan temiz fonlardan örneklem + kritik kanarya read-back doğrulaması
+            # Yayınlanan temiz fonlardan her fonun en güncel tarihli satırı + kritik kanarya read-back doğrulaması
+            latest_by_code: Dict[str, StagingCandidate] = {}
+            for c in clean_candidates:
+                prev_c = latest_by_code.get(c.fund_code)
+                if prev_c is None or c.date > prev_c.date:
+                    latest_by_code[c.fund_code] = c
             rb_targets: List[StagingCandidate] = []
             seen_rb: set[str] = set()
-            for c in clean_candidates:
+            for c in latest_by_code.values():
                 if c.fund_code in seen_rb:
                     continue
                 if c.fund_code in canary_funds or len(rb_targets) < 10:
@@ -618,6 +654,8 @@ def run_ingestion_pipeline(
                 "quarantined_count": len(quarantined_candidates),
                 "published_count": published_count,
                 "revisions_count": len(revisions),
+                "completed_chunks": batch_completed,
+                "failed_chunks": batch_failed,
             },
             db_path=db_path,
         )
@@ -642,6 +680,7 @@ def start_pipeline_background(
     funds: Optional[Sequence[str]] = None,
     days: Optional[int] = None,
     target_date: Optional[str] = None,
+    completed_chunks: Optional[Sequence[str]] = None,
     db_path: Optional[Path] = None,
     runner_kwargs: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str]:
@@ -670,6 +709,7 @@ def start_pipeline_background(
                 funds=funds,
                 days=days,
                 target_date=target_date,
+                completed_chunks=completed_chunks,
                 run_id=run_id,
                 db_path=db_path,
                 **extra,

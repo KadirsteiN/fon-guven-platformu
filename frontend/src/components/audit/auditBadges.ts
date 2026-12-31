@@ -83,8 +83,9 @@ export const ALL_CLASSIFICATIONS = [
   "PRICE_MISMATCH",
   "PRECISION_LOSS",
   "MATH_BROKEN",
-  "NOT_PUBLISHED_YET",
   "SOURCE_BLOCKED",
+  "OK",
+  "NOT_PUBLISHED_YET",
 ] as const;
 
 export const ALL_SEVERITIES = [

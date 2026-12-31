@@ -3,6 +3,7 @@ TÜBİTAK 2209-A Yatırımcı Okuryazarlık ve Algı Anketi Motoru
 Dosya: backend/survey_engine.py
 """
 
+from contextlib import closing
 import json
 from datetime import datetime
 from pathlib import Path
@@ -255,7 +256,7 @@ def init_survey_tables(conn) -> None:
 
 def seed_survey_questions(db_path: Optional[Path] = None) -> int:
     """Varsayılan 14 anket sorusunu veritabanına ekler."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         init_survey_tables(conn)
         cnt = conn.execute("SELECT COUNT(*) as c FROM survey_questions;").fetchone()["c"]
         if cnt >= len(DEFAULT_SURVEY_QUESTIONS):
@@ -313,7 +314,7 @@ def seed_survey_questions(db_path: Optional[Path] = None) -> int:
 
 def get_survey_questions(active_only: bool = True, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Tüm anket sorularını sıralı döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         init_survey_tables(conn)
         sql = "SELECT * FROM survey_questions WHERE is_active = 1 ORDER BY display_order ASC, id ASC;" if active_only else "SELECT * FROM survey_questions ORDER BY display_order ASC, id ASC;"
         rows = conn.execute(sql).fetchall()
@@ -342,7 +343,7 @@ def submit_survey_response(
     Anket yanıtlarını değerlendirir, finansal okuryazarlık ve algı skorunu hesaplar,
     veritabanına kaydeder ve detaylı karne raporunu döndürür.
     """
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         init_survey_tables(conn)
         questions = get_survey_questions(active_only=True, db_path=db_path)
 
@@ -473,7 +474,7 @@ def submit_survey_response(
 
 def get_survey_analytics(db_path: Optional[Path] = None) -> Dict[str, Any]:
     """Admin Paneli için TÜBİTAK araştırma bulguları, soru bazlı hata analizleri ve demografik kırılımları hesaplar."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         init_survey_tables(conn)
         questions = get_survey_questions(active_only=False, db_path=db_path)
         q_map = {q["id"]: q for q in questions}
@@ -628,7 +629,7 @@ def record_quick_poll_vote(
     db_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Sağ alt yüzen mini-anket oyunu kaydeder ve güncel oranları döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         init_survey_tables(conn)
         conn.execute(
             """
@@ -662,7 +663,7 @@ def record_quick_poll_vote(
 
 def get_quick_poll_stats(poll_question_id: int = 3, db_path: Optional[Path] = None) -> Dict[str, Any]:
     """Sağ alt yüzen anket için varsayılan Takasbank sorusunu ve güncel topluluk oylarını getirir."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         init_survey_tables(conn)
         rows = conn.execute(
             "SELECT selected_option_index, COUNT(*) as c FROM quick_poll_votes WHERE poll_question_id = ? GROUP BY selected_option_index;",

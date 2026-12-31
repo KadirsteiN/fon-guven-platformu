@@ -145,7 +145,7 @@ def _make_http_api_fetcher(base_url: str, timeout: int = 15) -> Callable[[str], 
             resp = requests.get(url, timeout=timeout)
             if resp.status_code != 200:
                 return {"_error": f"HTTP {resp.status_code}", "_url": url}
-            data = resp.json()
+            data = json.loads(resp.text, parse_float=Decimal, parse_int=Decimal)
             if isinstance(data, dict):
                 return data
             return {"_error": "NON_DICT_API_RESPONSE", "_url": url}
@@ -170,7 +170,7 @@ def _make_local_testclient_api_fetcher() -> Callable[[str], Optional[Dict[str, A
             resp = client_holder["client"].get(f"/api/funds/{fund_code}")
             if resp.status_code != 200:
                 return {"_error": f"HTTP {resp.status_code}", "_url": url}
-            data = resp.json()
+            data = json.loads(resp.text, parse_float=Decimal, parse_int=Decimal)
             if isinstance(data, dict):
                 return data
             return {"_error": "NON_DICT_API_RESPONSE", "_url": url}

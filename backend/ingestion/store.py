@@ -14,7 +14,13 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from database import get_connection, invalidate_cache
 
-from .decimal_utils import PRICE_QUANT, VALUE_QUANT, format_decimal_6
+from .decimal_utils import (
+    APPROVED_SOURCES,
+    PRICE_QUANT,
+    VALUE_QUANT,
+    format_decimal_6,
+    is_synthetic_source,
+)
 from .gates import STEP_DEFINITIONS, StagingCandidate
 
 
@@ -148,16 +154,17 @@ def update_step_log(
 def insert_staging_rows(run_id: str, candidates: Sequence[StagingCandidate], *, db_path: Optional[Path] = None) -> int:
     rows = []
     for c in candidates:
-        if not c.price_str:
+        if not c.price_str and c.price_decimal is None:
             continue
+        p_str = format_decimal_6(c.price_decimal) if c.price_decimal is not None else c.price_str
         rows.append(
             (
                 run_id,
                 c.fund_code,
                 c.fund_type,
                 c.date,
-                c.price_str,
-                str(c.total_value_decimal.quantize(VALUE_QUANT)) if c.total_value_decimal is not None else None,
+                p_str,
+                str(c.total_value_decimal.quantize(VALUE_QUANT, rounding=ROUND_HALF_UP)) if c.total_value_decimal is not None else None,
                 format_decimal_6(c.unit_count_decimal),
                 c.investor_count,
                 c.source,
@@ -366,12 +373,22 @@ def atomic_publish_clean_rows(
     """Tur 3: Temiz aday kayıtları TEK atomik SQL transaction içinde fund_prices tablosuna yazar."""
     if not clean_candidates:
         return 0
+    for c in clean_candidates:
+        src_upper = str(c.source or "").strip().upper()
+        if is_synthetic_source(src_upper) or src_upper not in APPROVED_SOURCES:
+            raise ValueError(
+                f"Sentetik veya onaylanmamış kaynak fund_prices tablosuna yazılamaz: "
+                f"{c.fund_code} ({c.date}) source={c.source!r}"
+            )
+
+    published = 0
     with closing(get_connection(db_path)) as conn:
         try:
             conn.execute("BEGIN IMMEDIATE;")
             for c in clean_candidates:
                 if not c.price_str or c.price_decimal is None:
                     continue
+                price_str = format_decimal_6(c.price_decimal)
                 title = c.fund_title or f"{c.fund_code} Yatırım Fonu"
                 conn.execute(
                     """
@@ -408,21 +425,22 @@ def atomic_publish_clean_rows(
                         c.fund_code,
                         c.date,
                         float(c.price_decimal),
-                        c.price_str,
+                        price_str,
                         c.investor_count,
                         float(c.total_value_decimal) if c.total_value_decimal is not None else None,
                         format_decimal_6(c.unit_count_decimal),
-                        c.source,
+                        str(c.source).strip().upper(),
                         run_id,
                     ),
                 )
+                published += 1
             conn.commit()
         except Exception:
             conn.rollback()
             raise
 
     invalidate_cache("funds")
-    return len(clean_candidates)
+    return published
 
 
 def list_pipeline_runs(*, limit: int = 25, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
@@ -549,11 +567,26 @@ def resolve_quarantine_item(
 
         ev = _safe_loads(item.get("evidence_json"), {})
         if act == "APPROVE":
+            ev_source = str(ev.get("source") or item.get("source") or "").strip()
+            if is_synthetic_source(ev_source):
+                raise ValueError(
+                    f"Sentetik kaynaklı karantina kaydı ({ev_source!r}) onaylanamaz ve fund_prices tablosuna yazılamaz."
+                )
+            if str(item.get("failed_gate") or "").strip() == "source_allowlist":
+                raise ValueError(
+                    f"Kaynak izin listesi (source_allowlist) ihlalli karantina kaydı onaylanamaz: {ev_source or item.get('reason')!r}"
+                )
             price_str = item.get("tefas_price_decimal")
             p_date = item.get("date")
             if not price_str or not p_date:
                 raise ValueError("Onaylanacak kayıtta geçerli tefas_price_decimal veya tarih yok.")
             p_dec = Decimal(str(price_str)).quantize(PRICE_QUANT, rounding=ROUND_HALF_UP)
+            unit_count_val = ev.get("unit_count_decimal")
+            if unit_count_val not in (None, ""):
+                try:
+                    unit_count_val = format_decimal_6(Decimal(str(unit_count_val)))
+                except Exception:
+                    pass
             fix_run_id = f"quarantine-approve-{quarantine_id}"
             try:
                 conn.execute("BEGIN IMMEDIATE;")
@@ -592,7 +625,7 @@ def resolve_quarantine_item(
                         format_decimal_6(p_dec),
                         ev.get("investor_count"),
                         float(Decimal(str(ev["total_value_decimal"]))) if ev.get("total_value_decimal") else None,
-                        ev.get("unit_count_decimal"),
+                        unit_count_val,
                         fix_run_id,
                     ),
                 )

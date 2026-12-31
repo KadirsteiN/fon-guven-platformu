@@ -4,8 +4,10 @@ Dosya: backend/database.py
 Kalıcı Bulut Veritabanı: Neon PostgreSQL (ep-steep-salad-b92j8mft-pooler.c-7.eu-central-1.aws.neon.tech/neondb)
 """
 
+import copy
 import json
 import os
+import re
 import sqlite3
 import time
 from contextlib import closing
@@ -111,17 +113,57 @@ def invalidate_cache(prefix: Optional[str] = None) -> None:
             _IN_MEMORY_CACHE.pop(k, None)
 
 
+def safe_json_loads(raw: Any, default: Any = None) -> Any:
+    """Bozuk, boş veya geçersiz JSON verilerinde istisna fırlatmadan varsayılan değeri döndürür."""
+    fallback = (lambda: copy.deepcopy(default)) if isinstance(default, (dict, list)) else (lambda: default)
+    if raw is None:
+        return fallback()
+    if isinstance(raw, (dict, list)):
+        return raw
+    if isinstance(raw, (bytes, bytearray)):
+        try:
+            text = raw.decode("utf-8", errors="ignore")
+        except Exception:
+            return fallback()
+    elif isinstance(raw, str):
+        text = raw
+    else:
+        return fallback()
+    if not text or not text.strip():
+        return fallback()
+    try:
+        return json.loads(text)
+    except Exception:
+        return fallback()
+
+
 def get_connection(db_path: Optional[Path] = None) -> sqlite3.Connection:
-    """Yerel önbellek/motor SQLite bağlantısı oluşturur ve Row factory ayarlar."""
+    """Yerel önbellek/motor SQLite bağlantısı oluşturur; FK, busy_timeout ve WAL ayarlar."""
     target_path = db_path or DB_PATH
-    conn = sqlite3.connect(str(target_path))
+    conn = sqlite3.connect(str(target_path), timeout=5.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    try:
+        conn.execute("PRAGMA busy_timeout = 5000;")
+    except sqlite3.OperationalError:
+        pass
+    is_memory = str(target_path) == ":memory:"
+    if not is_memory:
+        try:
+            conn.execute("PRAGMA journal_mode = WAL;")
+            conn.execute("PRAGMA synchronous = NORMAL;")
+        except sqlite3.OperationalError:
+            pass
     return conn
+
+
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def _table_columns(conn: sqlite3.Connection, table_name: str) -> List[str]:
     """Bir tablonun mevcut sütun adlarını döndürür."""
+    if not _IDENTIFIER_RE.match(table_name):
+        raise ValueError(f"Geçersiz tablo adı: {table_name}")
     rows = conn.execute(f"PRAGMA table_info({table_name});").fetchall()
     return [r["name"] for r in rows]
 
@@ -707,6 +749,27 @@ def init_db(db_path: Optional[Path] = None) -> None:
             CREATE INDEX IF NOT EXISTS idx_contact_messages_created
             ON contact_messages (created_at DESC);
         """)
+        # Migration 004: Sorgu performansı bileşik indeksleri
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_fund_prices_code_date_desc
+            ON fund_prices (fund_code, date DESC);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_fund_prices_date_desc
+            ON fund_prices (date DESC);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_pipeline_steps_run_round_step
+            ON pipeline_step_logs (run_id, round_no, step_no);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_quarantine_res_run
+            ON fund_prices_quarantine (resolution_status, run_id);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_audit_findings_rep_sev
+            ON audit_findings (report_id, severity);
+        """)
 
         conn.commit()
     if db_path is None:
@@ -861,6 +924,11 @@ def ensure_postgres_audit_and_pipeline_tables() -> None:
             detected_at TEXT NOT NULL
         );
         """,
+        "CREATE INDEX IF NOT EXISTS idx_fund_prices_code_date_desc ON fund_prices (fund_code, date DESC);",
+        "CREATE INDEX IF NOT EXISTS idx_fund_prices_date_desc ON fund_prices (date DESC);",
+        "CREATE INDEX IF NOT EXISTS idx_pipeline_steps_run_round_step ON pipeline_step_logs (run_id, round_no, step_no);",
+        "CREATE INDEX IF NOT EXISTS idx_quarantine_res_run ON fund_prices_quarantine (resolution_status, run_id);",
+        "CREATE INDEX IF NOT EXISTS idx_audit_findings_rep_sev ON audit_findings (report_id, severity);",
     )
     for sql in ddl_statements:
         pg_query(sql, fetch=False)
@@ -888,7 +956,7 @@ def seed_tracked_funds(db_path: Optional[Path] = None) -> int:
     INSERT OR IGNORE ile tracked_funds ve funds tablolarına ekler.
     Mevcut eklenmiş fonları ASLA silmez veya üzerine yazmaz; iki tabloyu karşılıklı senkronize tutar.
     """
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         for item in DEFAULT_CORE_TRACKED_FUNDS:
             conn.execute(
                 """
@@ -934,7 +1002,7 @@ def upsert_fund(
 ) -> None:
     """Fon bilgisini hem funds hem de tracked_funds tablosuna silmeden (Upsert) ekler veya günceller."""
     clean_code = fund_code.strip().upper()
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         conn.execute(
             """
             INSERT INTO funds (fund_code, fund_title, fund_type, last_updated)
@@ -1171,7 +1239,7 @@ def get_fund_stats(fund_code: str, db_path: Optional[Path] = None) -> Dict[str, 
 
 def get_total_price_records(db_path: Optional[Path] = None) -> int:
     """fund_prices tablosundaki toplam kayıt sayısını döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         row = conn.execute("SELECT COUNT(*) as total FROM fund_prices").fetchone()
         return row["total"] if row else 0
 
@@ -1260,7 +1328,7 @@ DEFAULT_SYSTEM_SETTINGS: Dict[str, str] = {
 
 def seed_legal_settings(db_path: Optional[Path] = None) -> Dict[str, str]:
     """Varsayılan 5 yasal metni (SPK, Kullanım Koşulları, KVKK, TÜBİTAK Onamı, Metodoloji) system_settings tablosuna kaydeder."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         for k, v in DEFAULT_LEGAL_SETTINGS.items():
             conn.execute(
                 """
@@ -1298,7 +1366,7 @@ def update_legal_settings(
 
 def seed_settings(db_path: Optional[Path] = None) -> Dict[str, str]:
     """Varsayılan site kimliği, karşılama ekranı ve yasal metin ayarlarını system_settings tablosuna kaydeder (mevcutları korur)."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         for k, v in DEFAULT_SYSTEM_SETTINGS.items():
             conn.execute(
                 """
@@ -1313,7 +1381,7 @@ def seed_settings(db_path: Optional[Path] = None) -> Dict[str, str]:
 
 def get_settings(db_path: Optional[Path] = None) -> Dict[str, str]:
     """Tüm sistem ayarlarını sözlük olarak döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         rows = conn.execute("SELECT key, value FROM system_settings;").fetchall()
     result = dict(DEFAULT_SYSTEM_SETTINGS)
     for r in rows:
@@ -1323,7 +1391,7 @@ def get_settings(db_path: Optional[Path] = None) -> Dict[str, str]:
 
 def update_settings(updates: Dict[str, str], db_path: Optional[Path] = None) -> Dict[str, str]:
     """Sistem ayarlarını günceller ve güncel sözlüğü döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         for k, v in updates.items():
             conn.execute(
                 """
@@ -1352,15 +1420,11 @@ def get_splash_settings(db_path: Optional[Path] = None) -> Dict[str, Any]:
 
     quotes_raw = settings.get("splash_quotes", "")
     splash_quotes: List[str] = list(DEFAULT_SPLASH_QUOTES)
-    if quotes_raw:
-        try:
-            parsed = json.loads(quotes_raw)
-            if isinstance(parsed, list):
-                cleaned = [str(q).strip() for q in parsed if str(q).strip()]
-                if cleaned:
-                    splash_quotes = cleaned
-        except Exception:
-            pass
+    parsed_quotes = safe_json_loads(quotes_raw, None)
+    if isinstance(parsed_quotes, list):
+        cleaned = [str(q).strip() for q in parsed_quotes if str(q).strip()]
+        if cleaned:
+            splash_quotes = cleaned
 
     return {
         "splash_enabled": splash_enabled,
@@ -1402,7 +1466,7 @@ def insert_sync_log(
     db_path: Optional[Path] = None,
 ) -> int:
     """Yeni bir senkronizasyon log kaydı ekler ve ID'sini döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cur = conn.execute(
             """
             INSERT INTO sync_logs (sync_type, status, details, created_at)
@@ -1416,7 +1480,7 @@ def insert_sync_log(
 
 def get_recent_sync_logs(limit: int = 25, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     """En son senkronizasyon loglarını yeniden eskiye sıralı döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         rows = conn.execute(
             "SELECT id, sync_type, status, details, created_at FROM sync_logs ORDER BY id DESC LIMIT ?;",
             (limit,),
@@ -1430,7 +1494,7 @@ def seed_research_logs(db_path: Optional[Path] = None) -> int:
     güven değerlendirme kayıtlarını (açıkça ANONIM_ARASTIRMA_ETKILESIM_VERISI etiketiyle)
     veritabanına yükler.
     """
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cnt = conn.execute("SELECT COUNT(*) as c FROM research_logs;").fetchone()["c"]
         if cnt > 0:
             return int(cnt)
@@ -1460,7 +1524,7 @@ def seed_research_logs(db_path: Optional[Path] = None) -> int:
 
 def get_research_logs(db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Tüm TÜBİTAK 2209-A anonim araştırma etkileşim kayıtlarını döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         rows = conn.execute(
             "SELECT * FROM research_logs ORDER BY id DESC;"
         ).fetchall()
@@ -1469,7 +1533,7 @@ def get_research_logs(db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
 
 def seed_contact_messages(db_path: Optional[Path] = None) -> int:
     """BÖLÜM 2: İletişim gelen kutusu boşsa başlangıç için örnek akademik ve teknik geri bildirim kayıtları ekler."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cnt = conn.execute("SELECT COUNT(*) as c FROM contact_messages;").fetchone()["c"]
         if cnt > 0:
             return int(cnt)
@@ -1515,7 +1579,7 @@ def insert_contact_message(
     db_path: Optional[Path] = None,
 ) -> int:
     """Yeni bir iletişim mesajı kaydeder ve ID döndürür (tablo yoksa otomatik oluşturur)."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS contact_messages (
@@ -1572,7 +1636,7 @@ def insert_contact_message(
 
 def get_contact_messages(db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Tüm iletişim mesajlarını yeniden eskiye sıralı döndürür."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         rows = conn.execute(
             """
             SELECT id, full_name, email, phone, subject, message, kvkk_approved, is_read, created_at
@@ -1594,7 +1658,7 @@ def set_contact_message_read(
     msg_id: int, is_read: bool, db_path: Optional[Path] = None
 ) -> bool:
     """İletişim mesajının okundu/okunmadı durumunu günceller."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cur = conn.execute(
             "UPDATE contact_messages SET is_read = ? WHERE id = ?;",
             (1 if is_read else 0, msg_id),
@@ -1605,7 +1669,7 @@ def set_contact_message_read(
 
 def delete_contact_message(msg_id: int, db_path: Optional[Path] = None) -> bool:
     """İletişim mesajını siler."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cur = conn.execute("DELETE FROM contact_messages WHERE id = ?;", (msg_id,))
         conn.commit()
         return cur.rowcount > 0
@@ -1655,7 +1719,7 @@ def update_announcement_settings(updates: Dict[str, Any], db_path: Optional[Path
     if "link_url" in updates:
         mapping["announcement_link_url"] = str(updates["link_url"])
 
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         for k, v in mapping.items():
             conn.execute(
                 """
@@ -1704,7 +1768,7 @@ def update_economic_settings(updates: Dict[str, Any], db_path: Optional[Path] = 
         if key in updates:
             mapping[key] = str(float(updates[key]))
 
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         for k, v in mapping.items():
             conn.execute(
                 """
@@ -1722,8 +1786,10 @@ def update_economic_settings(updates: Dict[str, Any], db_path: Optional[Path] = 
 
 def create_full_db_backup(db_path: Optional[Path] = None) -> Dict[str, Any]:
     """Tüm SQLite veritabanını (fonlar, fiyatlar, bültenler, kanıtlar, mesajlar, anketler, ayarlar) JSON olarak paketler."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         def _fetch_all(table_name: str) -> List[Dict[str, Any]]:
+            if not _IDENTIFIER_RE.match(table_name):
+                return []
             try:
                 return [dict(r) for r in conn.execute(f"SELECT * FROM {table_name};").fetchall()]
             except Exception:
@@ -1758,7 +1824,7 @@ def restore_full_db_backup(payload: Dict[str, Any], db_path: Optional[Path] = No
     tables = payload.get("tables", {})
     restored_counts = {}
 
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         # 1. funds
         if "funds" in tables and tables["funds"]:
             conn.executemany(
