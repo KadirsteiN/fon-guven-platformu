@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import time
 from contextlib import closing
 from datetime import datetime, timezone
@@ -42,6 +43,108 @@ _IN_MEMORY_CACHE: Dict[str, Dict[str, Any]] = {}
 CACHE_TTL_SECONDS = 300  # 5 dakika
 
 
+def get_active_db_mode(db_path: Optional[Path] = None) -> str:
+    """
+    Etkin veritabanı modunu döndürür ('sqlite' veya 'postgresql').
+    Açıkça bir SQLite db_path verilirse test/CLI güvenliği için 'sqlite' döner.
+    """
+    if db_path is not None:
+        return "sqlite"
+    explicit = (os.getenv("DB_ENGINE") or os.getenv("DB_MODE") or "").strip().lower()
+    if explicit in ("postgres", "postgresql", "pg"):
+        return "postgresql"
+    if explicit in ("sqlite", "sqlite3"):
+        return "sqlite"
+    use_pg_flag = (os.getenv("USE_POSTGRES_PRIMARY") or "").strip().lower()
+    if use_pg_flag in ("1", "true", "yes", "on"):
+        return "postgresql"
+    return "sqlite"
+
+
+def is_postgres_primary(db_path: Optional[Path] = None) -> bool:
+    """Birincil veritabanı diyalektinin PostgreSQL olup olmadığını döndürür."""
+    return get_active_db_mode(db_path=db_path) == "postgresql"
+
+
+def is_postgres_connection(conn: Any) -> bool:
+    """Bağlantı nesnesinin SQLite değil PostgreSQL bağlantısı olup olmadığını kontrol eder."""
+    if conn is None or isinstance(conn, sqlite3.Connection):
+        return False
+    mod_name = type(conn).__module__.lower()
+    cls_name = type(conn).__name__.lower()
+    return "psycopg" in mod_name or "postgres" in cls_name
+
+
+def adapt_sql_placeholders(sql: str, *, is_pg: bool) -> str:
+    """PostgreSQL için tek tırnaklı sabitler dışındaki '?' yer tutucularını '%s' yapar."""
+    if not is_pg or "?" not in sql:
+        return sql
+    out: List[str] = []
+    in_single_quote = False
+    i = 0
+    length = len(sql)
+    while i < length:
+        ch = sql[i]
+        if ch == "'":
+            out.append(ch)
+            if in_single_quote and i + 1 < length and sql[i + 1] == "'":
+                out.append("'")
+                i += 2
+                continue
+            in_single_quote = not in_single_quote
+        elif ch == "?" and not in_single_quote:
+            out.append("%s")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def execute_dialect(conn: Any, sql: str, params: tuple = ()) -> Any:
+    """SQLite veya PostgreSQL bağlantısında yer tutucuları uyarlayarak sorgu çalıştırır."""
+    is_pg = is_postgres_connection(conn)
+    adapted = adapt_sql_placeholders(sql, is_pg=is_pg)
+    if is_pg and not hasattr(conn, "execute"):
+        cur = conn.cursor()
+        cur.execute(adapted, params)
+        return cur
+    return conn.execute(adapted, params)
+
+
+def executemany_dialect(conn: Any, sql: str, seq_of_params: Any) -> Any:
+    """SQLite veya PostgreSQL bağlantısında toplu sorgu çalıştırır."""
+    is_pg = is_postgres_connection(conn)
+    adapted = adapt_sql_placeholders(sql, is_pg=is_pg)
+    if is_pg and not hasattr(conn, "executemany"):
+        cur = conn.cursor()
+        cur.executemany(adapted, seq_of_params)
+        return cur
+    return conn.executemany(adapted, seq_of_params)
+
+
+def begin_write_transaction(conn: Any) -> None:
+    """SQLite'ta BEGIN IMMEDIATE çalıştırır; PostgreSQL bağlantısında bunu atlar."""
+    if is_postgres_connection(conn):
+        return
+    conn.execute("BEGIN IMMEDIATE;")
+
+
+def db_table_exists(conn: Any, table_name: str) -> bool:
+    """SQLite (sqlite_master) veya PostgreSQL (information_schema.tables) için tablo varlık kontrolü."""
+    if is_postgres_connection(conn):
+        cur = execute_dialect(
+            conn,
+            "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = %s LIMIT 1;",
+            (table_name,),
+        )
+        return bool(cur.fetchone())
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?;",
+        (table_name,),
+    ).fetchone()
+    return bool(row)
+
+
 def get_pg_pool():
     """Neon PostgreSQL için ThreadedConnectionPool (Connection Pooling) döndürür."""
     global _PG_CONNECTION_POOL
@@ -55,7 +158,6 @@ def get_pg_pool():
                 dsn=DATABASE_URL,
             )
         except Exception as exc:
-            import sys
             print(f"[NEON POOL UYARISI] {exc}", file=sys.stderr)
             _PG_CONNECTION_POOL = None
     return _PG_CONNECTION_POOL
@@ -80,7 +182,7 @@ def pg_query(sql: str, params: tuple = (), fetch: bool = True) -> List[Dict[str,
                 conn.rollback()
             except Exception:
                 pass
-        print(f"[NEON PG SORGU UYARISI] {exc}")
+        print(f"[NEON PG SORGU UYARISI] {exc}", file=sys.stderr)
         return []
     finally:
         if conn and pool_inst:

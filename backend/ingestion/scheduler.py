@@ -13,12 +13,26 @@ import sys
 import threading
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-try:
-    from zoneinfo import ZoneInfo
+DEFAULT_TIMEZONE_NAME = "Europe/Istanbul"
 
-    _ISTANBUL_TZ = ZoneInfo("Europe/Istanbul")
-except Exception:
-    _ISTANBUL_TZ = timezone(timedelta(hours=3))
+try:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+except Exception:  # pragma: no cover
+    ZoneInfo = None  # type: ignore[assignment]
+    ZoneInfoNotFoundError = Exception  # type: ignore[assignment,misc]
+
+
+def _load_istanbul_tz() -> Any:
+    """Europe/Istanbul saat dilimini yükler; tzdata eksikse güvenli biçimde UTC+03:00'a döner."""
+    if ZoneInfo is None:
+        return timezone(timedelta(hours=3))
+    try:
+        return ZoneInfo(DEFAULT_TIMEZONE_NAME)
+    except (ZoneInfoNotFoundError, ImportError, Exception):
+        return timezone(timedelta(hours=3))
+
+
+_ISTANBUL_TZ = _load_istanbul_tz()
 
 from database import get_settings, update_settings
 
@@ -28,7 +42,6 @@ from .store import find_active_write_run
 logger = logging.getLogger(__name__)
 
 DEFAULT_WEEKDAY_WINDOWS: Tuple[str, ...] = ("11:15", "14:15", "16:45")
-DEFAULT_TIMEZONE_NAME = "Europe/Istanbul"
 AUTO_PIPELINE_SETTING_KEY = "auto_pipeline_enabled"
 AUTO_PIPELINE_ENV_VAR = "ENABLE_AUTO_PIPELINE"
 

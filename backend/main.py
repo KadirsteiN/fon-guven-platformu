@@ -59,6 +59,9 @@ from database import (
     init_db,
     get_connection,
     get_pg_pool,
+    get_active_db_mode,
+    is_postgres_primary,
+    pg_query,
     safe_json_loads,
     get_fund_stats,
     get_total_price_records,
@@ -337,8 +340,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Admin-Token"],
     expose_headers=["Content-Disposition"],
 )
 
@@ -2681,42 +2684,55 @@ def api_update_economic_settings(
 def api_admin_system_health(
     _token: str = Depends(verify_admin_token),
 ) -> Dict[str, Any]:
-    """Yönetici korumalı detaylı veritabanı, WAL, indeks, karantina ve veri hattı sağlık raporu."""
+    """Yönetici korumalı detaylı veritabanı, WAL/MVCC, indeks, karantina ve veri hattı sağlık raporu."""
     try:
-        with closing(get_connection()) as conn:
-            wal_row = conn.execute("PRAGMA journal_mode;").fetchone()
-            wal_mode = str(wal_row[0]).lower() if wal_row and wal_row[0] is not None else "unknown"
+        git_commit = (
+            os.getenv("RENDER_GIT_COMMIT")
+            or os.getenv("VERCEL_GIT_COMMIT_SHA")
+            or os.getenv("GIT_COMMIT")
+            or "local"
+        )
+        build_version = app.version
+        db_mode = get_active_db_mode()
+        pg_mode = is_postgres_primary()
+        backend_mode = "fastapi-postgres" if pg_mode else "fastapi-sqlite"
 
-            existing_tables = {
-                str(r[0])
-                for r in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table';"
-                ).fetchall()
-            }
-            existing_indexes = {
-                str(r[0])
-                for r in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='index';"
-                ).fetchall()
-            }
+        tables_info: Dict[str, Dict[str, Any]] = {}
+        indexes_info: Dict[str, bool] = {}
+        last_successful_pipeline_at: Optional[str] = None
+        open_quarantine_count = 0
+        verified_funds_count = 0
 
-            tables_info: Dict[str, Dict[str, Any]] = {}
+        if pg_mode:
+            db_engine = "postgresql"
+            wal_mode = "postgresql-mvcc"
+
+            tbl_rows = pg_query(
+                "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public';"
+            )
+            existing_tables = {str(r.get("name") or "") for r in tbl_rows if r.get("name")}
+
+            idx_rows = pg_query(
+                "SELECT indexname AS name FROM pg_indexes WHERE schemaname = 'public';"
+            )
+            existing_indexes = {str(r.get("name") or "") for r in idx_rows if r.get("name")}
+
             for tbl in HEALTH_TRACKED_TABLES:
                 exists = tbl in existing_tables
                 row_count = 0
                 if exists:
-                    row = conn.execute(f"SELECT COUNT(*) FROM {tbl};").fetchone()
-                    row_count = int(row[0]) if row else 0
+                    cnt_rows = pg_query(f"SELECT COUNT(*) AS c FROM {tbl};")
+                    if cnt_rows and cnt_rows[0].get("c") is not None:
+                        row_count = int(cnt_rows[0]["c"])
                 tables_info[tbl] = {"exists": exists, "row_count": row_count}
 
-            indexes_info: Dict[str, bool] = {
+            indexes_info = {
                 idx_name: (idx_name in existing_indexes)
                 for idx_name in REQUIRED_COMPOSITE_INDEXES
             }
 
-            last_successful_pipeline_at: Optional[str] = None
             if "pipeline_runs" in existing_tables:
-                pr_row = conn.execute(
+                pr_rows = pg_query(
                     """
                     SELECT COALESCE(finished_at, started_at) AS ts
                     FROM pipeline_runs
@@ -2724,31 +2740,108 @@ def api_admin_system_health(
                     ORDER BY COALESCE(finished_at, started_at) DESC
                     LIMIT 1;
                     """
-                ).fetchone()
-                if pr_row and pr_row["ts"]:
-                    last_successful_pipeline_at = str(pr_row["ts"])
+                )
+                if pr_rows and pr_rows[0].get("ts"):
+                    last_successful_pipeline_at = str(pr_rows[0]["ts"])
 
-            open_quarantine_count = 0
             if "fund_prices_quarantine" in existing_tables:
-                q_row = conn.execute(
+                q_rows = pg_query(
                     """
-                    SELECT COUNT(*) FROM fund_prices_quarantine
+                    SELECT COUNT(*) AS c FROM fund_prices_quarantine
                     WHERE resolution_status = 'OPEN';
                     """
-                ).fetchone()
-                open_quarantine_count = int(q_row[0]) if q_row else 0
+                )
+                if q_rows and q_rows[0].get("c") is not None:
+                    open_quarantine_count = int(q_rows[0]["c"])
 
-            verified_funds_count = 0
             if "fund_prices" in existing_tables:
-                vf_row = conn.execute(
-                    f"""
-                    SELECT COUNT(DISTINCT fund_code)
-                    FROM fund_prices
-                    WHERE verification_status = 'VERIFIED'
-                      AND {REAL_SOURCE_FILTER_SQL};
+                col_rows = pg_query(
                     """
-                ).fetchone()
-                verified_funds_count = int(vf_row[0]) if vf_row else 0
+                    SELECT column_name AS name
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'fund_prices';
+                    """
+                )
+                fp_cols = {str(r.get("name") or "") for r in col_rows}
+                if "verification_status" in fp_cols:
+                    vf_sql = (
+                        f"SELECT COUNT(DISTINCT fund_code) AS c "
+                        f"FROM fund_prices "
+                        f"WHERE verification_status = 'VERIFIED' AND {REAL_SOURCE_FILTER_SQL};"
+                    )
+                else:
+                    vf_sql = (
+                        f"SELECT COUNT(DISTINCT fund_code) AS c "
+                        f"FROM fund_prices "
+                        f"WHERE {REAL_SOURCE_FILTER_SQL};"
+                    )
+                vf_rows = pg_query(vf_sql)
+                if vf_rows and vf_rows[0].get("c") is not None:
+                    verified_funds_count = int(vf_rows[0]["c"])
+        else:
+            db_engine = db_mode
+            with closing(get_connection()) as conn:
+                wal_row = conn.execute("PRAGMA journal_mode;").fetchone()
+                wal_mode = str(wal_row[0]).lower() if wal_row and wal_row[0] is not None else "unknown"
+
+                existing_tables = {
+                    str(r[0])
+                    for r in conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table';"
+                    ).fetchall()
+                }
+                existing_indexes = {
+                    str(r[0])
+                    for r in conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type='index';"
+                    ).fetchall()
+                }
+
+                for tbl in HEALTH_TRACKED_TABLES:
+                    exists = tbl in existing_tables
+                    row_count = 0
+                    if exists:
+                        row = conn.execute(f"SELECT COUNT(*) FROM {tbl};").fetchone()
+                        row_count = int(row[0]) if row else 0
+                    tables_info[tbl] = {"exists": exists, "row_count": row_count}
+
+                indexes_info = {
+                    idx_name: (idx_name in existing_indexes)
+                    for idx_name in REQUIRED_COMPOSITE_INDEXES
+                }
+
+                if "pipeline_runs" in existing_tables:
+                    pr_row = conn.execute(
+                        """
+                        SELECT COALESCE(finished_at, started_at) AS ts
+                        FROM pipeline_runs
+                        WHERE status IN ('COMPLETED', 'COMPLETED_WITH_WARNINGS')
+                        ORDER BY COALESCE(finished_at, started_at) DESC
+                        LIMIT 1;
+                        """
+                    ).fetchone()
+                    if pr_row and pr_row["ts"]:
+                        last_successful_pipeline_at = str(pr_row["ts"])
+
+                if "fund_prices_quarantine" in existing_tables:
+                    q_row = conn.execute(
+                        """
+                        SELECT COUNT(*) FROM fund_prices_quarantine
+                        WHERE resolution_status = 'OPEN';
+                        """
+                    ).fetchone()
+                    open_quarantine_count = int(q_row[0]) if q_row else 0
+
+                if "fund_prices" in existing_tables:
+                    vf_row = conn.execute(
+                        f"""
+                        SELECT COUNT(DISTINCT fund_code)
+                        FROM fund_prices
+                        WHERE verification_status = 'VERIFIED'
+                          AND {REAL_SOURCE_FILTER_SQL};
+                        """
+                    ).fetchone()
+                    verified_funds_count = int(vf_row[0]) if vf_row else 0
 
         core_required = (
             "funds",
@@ -2768,7 +2861,10 @@ def api_admin_system_health(
 
         return {
             "status": status,
-            "db_engine": "sqlite",
+            "db_engine": db_engine,
+            "backend_mode": backend_mode,
+            "git_commit": git_commit,
+            "build_version": build_version,
             "wal_mode": wal_mode,
             "tables": tables_info,
             "indexes": indexes_info,

@@ -19,7 +19,14 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from database import get_connection
+from database import (
+    db_table_exists,
+    execute_dialect,
+    get_connection,
+    is_postgres_connection,
+    is_postgres_primary,
+    pg_query,
+)
 from reconciliation_store import ingest_fund_quotes
 
 from .decimal_parser import PRICE_QUANT, UNIT_QUANT, VALUE_QUANT, decimal_str
@@ -42,7 +49,7 @@ def _safe_json(obj: Any) -> str:
 def list_active_fund_codes(db_path: Optional[Path] = None) -> List[str]:
     """Veritabanındaki takip edilen tüm fon kodlarını sıralı olarak okur (salt-okunur)."""
     with closing(get_connection(db_path)) as conn:
-        rows = conn.execute("SELECT fund_code FROM funds ORDER BY fund_code ASC;").fetchall()
+        rows = execute_dialect(conn, "SELECT fund_code FROM funds ORDER BY fund_code ASC;").fetchall()
         return [str(r["fund_code"]).strip().upper() for r in rows if r["fund_code"]]
 
 
@@ -61,7 +68,8 @@ def read_db_fund_state(
         return None
     with closing(get_connection(db_path)) as conn:
         if target_date:
-            row = conn.execute(
+            row = execute_dialect(
+                conn,
                 """
                 SELECT fund_code, date, price, price_decimal, investor_count,
                        total_value, unit_count, source, verification_status, last_run_id
@@ -74,7 +82,8 @@ def read_db_fund_state(
             if row:
                 return dict(row)
 
-        row = conn.execute(
+        row = execute_dialect(
+            conn,
             """
             SELECT fund_code, date, price, price_decimal, investor_count,
                    total_value, unit_count, source, verification_status, last_run_id
@@ -108,7 +117,8 @@ def save_audit_run(
 ) -> None:
     """`audit_runs` tablosuna denetim çalıştırması özetini UPSERT eder."""
     with closing(get_connection(db_path)) as conn:
-        conn.execute(
+        execute_dialect(
+            conn,
             """
             INSERT INTO audit_runs (
                 report_id, window_label, target_date, status,
@@ -171,7 +181,8 @@ def save_audit_finding(
 ) -> None:
     """`audit_findings` tablosuna tek bir fonun bulgusunu UPSERT eder."""
     with closing(get_connection(db_path)) as conn:
-        conn.execute(
+        execute_dialect(
+            conn,
             """
             INSERT INTO audit_findings (
                 report_id, fund_code, target_date, primary_classification,
@@ -275,13 +286,15 @@ def load_checkpoint(
 ) -> Optional[Dict[str, Any]]:
     """Kaldığı yerden devam etmek için `audit_runs` ve mevcut bulguları yükler."""
     with closing(get_connection(db_path)) as conn:
-        run_row = conn.execute(
+        run_row = execute_dialect(
+            conn,
             "SELECT * FROM audit_runs WHERE report_id = ? LIMIT 1;",
             (report_id,),
         ).fetchone()
         if not run_row:
             return None
-        finding_rows = conn.execute(
+        finding_rows = execute_dialect(
+            conn,
             "SELECT * FROM audit_findings WHERE report_id = ? ORDER BY fund_code ASC;",
             (report_id,),
         ).fetchall()
@@ -313,13 +326,42 @@ def list_audit_runs(
     params.append(safe_limit)
 
     try:
-        with closing(get_connection(db_path)) as conn:
-            tbl = conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='audit_runs';"
-            ).fetchone()
-            if not tbl:
+        if is_postgres_primary(db_path):
+            tbl_rows = pg_query(
+                "SELECT 1 AS ok FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'audit_runs' LIMIT 1;"
+            )
+            if not tbl_rows:
                 return []
-            rows = conn.execute(
+            pg_clauses: List[str] = []
+            pg_params: List[Any] = []
+            if window:
+                pg_clauses.append("window_label = %s")
+                pg_params.append(window.strip().lower())
+            if status:
+                pg_clauses.append("status = %s")
+                pg_params.append(status.strip().upper())
+            pg_where = f"WHERE {' AND '.join(pg_clauses)}" if pg_clauses else ""
+            pg_params.append(safe_limit)
+            rows = pg_query(
+                f"""
+                SELECT report_id, window_label, target_date, status,
+                       total_funds, processed_funds, ok_count, issue_count,
+                       critical_count, high_count, medium_count, low_count, info_count,
+                       canary_summary_json, summary_json, started_at, finished_at, created_at
+                FROM audit_runs
+                {pg_where}
+                ORDER BY started_at DESC
+                LIMIT %s;
+                """,
+                tuple(pg_params),
+            )
+            return [_hydrate_run_row(r) for r in rows]
+
+        with closing(get_connection(db_path)) as conn:
+            if not db_table_exists(conn, "audit_runs"):
+                return []
+            rows = execute_dialect(
+                conn,
                 f"""
                 SELECT report_id, window_label, target_date, status,
                        total_funds, processed_funds, ok_count, issue_count,
@@ -350,25 +392,39 @@ def get_audit_reports_health(db_path: Optional[Path] = None) -> Dict[str, Any]:
         "fund_prices",
     )
     table_status: Dict[str, Dict[str, Any]] = {}
-    with closing(get_connection(db_path)) as conn:
+    if is_postgres_primary(db_path):
+        tbl_rows = pg_query(
+            "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public';"
+        )
+        existing = {str(r.get("name") or "") for r in tbl_rows if r.get("name")}
         for tname in target_tables:
-            exists = bool(
-                conn.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?;",
-                    (tname,),
-                ).fetchone()
-            )
+            exists = tname in existing
             row_count = 0
             if exists:
                 try:
-                    row_count = int(conn.execute(f"SELECT COUNT(*) AS c FROM {tname};").fetchone()["c"] or 0)
+                    cnt_rows = pg_query(f"SELECT COUNT(*) AS c FROM {tname};")
+                    row_count = int(cnt_rows[0]["c"]) if cnt_rows and cnt_rows[0].get("c") is not None else 0
                 except Exception:
                     row_count = -1
             table_status[tname] = {"exists": exists, "row_count": row_count}
+        db_engine = "postgresql"
+    else:
+        with closing(get_connection(db_path)) as conn:
+            db_engine = "postgresql" if is_postgres_connection(conn) else "sqlite"
+            for tname in target_tables:
+                exists = db_table_exists(conn, tname)
+                row_count = 0
+                if exists:
+                    try:
+                        fetched = execute_dialect(conn, f"SELECT COUNT(*) AS c FROM {tname};").fetchone()
+                        row_count = int((fetched["c"] if isinstance(fetched, dict) else fetched[0]) or 0)
+                    except Exception:
+                        row_count = -1
+                table_status[tname] = {"exists": exists, "row_count": row_count}
 
     return {
         "status": "ok" if all(v["exists"] for v in table_status.values()) else "degraded",
-        "db_engine": "sqlite",
+        "db_engine": db_engine,
         "tables": table_status,
         "checked_at": _utc_now_iso(),
     }
@@ -383,13 +439,15 @@ def get_audit_report(
 ) -> Optional[Dict[str, Any]]:
     """Tek bir denetim raporunu ve filtrelenmiş/sıralı bulgularını döndürür."""
     with closing(get_connection(db_path)) as conn:
-        run_row = conn.execute(
+        run_row = execute_dialect(
+            conn,
             "SELECT * FROM audit_runs WHERE report_id = ? LIMIT 1;",
             (report_id,),
         ).fetchone()
         if not run_row:
             return None
-        finding_rows = conn.execute(
+        finding_rows = execute_dialect(
+            conn,
             "SELECT * FROM audit_findings WHERE report_id = ?;",
             (report_id,),
         ).fetchall()

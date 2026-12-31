@@ -9,6 +9,12 @@ export interface SystemHealthResponse {
   status: "HEALTHY" | "DEGRADED" | (string & {});
   db_engine: string;
   wal_mode: string;
+  backend_mode?: string;
+  git_commit?: string;
+  build_version?: string;
+  upstream_origin?: string;
+  upstream_status?: number;
+  cf_ray?: string;
   tables: Record<string, SystemHealthTableInfo>;
   indexes: Record<string, boolean>;
   last_successful_pipeline_at: string | null;
@@ -28,6 +34,12 @@ export interface SchedulerStatusResponse {
   last_status: string | null;
   last_skip_reason: string | null;
   last_triggered_window: string | null;
+  backend_mode?: string;
+  git_commit?: string;
+  build_version?: string;
+  upstream_origin?: string;
+  upstream_status?: number;
+  cf_ray?: string;
 }
 
 export class AdminControlApiError extends Error {

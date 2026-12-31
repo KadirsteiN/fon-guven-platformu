@@ -12,7 +12,15 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from database import get_connection, invalidate_cache
+from database import (
+    begin_write_transaction,
+    db_table_exists,
+    execute_dialect,
+    executemany_dialect,
+    get_connection,
+    invalidate_cache,
+    is_postgres_connection,
+)
 
 from .decimal_utils import (
     APPROVED_SOURCES,
@@ -56,7 +64,8 @@ def create_pipeline_run(
 ) -> None:
     now = _utc_now()
     with closing(get_connection(db_path)) as conn:
-        conn.execute(
+        execute_dialect(
+            conn,
             """
             INSERT INTO pipeline_runs (
                 run_id, mode, status, target_date, date_from, date_to,
@@ -66,13 +75,15 @@ def create_pipeline_run(
             """,
             (run_id, mode, status, target_date, date_from, date_to, now),
         )
-        conn.executemany(
+        executemany_dialect(
+            conn,
             """
-            INSERT OR IGNORE INTO pipeline_step_logs (
+            INSERT INTO pipeline_step_logs (
                 run_id, round_no, step_no, step_key, step_title, status,
                 checked_count, passed_count, failed_count, duration_ms,
                 message, evidence_json
-            ) VALUES (?, ?, ?, ?, ?, 'PENDING', 0, 0, 0, 0, '', '{}');
+            ) VALUES (?, ?, ?, ?, ?, 'PENDING', 0, 0, 0, 0, '', '{}')
+            ON CONFLICT(run_id, step_no) DO NOTHING;
             """,
             [(run_id, r_no, s_no, s_key, s_title) for (r_no, s_no, s_key, s_title) in STEP_DEFINITIONS],
         )
@@ -100,7 +111,7 @@ def update_pipeline_run(run_id: str, *, db_path: Optional[Path] = None, **fields
         return
     params.append(run_id)
     with closing(get_connection(db_path)) as conn:
-        conn.execute(f"UPDATE pipeline_runs SET {', '.join(sets)} WHERE run_id = ?;", tuple(params))
+        execute_dialect(conn, f"UPDATE pipeline_runs SET {', '.join(sets)} WHERE run_id = ?;", tuple(params))
         conn.commit()
 
 
@@ -120,7 +131,8 @@ def update_step_log(
     db_path: Optional[Path] = None,
 ) -> None:
     with closing(get_connection(db_path)) as conn:
-        conn.execute(
+        execute_dialect(
+            conn,
             """
             UPDATE pipeline_step_logs
             SET status = ?,
@@ -175,13 +187,23 @@ def insert_staging_rows(run_id: str, candidates: Sequence[StagingCandidate], *, 
     if not rows:
         return 0
     with closing(get_connection(db_path)) as conn:
-        conn.executemany(
+        executemany_dialect(
+            conn,
             """
-            INSERT OR REPLACE INTO fund_prices_staging (
+            INSERT INTO fund_prices_staging (
                 run_id, fund_code, fund_type, date, price_decimal,
                 total_value_decimal, unit_count_decimal, investor_count,
                 source, raw_payload_hash, gate_status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(run_id, fund_code, date) DO UPDATE SET
+                fund_type = excluded.fund_type,
+                price_decimal = excluded.price_decimal,
+                total_value_decimal = excluded.total_value_decimal,
+                unit_count_decimal = excluded.unit_count_decimal,
+                investor_count = excluded.investor_count,
+                source = excluded.source,
+                raw_payload_hash = excluded.raw_payload_hash,
+                gate_status = excluded.gate_status;
             """,
             rows,
         )
@@ -194,7 +216,8 @@ def update_staging_gate_statuses(run_id: str, candidates: Sequence[StagingCandid
     if not tuples:
         return
     with closing(get_connection(db_path)) as conn:
-        conn.executemany(
+        executemany_dialect(
+            conn,
             """
             UPDATE fund_prices_staging SET gate_status = ?
             WHERE run_id = ? AND fund_code = ? AND date = ?;
@@ -213,14 +236,21 @@ def insert_quarantine_row(
     db_path: Optional[Path] = None,
 ) -> int:
     with closing(get_connection(db_path)) as conn:
-        cur = conn.execute(
-            """
+        is_pg = is_postgres_connection(conn)
+        insert_sql = """
             INSERT INTO fund_prices_quarantine (
                 run_id, fund_code, date, failed_step_no, failed_gate, severity, reason,
                 tefas_price_decimal, existing_db_price_decimal, secondary_price_decimal,
                 evidence_json, resolution_status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?);
-            """,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?)
+        """
+        if is_pg:
+            insert_sql += " RETURNING id;"
+        else:
+            insert_sql += ";"
+        cur = execute_dialect(
+            conn,
+            insert_sql,
             (
                 run_id,
                 candidate.fund_code,
@@ -246,8 +276,13 @@ def insert_quarantine_row(
                 _utc_now(),
             ),
         )
+        if is_pg:
+            fetched = cur.fetchone()
+            new_id = int(fetched["id"] if isinstance(fetched, dict) else fetched[0])
+        else:
+            new_id = int(cur.lastrowid)
         conn.commit()
-        return int(cur.lastrowid)
+        return new_id
 
 
 def update_quarantine_secondary_price(
@@ -259,18 +294,21 @@ def update_quarantine_secondary_price(
 ) -> None:
     with closing(get_connection(db_path)) as conn:
         if extra_note:
-            row = conn.execute(
+            row = execute_dialect(
+                conn,
                 "SELECT evidence_json FROM fund_prices_quarantine WHERE id = ?;",
                 (int(quarantine_id),),
             ).fetchone()
             ev = _safe_loads(row["evidence_json"] if row else "{}", {})
             ev["round2_note"] = extra_note
-            conn.execute(
+            execute_dialect(
+                conn,
                 "UPDATE fund_prices_quarantine SET secondary_price_decimal = ?, evidence_json = ? WHERE id = ?;",
                 (secondary_price_decimal, _safe_json(ev), int(quarantine_id)),
             )
         else:
-            conn.execute(
+            execute_dialect(
+                conn,
                 "UPDATE fund_prices_quarantine SET secondary_price_decimal = ? WHERE id = ?;",
                 (secondary_price_decimal, int(quarantine_id)),
             )
@@ -288,7 +326,8 @@ def insert_revision_log(
 ) -> None:
     diff = abs(new_price - old_price).quantize(PRICE_QUANT, rounding=ROUND_HALF_UP)
     with closing(get_connection(db_path)) as conn:
-        conn.execute(
+        execute_dialect(
+            conn,
             """
             INSERT INTO price_revision_logs (
                 run_id, fund_code, date, old_price_decimal, new_price_decimal,
@@ -311,7 +350,8 @@ def insert_revision_log(
 def load_prev_verified_map(db_path: Optional[Path] = None) -> Dict[str, Tuple[str, Decimal]]:
     out: Dict[str, Tuple[str, Decimal]] = {}
     with closing(get_connection(db_path)) as conn:
-        rows = conn.execute(
+        rows = execute_dialect(
+            conn,
             """
             SELECT fp.fund_code, fp.date, COALESCE(fp.price_decimal, CAST(fp.price AS TEXT)) AS p
             FROM fund_prices fp
@@ -343,7 +383,8 @@ def load_existing_price_map(dates: Sequence[str], db_path: Optional[Path] = None
     placeholders = ",".join("?" for _ in dates)
     out: Dict[Tuple[str, str], Decimal] = {}
     with closing(get_connection(db_path)) as conn:
-        rows = conn.execute(
+        rows = execute_dialect(
+            conn,
             f"""
             SELECT fund_code, date, COALESCE(price_decimal, CAST(price AS TEXT)) AS p
             FROM fund_prices
@@ -384,13 +425,14 @@ def atomic_publish_clean_rows(
     published = 0
     with closing(get_connection(db_path)) as conn:
         try:
-            conn.execute("BEGIN IMMEDIATE;")
+            begin_write_transaction(conn)
             for c in clean_candidates:
                 if not c.price_str or c.price_decimal is None:
                     continue
                 price_str = format_decimal_6(c.price_decimal)
                 title = c.fund_title or f"{c.fund_code} Yatırım Fonu"
-                conn.execute(
+                execute_dialect(
+                    conn,
                     """
                     INSERT INTO funds (fund_code, fund_title, fund_type, last_updated)
                     VALUES (?, ?, ?, CURRENT_TIMESTAMP)
@@ -405,7 +447,8 @@ def atomic_publish_clean_rows(
                     """,
                     (c.fund_code, title, c.fund_type),
                 )
-                conn.execute(
+                execute_dialect(
+                    conn,
                     """
                     INSERT INTO fund_prices (
                         fund_code, date, price, price_decimal, investor_count,
@@ -447,12 +490,10 @@ def list_pipeline_runs(*, limit: int = 25, db_path: Optional[Path] = None) -> Li
     safe_limit = max(1, min(int(limit or 25), 100))
     try:
         with closing(get_connection(db_path)) as conn:
-            tbl = conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pipeline_runs';"
-            ).fetchone()
-            if not tbl:
+            if not db_table_exists(conn, "pipeline_runs"):
                 return []
-            rows = conn.execute(
+            rows = execute_dialect(
+                conn,
                 """
                 SELECT run_id, mode, status, target_date, date_from, date_to,
                        total_funds, staged_count, passed_count, quarantined_count,
@@ -475,13 +516,15 @@ def list_pipeline_runs(*, limit: int = 25, db_path: Optional[Path] = None) -> Li
 
 def get_pipeline_run_detail(run_id: str, *, db_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
     with closing(get_connection(db_path)) as conn:
-        run_row = conn.execute(
+        run_row = execute_dialect(
+            conn,
             "SELECT * FROM pipeline_runs WHERE run_id = ? LIMIT 1;",
             (run_id,),
         ).fetchone()
         if not run_row:
             return None
-        step_rows = conn.execute(
+        step_rows = execute_dialect(
+            conn,
             "SELECT * FROM pipeline_step_logs WHERE run_id = ? ORDER BY step_no ASC;",
             (run_id,),
         ).fetchall()
@@ -517,12 +560,10 @@ def list_quarantine_items(
 
     try:
         with closing(get_connection(db_path)) as conn:
-            tbl = conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fund_prices_quarantine';"
-            ).fetchone()
-            if not tbl:
+            if not db_table_exists(conn, "fund_prices_quarantine"):
                 return []
-            rows = conn.execute(
+            rows = execute_dialect(
+                conn,
                 f"""
                 SELECT * FROM fund_prices_quarantine
                 {where_sql}
@@ -555,7 +596,8 @@ def resolve_quarantine_item(
 
     now = _utc_now()
     with closing(get_connection(db_path)) as conn:
-        row = conn.execute(
+        row = execute_dialect(
+            conn,
             "SELECT * FROM fund_prices_quarantine WHERE id = ? LIMIT 1;",
             (int(quarantine_id),),
         ).fetchone()
@@ -589,8 +631,9 @@ def resolve_quarantine_item(
                     pass
             fix_run_id = f"quarantine-approve-{quarantine_id}"
             try:
-                conn.execute("BEGIN IMMEDIATE;")
-                conn.execute(
+                begin_write_transaction(conn)
+                execute_dialect(
+                    conn,
                     """
                     INSERT INTO funds (fund_code, fund_title, fund_type, last_updated)
                     VALUES (?, ?, ?, CURRENT_TIMESTAMP)
@@ -602,7 +645,8 @@ def resolve_quarantine_item(
                         ev.get("fund_type"),
                     ),
                 )
-                conn.execute(
+                execute_dialect(
+                    conn,
                     """
                     INSERT INTO fund_prices (
                         fund_code, date, price, price_decimal, investor_count,
@@ -629,7 +673,8 @@ def resolve_quarantine_item(
                         fix_run_id,
                     ),
                 )
-                conn.execute(
+                execute_dialect(
+                    conn,
                     """
                     INSERT INTO fund_price_audit_logs (
                         run_id, fund_code, price_date, source_name, decision,
@@ -649,7 +694,8 @@ def resolve_quarantine_item(
                         now,
                     ),
                 )
-                conn.execute(
+                execute_dialect(
+                    conn,
                     "UPDATE fund_prices_quarantine SET resolution_status = 'APPROVED', resolved_at = ? WHERE id = ?;",
                     (now, int(quarantine_id)),
                 )
@@ -667,7 +713,8 @@ def resolve_quarantine_item(
                 "resolved_at": now,
             }
 
-        conn.execute(
+        execute_dialect(
+            conn,
             "UPDATE fund_prices_quarantine SET resolution_status = 'REJECTED', resolved_at = ? WHERE id = ?;",
             (now, int(quarantine_id)),
         )
@@ -684,7 +731,8 @@ def resolve_quarantine_item(
 def find_active_write_run(db_path: Optional[Path] = None) -> Optional[str]:
     try:
         with closing(get_connection(db_path)) as conn:
-            row = conn.execute(
+            row = execute_dialect(
+                conn,
                 """
                 SELECT run_id FROM pipeline_runs
                 WHERE mode IN ('daily', 'backfill')
