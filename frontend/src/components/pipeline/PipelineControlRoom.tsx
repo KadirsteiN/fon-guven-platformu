@@ -146,6 +146,7 @@ export default function PipelineControlRoom() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [noticeTone, setNoticeTone] = useState<"info" | "warning">("info");
 
   const loadRuns = useCallback(async () => {
     try {
@@ -248,7 +249,24 @@ export default function PipelineControlRoom() {
         mode,
         days: mode === "backfill" ? 60 : 7,
       });
-      setNoticeMsg(`Koşu başlatıldı (${modeLabelTR(mode)}): ${res.run_id}`);
+      if (res.dispatcher === "unconfigured" || res.status === "UNCONFIGURED") {
+        setNoticeTone("warning");
+        setNoticeMsg(
+          res.detail ||
+            "GitHub Actions otomatik tetiklemesi için Vercel ortam değişkenlerine GITHUB_WORKFLOW_TOKEN tanımlayın."
+        );
+      } else if (res.dispatcher === "github-actions") {
+        setNoticeTone("info");
+        setNoticeMsg(
+          `${res.message || "GitHub Actions 14 adımlı veri hattı kuyruğa alındı."} (${modeLabelTR(mode)}: ${res.run_id})`
+        );
+      } else {
+        setNoticeTone("info");
+        setNoticeMsg(
+          res.message ||
+            `Koşu başlatıldı (${modeLabelTR(mode)}): ${res.run_id}`
+        );
+      }
       await loadRuns();
       setSelectedRunId(res.run_id);
       await loadRunDetail(res.run_id);
@@ -309,8 +327,18 @@ export default function PipelineControlRoom() {
           </div>
         )}
         {noticeMsg && (
-          <div className="p-3.5 rounded-xl border border-[#16794a]/30 bg-[#16794a]/[0.06] text-xs text-[#16794a] dark:text-[#4cc38a] flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+          <div
+            className={`p-3.5 rounded-xl border text-xs flex items-start gap-2 ${
+              noticeTone === "warning"
+                ? "border-[#a16207]/30 bg-[#a16207]/[0.06] text-[#a16207] dark:text-[#facc15]"
+                : "border-[#16794a]/30 bg-[#16794a]/[0.06] text-[#16794a] dark:text-[#4cc38a]"
+            }`}
+          >
+            {noticeTone === "warning" ? (
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
             <span>{noticeMsg}</span>
           </div>
         )}

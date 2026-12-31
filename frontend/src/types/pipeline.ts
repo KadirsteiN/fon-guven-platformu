@@ -67,6 +67,9 @@ export interface PipelineStartResponse {
   run_id: string;
   status: string;
   mode: PipelineMode | string;
+  dispatcher?: "github-actions" | "unconfigured" | string;
+  message?: string;
+  detail?: string;
 }
 
 export interface QuarantineItem {

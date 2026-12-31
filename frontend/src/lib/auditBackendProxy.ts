@@ -29,6 +29,30 @@ export interface ResolvedExternalBackend {
   host: string;
 }
 
+function isBlockedExternalHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (host === "onrender.com" || host.endsWith(".onrender.com")) {
+    return true;
+  }
+  if (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "0.0.0.0"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isExternalAuditBackendEnabled(): boolean {
+  return (
+    (process.env.USE_EXTERNAL_AUDIT_BACKEND || "").trim().toLowerCase() ===
+    "true"
+  );
+}
+
 function parseHttpBaseUrl(raw: string | undefined): ResolvedExternalBackend | null {
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -38,6 +62,9 @@ function parseHttpBaseUrl(raw: string | undefined): ResolvedExternalBackend | nu
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    if (isBlockedExternalHost(parsed.hostname)) {
       return null;
     }
     const cleanPath = parsed.pathname.replace(/\/+$/, "");
@@ -53,11 +80,12 @@ function parseHttpBaseUrl(raw: string | undefined): ResolvedExternalBackend | nu
 }
 
 /**
- * Yalnızca açıkça yapılandırılmış harici HTTP/HTTPS backend URL'sini çözümler.
- * Öncelik sırası: AUDIT_BACKEND_URL -> BACKEND_API_URL -> NEXT_PUBLIC_API_URL (yalnızca http/https).
- * Vercel / production ortamlarında sessizce http://127.0.0.1:8000 adresine düşmez.
+ * Yalnızca USE_EXTERNAL_AUDIT_BACKEND=true ise ve geçerli, bloklu olmayan
+ * (onrender.com / localhost / loopback dışı) bir harici HTTP/HTTPS backend URL'si
+ * tanımlıysa çözümler. Varsayılan olarak null döner (100% Neon PostgreSQL doğrudan modu).
  */
 export function resolveExternalBackendUrl(): ResolvedExternalBackend | null {
+  if (!isExternalAuditBackendEnabled()) return null;
   return (
     parseHttpBaseUrl(process.env.AUDIT_BACKEND_URL) ||
     parseHttpBaseUrl(process.env.BACKEND_API_URL) ||
@@ -88,12 +116,14 @@ export function isSelfLoopTarget(
 }
 
 /**
- * Açıkça yapılandırılmış ve self-loop olmayan bir harici backend varsa onu döndürür;
- * aksi halde null döner (route handler doğrudan Neon PostgreSQL deposuna geçer).
+ * USE_EXTERNAL_AUDIT_BACKEND=true ile açıkça etkinleştirilmiş, onrender.com/localhost dışı
+ * ve self-loop olmayan bir harici backend varsa onu döndürür; varsayılan olarak null döner
+ * (tüm admin route'ları doğrudan Neon PostgreSQL deposunu kullanır).
  */
 export function getProxyableExternalBackend(
   req: NextRequest
 ): ResolvedExternalBackend | null {
+  if (!isExternalAuditBackendEnabled()) return null;
   const backend = resolveExternalBackendUrl();
   if (!backend) return null;
   if (isSelfLoopTarget(req, backend)) return null;
@@ -230,7 +260,7 @@ function hintForUpstreamStatus(status: number): string {
     return "Cloudflare 520: Origin sunucu boş/bozuk yanıt döndürdü veya bağlantı koptu. Origin loglarını ve cf_ray kimliğini kontrol edin.";
   }
   if (status === 502 || status === 503 || status === 504) {
-    return "Harici backend servisi geçici olarak erişilemez veya zaman aşımına uğradı. Render/origin uyku durumunu ve ağ bağlantısını kontrol edin.";
+    return "Harici backend servisi geçici olarak erişilemez veya zaman aşımına uğradı. Origin sunucu durumunu ve ağ bağlantısını kontrol edin.";
   }
   if (status >= 300 && status < 400) {
     return "Upstream yönlendirme (3xx) döndürdü; redirect:'manual' Authorization başlığının ve POST gövdesinin düşmesini engelledi. AUDIT_BACKEND_URL değerini doğrudan HTTPS kök URL olarak güncelleyin.";
@@ -250,8 +280,8 @@ export async function proxyAuditBackend(
   if (!backend) {
     return jsonNoStore(
       {
-        detail: "Harici audit/pipeline backend URL'si yapılandırılmamış.",
-        hint: "Doğrudan Neon PostgreSQL modunu kullanın veya geçerli bir http/https AUDIT_BACKEND_URL / BACKEND_API_URL tanımlayın.",
+        detail: "Harici audit/pipeline backend proxy etkin değil veya URL geçersiz/engellenmiş.",
+        hint: "Doğrudan Neon PostgreSQL modunu kullanın veya USE_EXTERNAL_AUDIT_BACKEND=true ile geçerli bir harici http/https URL tanımlayın (onrender.com ve localhost engellenir).",
       },
       503
     );

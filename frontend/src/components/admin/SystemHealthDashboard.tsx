@@ -234,7 +234,7 @@ export default function SystemHealthDashboard() {
             )}
             <div className="text-[11px] font-mono text-[#737373] dark:text-[#7b8696]">
               Motor: {health?.db_engine?.toUpperCase() || "-"} · Mod:{" "}
-              {health?.wal_mode?.toUpperCase() || "-"}
+              {health?.backend_mode || health?.wal_mode?.toUpperCase() || "-"}
             </div>
           </div>
 
@@ -391,8 +391,8 @@ export default function SystemHealthDashboard() {
                 {scheduler?.last_status || "BEKLEMEDE"}
               </div>
               <div className="text-[10.5px] font-mono text-[#737373] dark:text-[#7b8696]">
-                Pencere: {scheduler?.last_triggered_window || "-"} · Thread:{" "}
-                {scheduler?.running ? "AKTİF" : "PASİF"}
+                Pencere: {scheduler?.last_triggered_window || "-"} · Tetikleyici:{" "}
+                {scheduler?.dispatcher || (scheduler?.running ? "AKTİF" : "PASİF")}
               </div>
             </div>
 

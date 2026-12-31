@@ -34,6 +34,7 @@ export interface SchedulerStatusResponse {
   last_status: string | null;
   last_skip_reason: string | null;
   last_triggered_window: string | null;
+  dispatcher?: string;
   backend_mode?: string;
   git_commit?: string;
   build_version?: string;

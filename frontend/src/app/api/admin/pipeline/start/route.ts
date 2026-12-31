@@ -25,10 +25,16 @@ export async function POST(req: NextRequest) {
 
   try {
     const result = await startNeonPipelineRun(parsed.data);
-    return jsonNoStore(result, 202);
+    return jsonNoStore(result.body, result.httpStatus);
   } catch (err) {
     if (err instanceof NeonStoreError) {
-      return jsonNoStore({ detail: err.message }, err.status);
+      return jsonNoStore(
+        {
+          detail: err.message,
+          ...(err.activeRunId ? { active_run_id: err.activeRunId } : {}),
+        },
+        err.status
+      );
     }
     const detail =
       err instanceof Error ? err.message : "Veri hattı başlatılamadı.";

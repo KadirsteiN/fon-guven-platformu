@@ -1,4 +1,4 @@
-// Render bağımlılığı kaldırıldı; tüm API çağrıları doğrudan Vercel Next.js Route Handlers + Neon PostgreSQL üzerinden çalışır.
+// Tüm API çağrıları doğrudan Vercel Next.js Route Handlers + Neon PostgreSQL üzerinden çalışır.
 export const API_BASE_URL = "";
 
 export async function apiFetch<T>(

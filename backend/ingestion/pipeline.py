@@ -8,11 +8,15 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 import threading
 import time
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from urllib.request import Request, urlopen
 import uuid
+
+from database import is_postgres_primary
 
 from .decimal_utils import format_decimal_6
 from .external_sanity_client import ExternalSanityClient
@@ -31,6 +35,7 @@ from .gates import (
     last_n_business_days,
 )
 from .store import (
+    adopt_or_create_pipeline_run,
     atomic_publish_clean_rows,
     create_pipeline_run,
     find_active_write_run,
@@ -39,6 +44,7 @@ from .store import (
     insert_revision_log,
     insert_staging_rows,
     load_existing_price_map,
+    load_latest_fund_price,
     load_prev_verified_map,
     update_pipeline_run,
     update_quarantine_secondary_price,
@@ -78,6 +84,42 @@ def _default_local_api_readback(fund_code: str) -> Optional[Dict[str, Any]]:
     return json.loads(resp.text, parse_float=Decimal, parse_int=Decimal)
 
 
+def _http_api_readback(base_url: str, fund_code: str) -> Optional[Dict[str, Any]]:
+    cleaned = base_url.strip()
+    if "{fund_code}" in cleaned:
+        url = cleaned.format(fund_code=fund_code)
+    else:
+        trimmed = cleaned.rstrip("/")
+        if trimmed.endswith("/api/funds"):
+            url = f"{trimmed}/{fund_code}"
+        else:
+            url = f"{trimmed}/api/funds/{fund_code}"
+    try:
+        req = Request(url, headers={"Accept": "application/json"})
+        with urlopen(req, timeout=15) as resp:
+            status = getattr(resp, "status", 200)
+            if status != 200:
+                return {"_error": f"HTTP {status}"}
+            body = resp.read().decode("utf-8")
+        return json.loads(body, parse_float=Decimal, parse_int=Decimal)
+    except Exception as exc:
+        return {"_error": f"{type(exc).__name__}: {exc}"}
+
+
+def _postgres_store_readback(fund_code: str, *, db_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    row = load_latest_fund_price(fund_code, db_path=db_path)
+    if not row or not row.get("date") or not row.get("price_decimal"):
+        return {"_error": "NOT_FOUND_IN_PG"}
+    return {
+        "prices": [
+            {
+                "date": row["date"],
+                "price_decimal": row["price_decimal"],
+            }
+        ]
+    }
+
+
 def _extract_latest_api_price(payload: Optional[Dict[str, Any]]) -> Tuple[Optional[str], Optional[str]]:
     if not payload or not isinstance(payload, dict) or payload.get("_error"):
         return None, None
@@ -115,16 +157,13 @@ def run_ingestion_pipeline(
     eff_funds = [str(c).strip().upper() for c in (funds or []) if str(c).strip()]
 
     existing_detail = get_pipeline_run_detail(active_run_id, db_path=db_path)
-    if not existing_detail:
-        create_pipeline_run(
-            active_run_id,
-            norm_mode,
-            target_date=target_date,
-            status="RUNNING",
-            db_path=db_path,
-        )
-    else:
-        update_pipeline_run(active_run_id, status="RUNNING", db_path=db_path)
+    adopt_or_create_pipeline_run(
+        active_run_id,
+        norm_mode,
+        target_date=target_date,
+        status="RUNNING",
+        db_path=db_path,
+    )
 
     resume_completed: List[str] = []
     if completed_chunks is not None:
@@ -142,7 +181,16 @@ def run_ingestion_pipeline(
 
     sec_fetch = secondary_fetcher or (lambda code, dt: client.fetch_secondary_channel(code, dt))
     ext_client = external_sanity_client or ExternalSanityClient()
-    readback_fn = api_readback_fetcher or _default_local_api_readback
+    if api_readback_fetcher is not None:
+        readback_fn = api_readback_fetcher
+    elif db_path is None and is_postgres_primary(None):
+        readback_url = os.environ.get("API_READBACK_URL", "").strip()
+        if readback_url:
+            readback_fn = lambda code, _u=readback_url: _http_api_readback(_u, code)
+        else:
+            readback_fn = lambda code: _postgres_store_readback(code, db_path=db_path)
+    else:
+        readback_fn = _default_local_api_readback
 
     has_warning = False
     published_count = 0

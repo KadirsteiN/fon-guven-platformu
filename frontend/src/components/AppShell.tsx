@@ -79,7 +79,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
 
-    // Render uyku önleyici: 10 dakikada bir /api/health
+    // Periyodik sağlık kontrolü: 10 dakikada bir /api/health
     const keepAliveTimer = window.setInterval(() => {
       apiFetch<any>("/api/health").catch(() => {});
     }, 10 * 60 * 1000);

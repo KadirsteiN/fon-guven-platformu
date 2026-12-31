@@ -5,7 +5,31 @@ const DB_ENGINE = "postgresql (neon)";
 const WAL_MODE = "postgresql-mvcc";
 const SCHEDULER_TIMEZONE = "Europe/Istanbul";
 const SCHEDULER_WINDOWS = ["11:15", "14:15", "16:45"] as const;
+const SCHEDULER_DISPATCHER = "github-actions";
+const DEFAULT_GITHUB_REPOSITORY = "KadirsteiN/fon-guven-platformu";
+const GITHUB_WORKFLOW_FILE = "tefas-pipeline.yml";
+const GITHUB_DISPATCH_TIMEOUT_MS = 15000;
+const ACTIVE_QUEUED_LOCK_MS = 30 * 60 * 1000;
 const AUTO_PIPELINE_SETTING_KEY = "auto_pipeline_enabled";
+
+const PIPELINE_STEP_DEFINITIONS: ReadonlyArray<
+  readonly [number, number, string, string]
+> = [
+  [1, 1, "session_waf_check", "Oturum Isıtma, WAF ve Challenge Kontrolü"],
+  [1, 2, "schema_contract", "Zorunlu Alan & Şema Sözleşme Doğrulaması"],
+  [1, 3, "volume_and_canary", "Toplu Hacim & Kanarya Fon Kontrolü"],
+  [1, 4, "zero_float_decimal_parse", "Zero-Float Decimal(6) Parse Kontrolü"],
+  [1, 5, "source_allowlist", "Kaynak İzin Listesi & Sentetik Reddi"],
+  [1, 6, "calendar_and_date", "Takvim, Gelecek Tarih & Yayımlanma Kontrolü"],
+  [1, 7, "internal_math_check", "İç Matematik (Değer / Pay Sayısı) Kontrolü"],
+  [1, 8, "uniqueness_and_type", "Tekillik & Fon Tipi Çakışma Kontrolü"],
+  [1, 9, "jump_and_scale_anomaly", "Sıçrama & 10x/100x Ölçek Anomali Kontrolü"],
+  [1, 10, "gap_and_revision_scan", "Son 10 İş Günü Boşluk & Revizyon Taraması"],
+  [1, 11, "decimal_precision_audit", "6 Hane Küsurat & Sıfır Kaybı Denetimi"],
+  [1, 12, "staging_gate_summary", "Staging Kapı Konsolidasyonu & Karantina Ayrımı"],
+  [2, 13, "round2_cross_channel_recheck", "Tur 2: Bağımsız 2. Kanal & Dış Akıl Sağlığı Kontrolü"],
+  [3, 14, "round3_atomic_publish_and_readback", "Tur 3: Atomik Yayın & Canlı API Read-Back Doğrulaması"],
+];
 
 const HEALTH_TRACKED_TABLES = [
   "funds",
@@ -83,11 +107,13 @@ declare global {
 
 export class NeonStoreError extends Error {
   readonly status: number;
+  readonly activeRunId?: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, activeRunId?: string) {
     super(message);
     this.name = "NeonStoreError";
     this.status = status;
+    this.activeRunId = activeRunId;
   }
 }
 
@@ -625,6 +651,7 @@ export async function getNeonSchedulerStatus() {
   return {
     enabled,
     running: false,
+    dispatcher: SCHEDULER_DISPATCHER,
     timezone: SCHEDULER_TIMEZONE,
     windows: [...SCHEDULER_WINDOWS],
     next_run_at: computeNextIstanbulRunAt(),
@@ -1154,16 +1181,31 @@ export async function getNeonPipelineRunDetail(runId: string) {
   };
 }
 
+function sanitizeSecretText(raw: string, secret: string): string {
+  let text = raw.trim();
+  if (secret && text.includes(secret)) {
+    text = text.split(secret).join("[REDACTED]");
+  }
+  return text.slice(0, 300);
+}
+
+export interface StartPipelineDispatchResult {
+  httpStatus: number;
+  body: Record<string, unknown>;
+}
+
 /**
- * Starts a tracked Neon PostgreSQL live integrity verification run in pipeline_runs
- * and pipeline_step_logs. Strictly read-only against fund_prices (never fabricates data).
+ * Checks for an active RUNNING (or recent QUEUED within 30 min) pipeline run,
+ * inserts a QUEUED run + 14 PENDING pipeline_step_logs rows in Neon PostgreSQL,
+ * and dispatches GitHub Actions `tefas-pipeline.yml` when GITHUB_WORKFLOW_TOKEN is set.
+ * Never leaves a QUEUED lock behind when unconfigured or when dispatch fails.
  */
 export async function startNeonPipelineRun(payload: {
   mode?: unknown;
   funds?: unknown;
   days?: unknown;
   target_date?: unknown;
-}) {
+}): Promise<StartPipelineDispatchResult> {
   await ensureAdminOperationalSchema();
 
   const normMode = String(payload.mode ?? "daily").trim().toLowerCase();
@@ -1189,282 +1231,270 @@ export async function startNeonPipelineRun(payload: {
     );
   }
 
-  const filterFunds = Array.isArray(payload.funds)
-    ? Array.from(
-        new Set(
-          payload.funds
-            .map((f) => String(f ?? "").trim().toUpperCase())
-            .filter((f) => /^[A-Z0-9]{2,6}$/.test(f))
-        )
-      )
-    : [];
+  let days = normMode === "backfill" ? 60 : 30;
+  if (payload.days !== undefined && payload.days !== null && String(payload.days).trim() !== "") {
+    const parsedDays = parseInt(String(payload.days).trim(), 10);
+    if (!Number.isSafeInteger(parsedDays) || parsedDays < 1 || parsedDays > 365) {
+      throw new NeonStoreError(
+        400,
+        "days 1 ile 365 arasında geçerli bir tam sayı olmalıdır."
+      );
+    }
+    days = parsedDays;
+  }
 
-  const startedAt = new Date();
-  const startedIso = startedAt.toISOString();
+  // Active run guard: reject if a run is RUNNING or recently QUEUED (within 30 min).
+  const queuedCutoffIso = new Date(
+    Date.now() - ACTIVE_QUEUED_LOCK_MS
+  ).toISOString();
+  const activeRes = await dbQuery<{
+    run_id: string;
+    status: string;
+    started_at: string;
+  }>(
+    `SELECT run_id, status, started_at
+     FROM pipeline_runs
+     WHERE status = 'RUNNING'
+        OR (status = 'QUEUED' AND started_at >= $1)
+     ORDER BY started_at DESC
+     LIMIT 1;`,
+    [queuedCutoffIso]
+  );
+  if (activeRes.rows.length > 0) {
+    const activeRun = activeRes.rows[0];
+    throw new NeonStoreError(
+      409,
+      `Halihazırda aktif bir veri hattı koşusu var: ${activeRun.run_id}`,
+      String(activeRun.run_id)
+    );
+  }
+
+  const ghToken = (
+    process.env.GITHUB_WORKFLOW_TOKEN ||
+    process.env.GITHUB_TOKEN ||
+    ""
+  ).trim();
+  const ghRepo = (
+    process.env.GITHUB_REPOSITORY || DEFAULT_GITHUB_REPOSITORY
+  ).trim();
+  const ghRef = (process.env.GITHUB_WORKFLOW_REF || "main").trim() || "main";
+
+  const startedIso = new Date().toISOString();
   const stamp = startedIso.replace(/[-:TZ.]/g, "").slice(0, 14);
-  const suffix = Math.random().toString(36).slice(2, 6);
-  const runId = `neon-${normMode}-${stamp}-${suffix}`;
+  const suffix = Math.random().toString(36).slice(2, 8);
+  const runId = `pipe_${normMode}_${stamp}_${suffix}`;
 
-  const t0 = Date.now();
-  const [fundsCntRes, statsRes, invalidRes, syntheticRes, quarantineRes, sampleRes] =
-    await Promise.all([
-      filterFunds.length > 0
-        ? dbQuery<{ c: string }>(
-            `SELECT COUNT(*)::text AS c FROM funds WHERE fund_code = ANY($1);`,
-            [filterFunds]
-          )
-        : dbQuery<{ c: string }>(`SELECT COUNT(*)::text AS c FROM funds;`),
-      filterFunds.length > 0
-        ? dbQuery<{
-            total_rows: string;
-            distinct_funds: string;
-            min_date: string | null;
-            max_date: string | null;
-          }>(
-            `SELECT
-               COUNT(*)::text AS total_rows,
-               COUNT(DISTINCT fund_code)::text AS distinct_funds,
-               MIN(date) AS min_date,
-               MAX(date) AS max_date
-             FROM fund_prices
-             WHERE fund_code = ANY($1) AND ${REAL_SOURCE_FILTER_SQL};`,
-            [filterFunds]
-          )
-        : dbQuery<{
-            total_rows: string;
-            distinct_funds: string;
-            min_date: string | null;
-            max_date: string | null;
-          }>(
-            `SELECT
-               COUNT(*)::text AS total_rows,
-               COUNT(DISTINCT fund_code)::text AS distinct_funds,
-               MIN(date) AS min_date,
-               MAX(date) AS max_date
-             FROM fund_prices
-             WHERE ${REAL_SOURCE_FILTER_SQL};`
-          ),
-      dbQuery<{ c: string }>(
-        filterFunds.length > 0
-          ? `SELECT COUNT(*)::text AS c FROM fund_prices WHERE fund_code = ANY($1) AND (price IS NULL OR price <= 0);`
-          : `SELECT COUNT(*)::text AS c FROM fund_prices WHERE price IS NULL OR price <= 0;`,
-        filterFunds.length > 0 ? [filterFunds] : []
-      ),
-      dbQuery<{ c: string }>(
-        filterFunds.length > 0
-          ? `SELECT COUNT(*)::text AS c FROM fund_prices WHERE fund_code = ANY($1) AND NOT (${REAL_SOURCE_FILTER_SQL});`
-          : `SELECT COUNT(*)::text AS c FROM fund_prices WHERE NOT (${REAL_SOURCE_FILTER_SQL});`,
-        filterFunds.length > 0 ? [filterFunds] : []
-      ),
-      dbQuery<{ c: string }>(
-        `SELECT COUNT(*)::text AS c FROM fund_prices_quarantine WHERE resolution_status = 'OPEN';`
-      ),
-      dbQuery<{
-        fund_code: string;
-        date: string;
-        price_decimal: string;
-        source: string | null;
-      }>(
-        filterFunds.length > 0
-          ? `SELECT DISTINCT ON (fund_code)
-               fund_code, date, price::numeric(18,6)::text AS price_decimal, source
-             FROM fund_prices
-             WHERE fund_code = ANY($1) AND ${REAL_SOURCE_FILTER_SQL}
-             ORDER BY fund_code ASC, date DESC
-             LIMIT 10;`
-          : `SELECT DISTINCT ON (fund_code)
-               fund_code, date, price::numeric(18,6)::text AS price_decimal, source
-             FROM fund_prices
-             WHERE ${REAL_SOURCE_FILTER_SQL}
-             ORDER BY fund_code ASC, date DESC
-             LIMIT 10;`,
-        filterFunds.length > 0 ? [filterFunds] : []
-      ),
-    ]);
-
-  const totalFunds = toSafeInt(fundsCntRes.rows[0]?.c, 0);
-  const totalRows = toSafeInt(statsRes.rows[0]?.total_rows, 0);
-  const verifiedFunds = toSafeInt(statsRes.rows[0]?.distinct_funds, 0);
-  const minDate = statsRes.rows[0]?.min_date ?? null;
-  const maxDate = statsRes.rows[0]?.max_date ?? null;
-  const invalidPriceCount = toSafeInt(invalidRes.rows[0]?.c, 0);
-  const syntheticRowCount = toSafeInt(syntheticRes.rows[0]?.c, 0);
-  const openQuarantineCount = toSafeInt(quarantineRes.rows[0]?.c, 0);
-
-  const exactSamples = sampleRes.rows.map((r) => ({
-    fund_code: r.fund_code,
-    date: r.date,
-    price_decimal: formatExactDecimalString(r.price_decimal, 6),
-    source: r.source,
-  }));
-  const scaleFailures = exactSamples.filter(
-    (s) => !s.price_decimal || !/^\d+\.\d{6}$/.test(s.price_decimal)
-  ).length;
-
-  const hasWarnings =
-    invalidPriceCount > 0 ||
-    syntheticRowCount > 0 ||
-    openQuarantineCount > 0 ||
-    scaleFailures > 0 ||
-    verifiedFunds === 0;
-  const finalStatus = hasWarnings ? "COMPLETED_WITH_WARNINGS" : "COMPLETED";
-  const elapsedMs = Math.max(1, Date.now() - t0);
-  const finishedIso = new Date().toISOString();
-
-  const summary = {
+  const initialSummary = {
     backend_mode: BACKEND_MODE,
-    execution_note:
-      "Neon PostgreSQL doğrudan doğrulama koşusu tamamlandı (fund_prices salt-okunur denetlendi; canlı TEFAS çekimi harici FastAPI worker gerektirir).",
-    total_tracked_funds: totalFunds,
-    verified_real_funds: verifiedFunds,
-    total_real_price_rows: totalRows,
-    min_date: minDate,
-    max_date: maxDate,
-    invalid_price_count: invalidPriceCount,
-    synthetic_source_rows: syntheticRowCount,
-    open_quarantine_count: openQuarantineCount,
-    sample_exact_prices: exactSamples,
+    dispatcher: ghToken ? SCHEDULER_DISPATCHER : "unconfigured",
+    github_repo: ghRepo,
+    workflow: GITHUB_WORKFLOW_FILE,
+    ref: ghRef,
+    days: String(days),
   };
 
   await dbQuery(
     `INSERT INTO pipeline_runs (
       run_id, mode, status, target_date, date_from, date_to,
       total_funds, staged_count, passed_count, quarantined_count, published_count,
-      current_step, summary_json, started_at, finished_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0, 5, $11, $12, $13);`,
-    [
-      runId,
-      normMode,
-      finalStatus,
-      targetDateRaw || maxDate,
-      minDate,
-      maxDate,
-      totalFunds,
-      verifiedFunds,
-      Math.max(0, verifiedFunds - scaleFailures),
-      openQuarantineCount,
-      JSON.stringify(summary),
-      startedIso,
-      finishedIso,
-    ]
+      current_step, summary_json, started_at
+    ) VALUES ($1, $2, 'QUEUED', $3, NULL, NULL, 0, 0, 0, 0, 0, 0, $4, $5);`,
+    [runId, normMode, targetDateRaw || null, JSON.stringify(initialSummary), startedIso]
   );
 
-  const steps = [
-    {
-      round_no: 1,
-      step_no: 1,
-      step_key: "neon_schema_check",
-      step_title: "Neon PostgreSQL Şema ve İndeks Doğrulaması",
-      status: "PASSED",
-      checked_count: CORE_REQUIRED_TABLES.length + REQUIRED_COMPOSITE_INDEXES.length,
-      passed_count: CORE_REQUIRED_TABLES.length + REQUIRED_COMPOSITE_INDEXES.length,
-      failed_count: 0,
-      duration_ms: Math.max(1, Math.round(elapsedMs * 0.2)),
-      message: "8 operasyonel tablo ve 5 bileşik indeks hazır.",
-      evidence: { db_engine: DB_ENGINE, wal_mode: WAL_MODE },
-    },
-    {
-      round_no: 1,
-      step_no: 2,
-      step_key: "source_anti_synthetic_gate",
-      step_title: "Anti-Sentetik Kaynak Filtresi (FALLBACK/SEED/SYNTHETIC)",
-      status: syntheticRowCount === 0 ? "PASSED" : "WARNING",
-      checked_count: totalRows + syntheticRowCount,
-      passed_count: totalRows,
-      failed_count: syntheticRowCount,
-      duration_ms: Math.max(1, Math.round(elapsedMs * 0.2)),
-      message:
-        syntheticRowCount === 0
-          ? "Sentetik/fallback/seed kaynaklı satır tespit edilmedi."
-          : `${syntheticRowCount} adet sentetik/fallback/seed kaynaklı satır tespit edildi.`,
-      evidence: {
-        real_source_rows: totalRows,
-        synthetic_source_rows: syntheticRowCount,
-      },
-    },
-    {
-      round_no: 1,
-      step_no: 3,
-      step_key: "price_positivity_gate",
-      step_title: "Fiyat Pozitiflik ve Null Kontrolü",
-      status: invalidPriceCount === 0 ? "PASSED" : "WARNING",
-      checked_count: totalRows + invalidPriceCount,
-      passed_count: totalRows,
-      failed_count: invalidPriceCount,
-      duration_ms: Math.max(1, Math.round(elapsedMs * 0.2)),
-      message:
-        invalidPriceCount === 0
-          ? "Tüm fiyat kayıtları pozitif ve geçerli."
-          : `${invalidPriceCount} adet geçersiz/negatif/boş fiyat kaydı bulundu.`,
-      evidence: { invalid_price_count: invalidPriceCount },
-    },
-    {
-      round_no: 2,
-      step_no: 4,
-      step_key: "decimal_6_scale_lock",
-      step_title: "6 Hane Decimal Küsurat Kilidi Örneklemesi",
-      status: scaleFailures === 0 ? "PASSED" : "WARNING",
-      checked_count: exactSamples.length,
-      passed_count: exactSamples.length - scaleFailures,
-      failed_count: scaleFailures,
-      duration_ms: Math.max(1, Math.round(elapsedMs * 0.2)),
-      message: `${exactSamples.length} fon örneği ::numeric(18,6)::text ile kayıpsız doğrulandı.`,
-      evidence: { samples: exactSamples },
-    },
-    {
-      round_no: 3,
-      step_no: 5,
-      step_key: "quarantine_queue_audit",
-      step_title: "Açık Karantina Kuyruğu ve Tarih Kapsamı",
-      status: openQuarantineCount === 0 ? "PASSED" : "WARNING",
-      checked_count: Math.max(1, openQuarantineCount),
-      passed_count: openQuarantineCount === 0 ? 1 : 0,
-      failed_count: openQuarantineCount,
-      duration_ms: Math.max(1, Math.round(elapsedMs * 0.2)),
-      message:
-        openQuarantineCount === 0
-          ? `Açık karantina kaydı yok. Tarih aralığı: ${minDate ?? "-"} .. ${maxDate ?? "-"}.`
-          : `${openQuarantineCount} adet açık karantina kaydı inceleme bekliyor.`,
-      evidence: {
-        open_quarantine_count: openQuarantineCount,
-        min_date: minDate,
-        max_date: maxDate,
-      },
-    },
-  ];
-
-  for (const s of steps) {
+  for (const [roundNo, stepNo, stepKey, stepTitle] of PIPELINE_STEP_DEFINITIONS) {
     await dbQuery(
       `INSERT INTO pipeline_step_logs (
         run_id, round_no, step_no, step_key, step_title, status,
-        checked_count, passed_count, failed_count, duration_ms, message,
-        evidence_json, started_at, finished_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);`,
-      [
-        runId,
-        s.round_no,
-        s.step_no,
-        s.step_key,
-        s.step_title,
-        s.status,
-        s.checked_count,
-        s.passed_count,
-        s.failed_count,
-        s.duration_ms,
-        s.message,
-        JSON.stringify(s.evidence),
-        startedIso,
-        finishedIso,
-      ]
+        checked_count, passed_count, failed_count, duration_ms, message, evidence_json
+      ) VALUES ($1, $2, $3, $4, $5, 'PENDING', 0, 0, 0, 0, '', '{}')
+      ON CONFLICT (run_id, step_no) DO NOTHING;`,
+      [runId, roundNo, stepNo, stepKey, stepTitle]
     );
   }
 
-  return {
-    run_id: runId,
-    status: finalStatus,
-    mode: normMode,
-    ...getBuildMetadata(),
-  };
+  // Missing token: mark run FAILED cleanly so it never blocks future starts,
+  // and return HTTP 202 with dispatcher: "unconfigured".
+  if (!ghToken) {
+    const finishedIso = new Date().toISOString();
+    const detail = `GitHub Actions otomatik tetiklemesi için Vercel ortam değişkenlerine GITHUB_WORKFLOW_TOKEN tanımlayın (repo: ${ghRepo}).`;
+    await dbQuery(
+      `UPDATE pipeline_runs
+       SET status = 'FAILED', finished_at = $1, summary_json = $2
+       WHERE run_id = $3;`,
+      [
+        finishedIso,
+        JSON.stringify({
+          ...initialSummary,
+          reason: "GITHUB_WORKFLOW_TOKEN_MISSING",
+          detail,
+        }),
+        runId,
+      ]
+    );
+    return {
+      httpStatus: 202,
+      body: {
+        run_id: runId,
+        status: "UNCONFIGURED",
+        mode: normMode,
+        dispatcher: "unconfigured",
+        detail,
+        ...getBuildMetadata(),
+      },
+    };
+  }
+
+  if (!/^[\w.-]+\/[\w.-]+$/.test(ghRepo)) {
+    const finishedIso = new Date().toISOString();
+    const detail = "Geçersiz GITHUB_REPOSITORY formatı (owner/repo bekleniyor).";
+    await dbQuery(
+      `UPDATE pipeline_runs
+       SET status = 'FAILED', finished_at = $1, summary_json = $2
+       WHERE run_id = $3;`,
+      [
+        finishedIso,
+        JSON.stringify({
+          ...initialSummary,
+          reason: "INVALID_GITHUB_REPOSITORY",
+          detail,
+        }),
+        runId,
+      ]
+    );
+    return {
+      httpStatus: 502,
+      body: {
+        detail,
+        run_id: runId,
+        status: "FAILED",
+        dispatcher: SCHEDULER_DISPATCHER,
+        ...getBuildMetadata(),
+      },
+    };
+  }
+
+  const dispatchUrl = `https://api.github.com/repos/${ghRepo}/actions/workflows/${GITHUB_WORKFLOW_FILE}/dispatches`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    GITHUB_DISPATCH_TIMEOUT_MS
+  );
+
+  try {
+    const ghRes = await fetch(dispatchUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${ghToken}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        ref: ghRef,
+        inputs: {
+          mode: normMode,
+          days: String(days),
+          run_id: runId,
+        },
+      }),
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    if (ghRes.ok) {
+      return {
+        httpStatus: 202,
+        body: {
+          run_id: runId,
+          status: "QUEUED",
+          mode: normMode,
+          dispatcher: SCHEDULER_DISPATCHER,
+          message: "GitHub Actions 14 adımlı veri hattı kuyruğa alındı.",
+          ...getBuildMetadata(),
+        },
+      };
+    }
+
+    const rawErr = await ghRes.text().catch(() => "");
+    let ghMessage = "";
+    try {
+      const parsedErr = JSON.parse(rawErr) as { message?: unknown };
+      if (typeof parsedErr?.message === "string") {
+        ghMessage = parsedErr.message;
+      }
+    } catch {
+      ghMessage = rawErr;
+    }
+    const safeErr = sanitizeSecretText(ghMessage || `HTTP ${ghRes.status}`, ghToken);
+    const detail = `GitHub Actions workflow tetiklenemedi (HTTP ${ghRes.status}): ${safeErr}`;
+    const finishedIso = new Date().toISOString();
+
+    await dbQuery(
+      `UPDATE pipeline_runs
+       SET status = 'FAILED', finished_at = $1, summary_json = $2
+       WHERE run_id = $3;`,
+      [
+        finishedIso,
+        JSON.stringify({
+          ...initialSummary,
+          reason: "GITHUB_DISPATCH_FAILED",
+          github_status: ghRes.status,
+          detail,
+        }),
+        runId,
+      ]
+    );
+
+    return {
+      httpStatus: 502,
+      body: {
+        detail,
+        run_id: runId,
+        status: "FAILED",
+        dispatcher: SCHEDULER_DISPATCHER,
+        ...getBuildMetadata(),
+      },
+    };
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    const safeErr = isAbort
+      ? "GitHub API yanıt süresi aşıldı (timeout)."
+      : sanitizeSecretText(
+          err instanceof Error ? err.message : "Ağ hatası oluştu.",
+          ghToken
+        );
+    const detail = `GitHub Actions workflow tetiklenemedi: ${safeErr}`;
+    const finishedIso = new Date().toISOString();
+
+    await dbQuery(
+      `UPDATE pipeline_runs
+       SET status = 'FAILED', finished_at = $1, summary_json = $2
+       WHERE run_id = $3;`,
+      [
+        finishedIso,
+        JSON.stringify({
+          ...initialSummary,
+          reason: isAbort ? "GITHUB_DISPATCH_TIMEOUT" : "GITHUB_DISPATCH_ERROR",
+          detail,
+        }),
+        runId,
+      ]
+    );
+
+    return {
+      httpStatus: 502,
+      body: {
+        detail,
+        run_id: runId,
+        status: "FAILED",
+        dispatcher: SCHEDULER_DISPATCHER,
+        ...getBuildMetadata(),
+      },
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 function hydrateQuarantineRow(row: Record<string, unknown>) {
