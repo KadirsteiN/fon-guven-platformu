@@ -53,7 +53,8 @@ def get_pg_pool():
                 dsn=DATABASE_URL,
             )
         except Exception as exc:
-            print(f"[NEON POOL UYARISI] {exc}")
+            import sys
+            print(f"[NEON POOL UYARISI] {exc}", file=sys.stderr)
             _PG_CONNECTION_POOL = None
     return _PG_CONNECTION_POOL
 
@@ -134,8 +135,9 @@ def init_db(db_path: Optional[Path] = None) -> None:
     - evidences, evidence_cards, transparency_scores
     - contact_messages, survey_questions, survey_responses
     - glossary_terms, analytics_events, security_logs
+    - audit_runs, audit_findings, pipeline_* tabloları
     """
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
 
         # 1. funds tablosu
@@ -287,6 +289,112 @@ def init_db(db_path: Optional[Path] = None) -> None:
             CREATE INDEX IF NOT EXISTS idx_audit_findings_fund
             ON audit_findings (fund_code, created_at DESC);
         """)
+
+        # 2d. 14 Adımlı, 3 Turlu Bulk-First Veri Hattı Tabloları (Migration 003)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS pipeline_runs (
+                run_id TEXT PRIMARY KEY,
+                mode TEXT NOT NULL CHECK(mode IN ('daily', 'backfill', 'verify_only')),
+                status TEXT NOT NULL CHECK(status IN (
+                    'QUEUED', 'RUNNING', 'COMPLETED', 'COMPLETED_WITH_WARNINGS',
+                    'FAILED', 'ABORTED_SOURCE_BLOCKED'
+                )),
+                target_date TEXT,
+                date_from TEXT,
+                date_to TEXT,
+                total_funds INTEGER NOT NULL DEFAULT 0,
+                staged_count INTEGER NOT NULL DEFAULT 0,
+                passed_count INTEGER NOT NULL DEFAULT 0,
+                quarantined_count INTEGER NOT NULL DEFAULT 0,
+                published_count INTEGER NOT NULL DEFAULT 0,
+                current_step INTEGER NOT NULL DEFAULT 0,
+                summary_json TEXT NOT NULL DEFAULT '{}',
+                started_at TEXT NOT NULL,
+                finished_at TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS pipeline_step_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                round_no INTEGER NOT NULL,
+                step_no INTEGER NOT NULL,
+                step_key TEXT NOT NULL,
+                step_title TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN (
+                    'PENDING', 'RUNNING', 'PASSED', 'WARNING', 'FAILED', 'SKIPPED'
+                )),
+                checked_count INTEGER NOT NULL DEFAULT 0,
+                passed_count INTEGER NOT NULL DEFAULT 0,
+                failed_count INTEGER NOT NULL DEFAULT 0,
+                duration_ms INTEGER NOT NULL DEFAULT 0,
+                message TEXT NOT NULL DEFAULT '',
+                evidence_json TEXT NOT NULL DEFAULT '{}',
+                started_at TEXT,
+                finished_at TEXT,
+                UNIQUE(run_id, step_no),
+                FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id) ON DELETE CASCADE
+            );
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS fund_prices_staging (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                fund_code TEXT NOT NULL,
+                fund_type TEXT,
+                date TEXT NOT NULL,
+                price_decimal TEXT NOT NULL,
+                total_value_decimal TEXT,
+                unit_count_decimal TEXT,
+                investor_count INTEGER,
+                source TEXT NOT NULL,
+                raw_payload_hash TEXT NOT NULL,
+                gate_status TEXT NOT NULL DEFAULT 'STAGED',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(run_id, fund_code, date),
+                FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id) ON DELETE CASCADE
+            );
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS fund_prices_quarantine (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                fund_code TEXT NOT NULL,
+                date TEXT,
+                failed_step_no INTEGER NOT NULL,
+                failed_gate TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                tefas_price_decimal TEXT,
+                existing_db_price_decimal TEXT,
+                secondary_price_decimal TEXT,
+                evidence_json TEXT NOT NULL DEFAULT '{}',
+                resolution_status TEXT NOT NULL DEFAULT 'OPEN'
+                    CHECK(resolution_status IN ('OPEN', 'APPROVED', 'REJECTED')),
+                created_at TEXT NOT NULL,
+                resolved_at TEXT,
+                FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id) ON DELETE CASCADE
+            );
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS price_revision_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                fund_code TEXT NOT NULL,
+                date TEXT NOT NULL,
+                old_price_decimal TEXT NOT NULL,
+                new_price_decimal TEXT NOT NULL,
+                abs_diff_decimal TEXT NOT NULL,
+                detected_at TEXT NOT NULL,
+                FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id) ON DELETE CASCADE
+            );
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_pipeline_runs_started ON pipeline_runs (started_at DESC);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_pipeline_steps_run ON pipeline_step_logs (run_id, step_no ASC);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_staging_run_status ON fund_prices_staging (run_id, gate_status);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_quarantine_status_run ON fund_prices_quarantine (resolution_status, run_id, created_at DESC);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_revision_fund_date ON price_revision_logs (fund_code, date DESC);")
 
         # 3. bulletins tablosu (DROP TABLE ASLA YAPILMAZ, file_data Base64 sütunu korunur)
         cursor.execute("""
@@ -601,6 +709,161 @@ def init_db(db_path: Optional[Path] = None) -> None:
         """)
 
         conn.commit()
+    if db_path is None:
+        ensure_postgres_audit_and_pipeline_tables()
+
+
+def ensure_postgres_audit_and_pipeline_tables() -> None:
+    """Neon PostgreSQL havuzu erişilebilir ise audit ve pipeline tablolarını idempotent oluşturur."""
+    if get_pg_pool() is None:
+        return
+    ddl_statements = (
+        """
+        CREATE TABLE IF NOT EXISTS audit_runs (
+            report_id TEXT PRIMARY KEY,
+            window_label TEXT NOT NULL DEFAULT 'manual',
+            target_date TEXT,
+            status TEXT NOT NULL,
+            total_funds INTEGER NOT NULL DEFAULT 0,
+            processed_funds INTEGER NOT NULL DEFAULT 0,
+            ok_count INTEGER NOT NULL DEFAULT 0,
+            issue_count INTEGER NOT NULL DEFAULT 0,
+            critical_count INTEGER NOT NULL DEFAULT 0,
+            high_count INTEGER NOT NULL DEFAULT 0,
+            medium_count INTEGER NOT NULL DEFAULT 0,
+            low_count INTEGER NOT NULL DEFAULT 0,
+            info_count INTEGER NOT NULL DEFAULT 0,
+            canary_summary_json TEXT NOT NULL DEFAULT '{}',
+            summary_json TEXT NOT NULL DEFAULT '{}',
+            checkpoint_json TEXT NOT NULL DEFAULT '{}',
+            json_report_path TEXT,
+            md_report_path TEXT,
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS audit_findings (
+            id BIGSERIAL PRIMARY KEY,
+            report_id TEXT NOT NULL REFERENCES audit_runs(report_id) ON DELETE CASCADE,
+            fund_code TEXT NOT NULL,
+            target_date TEXT,
+            primary_classification TEXT NOT NULL,
+            classifications_json TEXT NOT NULL DEFAULT '[]',
+            severity TEXT NOT NULL,
+            tefas_date TEXT,
+            tefas_price TEXT,
+            tefas_total_value TEXT,
+            tefas_unit_count TEXT,
+            tefas_fund_type TEXT,
+            implied_price TEXT,
+            db_date TEXT,
+            db_price TEXT,
+            db_unit_count TEXT,
+            db_status TEXT,
+            api_date TEXT,
+            api_price TEXT,
+            abs_diff TEXT,
+            pct_diff TEXT,
+            reasons_json TEXT NOT NULL DEFAULT '[]',
+            raw_evidence_json TEXT NOT NULL DEFAULT '{}',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(report_id, fund_code)
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS pipeline_runs (
+            run_id TEXT PRIMARY KEY,
+            mode TEXT NOT NULL,
+            status TEXT NOT NULL,
+            target_date TEXT,
+            date_from TEXT,
+            date_to TEXT,
+            total_funds INTEGER NOT NULL DEFAULT 0,
+            staged_count INTEGER NOT NULL DEFAULT 0,
+            passed_count INTEGER NOT NULL DEFAULT 0,
+            quarantined_count INTEGER NOT NULL DEFAULT 0,
+            published_count INTEGER NOT NULL DEFAULT 0,
+            current_step INTEGER NOT NULL DEFAULT 0,
+            summary_json TEXT NOT NULL DEFAULT '{}',
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS pipeline_step_logs (
+            id BIGSERIAL PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES pipeline_runs(run_id) ON DELETE CASCADE,
+            round_no INTEGER NOT NULL,
+            step_no INTEGER NOT NULL,
+            step_key TEXT NOT NULL,
+            step_title TEXT NOT NULL,
+            status TEXT NOT NULL,
+            checked_count INTEGER NOT NULL DEFAULT 0,
+            passed_count INTEGER NOT NULL DEFAULT 0,
+            failed_count INTEGER NOT NULL DEFAULT 0,
+            duration_ms INTEGER NOT NULL DEFAULT 0,
+            message TEXT NOT NULL DEFAULT '',
+            evidence_json TEXT NOT NULL DEFAULT '{}',
+            started_at TEXT,
+            finished_at TEXT,
+            UNIQUE(run_id, step_no)
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS fund_prices_staging (
+            id BIGSERIAL PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES pipeline_runs(run_id) ON DELETE CASCADE,
+            fund_code TEXT NOT NULL,
+            fund_type TEXT,
+            date TEXT NOT NULL,
+            price_decimal NUMERIC(18,6) NOT NULL,
+            total_value_decimal NUMERIC(20,2),
+            unit_count_decimal NUMERIC(20,6),
+            investor_count INTEGER,
+            source TEXT NOT NULL,
+            raw_payload_hash TEXT NOT NULL,
+            gate_status TEXT NOT NULL DEFAULT 'STAGED',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(run_id, fund_code, date)
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS fund_prices_quarantine (
+            id BIGSERIAL PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES pipeline_runs(run_id) ON DELETE CASCADE,
+            fund_code TEXT NOT NULL,
+            date TEXT,
+            failed_step_no INTEGER NOT NULL,
+            failed_gate TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            tefas_price_decimal NUMERIC(18,6),
+            existing_db_price_decimal NUMERIC(18,6),
+            secondary_price_decimal NUMERIC(18,6),
+            evidence_json TEXT NOT NULL DEFAULT '{}',
+            resolution_status TEXT NOT NULL DEFAULT 'OPEN',
+            created_at TEXT NOT NULL,
+            resolved_at TEXT
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS price_revision_logs (
+            id BIGSERIAL PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES pipeline_runs(run_id) ON DELETE CASCADE,
+            fund_code TEXT NOT NULL,
+            date TEXT NOT NULL,
+            old_price_decimal NUMERIC(18,6) NOT NULL,
+            new_price_decimal NUMERIC(18,6) NOT NULL,
+            abs_diff_decimal NUMERIC(18,6) NOT NULL,
+            detected_at TEXT NOT NULL
+        );
+        """,
+    )
+    for sql in ddl_statements:
+        pg_query(sql, fetch=False)
 
 
 DEFAULT_CORE_TRACKED_FUNDS: List[Dict[str, Any]] = [

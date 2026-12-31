@@ -310,13 +310,22 @@ export default function AuditReportsView() {
       {/* Üst Başlık */}
       <div className="p-5 rounded-xl bg-white dark:bg-[#101722] border border-black/[0.08] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Admin Paneline Dön</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 font-medium text-[#525252] dark:text-[#9aa4b2] hover:text-[#171717] dark:hover:text-[#e8ebf0] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Admin Paneline Dön</span>
+            </Link>
+            <span className="text-black/20 dark:text-white/20">·</span>
+            <Link
+              href="/admin/pipeline"
+              className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] dark:text-[#5b9cff] hover:underline"
+            >
+              <span>Veri Hattı &amp; Canlı Doğrulama</span>
+            </Link>
+          </div>
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-[#1d4ed8] dark:text-[#5b9cff]" strokeWidth={1.6} />
             <h1 className="text-xl font-semibold tracking-[-0.02em] text-[#171717] dark:text-[#e8ebf0]">

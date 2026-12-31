@@ -27,6 +27,31 @@ export function formatDecimalExact(
 }
 
 /**
+ * 6 hane küsurat kilidi: backend'den gelen `price_decimal` string'ini
+ * Number()/parseFloat()/.toFixed() kullanmadan karakter karakter koruyarak biçimlendirir.
+ * Örn: formatExactDecimalPrice("0.085306") -> "0,085306 TL"
+ *      formatExactDecimalPrice("1.423250") -> "1,423250 TL"
+ */
+export function formatExactDecimalPrice(
+  raw: string | null | undefined,
+  currency = "TL"
+): string {
+  if (raw === null || raw === undefined) return "-";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "-";
+  const match = DECIMAL_TOKEN_RE.exec(trimmed);
+  if (!match) return currency ? `${trimmed} ${currency}` : trimmed;
+
+  const sign = match[1] === "-" ? "-" : "";
+  const groupedInt = match[2].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const fracRaw = match[3] || "";
+  const fracLocked =
+    fracRaw.length >= 6 ? fracRaw.slice(0, 6) : fracRaw.padEnd(6, "0");
+  const base = `${sign}${groupedInt},${fracLocked}`;
+  return currency ? `${base} ${currency}` : base;
+}
+
+/**
  * Backend `pct_diff_percent` (ör: "4.0000%") veya `pct_diff` oranını (ör: "0.040000")
  * Number()/parseFloat() kullanmadan güvenli string kaydırma ile yüzde olarak gösterir.
  */

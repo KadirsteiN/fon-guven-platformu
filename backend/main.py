@@ -28,7 +28,7 @@ from fastapi import (
     File,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
@@ -42,7 +42,16 @@ from reconciliation_store import (
 from audit_agent.storage import (
     apply_fixes_from_report,
     get_audit_report,
+    get_audit_reports_health,
     list_audit_runs,
+)
+from ingestion import (
+    PipelineConflictError,
+    get_pipeline_run_detail,
+    list_pipeline_runs,
+    list_quarantine_items,
+    resolve_quarantine_item,
+    start_pipeline_background,
 )
 
 from database import (
@@ -292,6 +301,21 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(Exception)
+async def _global_json_exception_handler(_request, exc: Exception):
+    """Cloudflare 520'yi önlemek için yakalanmayan her hatayı geçerli JSON olarak döner."""
+    import traceback
+    print(f"[UNHANDLED API HATASI] {type(exc).__name__}: {exc}\n{traceback.format_exc()}")
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": f"Sunucu içi hata: {type(exc).__name__}",
+            "error_type": type(exc).__name__,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 ALLOWED_ORIGINS = [
     o.strip()
@@ -1356,9 +1380,22 @@ def api_get_single_fund_detail(fund_code: str) -> Dict[str, Any]:
                 "message": f"{code} fonu için doğrulanmış gerçek TEFAS/DB verisi bulunamadı.",
             },
         )
+    formatted_prices: List[Dict[str, Any]] = []
+    for r in price_rows:
+        item = dict(r)
+        p_dec_raw = item.get("price_decimal")
+        if not p_dec_raw and item.get("price") is not None:
+            try:
+                from decimal import ROUND_HALF_UP
+                p_dec_raw = f"{Decimal(str(item['price'])).quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP):.6f}"
+            except Exception:
+                p_dec_raw = str(item["price"])
+        item["price_decimal"] = str(p_dec_raw) if p_dec_raw is not None else None
+        formatted_prices.append(item)
+
     return {
         **stats,
-        "prices": [dict(r) for r in price_rows],
+        "prices": formatted_prices,
     }
 
 
@@ -2384,16 +2421,30 @@ class AuditApplyFixesRequest(BaseModel):
     reviewed_by: str = Field(default="admin", min_length=1, max_length=80)
 
 
+@app.get("/api/admin/audit-reports/health")
+def api_admin_audit_reports_health(
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Audit ve pipeline tablolarının varlığını, DB motorunu ve satır sayılarını döndürür."""
+    try:
+        return get_audit_reports_health()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Health kontrolü başarısız: {exc}") from exc
+
+
 @app.get("/api/admin/audit-reports")
 def api_admin_list_audit_reports(
     window: Optional[str] = Query(default=None),
     status: Optional[str] = Query(default=None),
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=25, ge=1, le=100),
     _token: str = Depends(verify_admin_token),
 ) -> Dict[str, Any]:
-    """Bağımsız TEFAS Audit Agent denetim raporlarını listeler."""
-    runs = list_audit_runs(limit=limit, window=window, status=status)
-    return {"count": len(runs), "items": runs}
+    """Bağımsız TEFAS Audit Agent denetim raporlarını hafif özet olarak listeler."""
+    try:
+        runs = list_audit_runs(limit=limit, window=window, status=status)
+        return {"count": len(runs), "items": runs}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Audit rapor listesi alınamadı: {exc}") from exc
 
 
 @app.get("/api/admin/audit-reports/{report_id}")
@@ -2430,6 +2481,105 @@ def api_admin_apply_audit_fixes(
             req.funds,
             dry_run=req.dry_run,
             reviewed_by=req.reviewed_by,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# ─── 14 ADIMLI, 3 TURLU BULK-FIRST VERİ HATTI UÇLARI ───
+class PipelineStartRequest(BaseModel):
+    mode: str = Field(default="daily")
+    funds: Optional[List[str]] = Field(default=None)
+    days: Optional[int] = Field(default=None, ge=1, le=730)
+    target_date: Optional[str] = Field(default=None)
+
+
+class QuarantineResolveRequest(BaseModel):
+    action: str = Field(..., description="APPROVE veya REJECT")
+    reviewed_by: str = Field(default="admin", min_length=1, max_length=80)
+    review_note: str = Field(default="", max_length=500)
+
+
+@app.post("/api/admin/pipeline/start", status_code=202)
+def api_admin_pipeline_start(
+    req: PipelineStartRequest,
+    _token: str = Depends(verify_admin_token),
+):
+    """14 adımlı veri hattını arka planda başlatır ve anında 202 Accepted döner."""
+    norm_mode = req.mode.strip().lower()
+    if norm_mode not in ("daily", "backfill", "verify_only"):
+        raise HTTPException(status_code=400, detail="mode 'daily', 'backfill' veya 'verify_only' olmalıdır.")
+    try:
+        run_id, status = start_pipeline_background(
+            mode=norm_mode,
+            funds=req.funds,
+            days=req.days,
+            target_date=req.target_date,
+        )
+        return JSONResponse(
+            status_code=202,
+            content={"run_id": run_id, "status": status, "mode": norm_mode},
+            headers={"Cache-Control": "no-store"},
+        )
+    except PipelineConflictError as exc:
+        return JSONResponse(
+            status_code=409,
+            content={"detail": str(exc), "active_run_id": exc.active_run_id},
+            headers={"Cache-Control": "no-store"},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/admin/pipeline/runs")
+def api_admin_pipeline_list_runs(
+    limit: int = Query(default=25, ge=1, le=100),
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Geçmiş veri hattı koşularını hafif özet olarak listeler."""
+    items = list_pipeline_runs(limit=limit)
+    return {"count": len(items), "items": items}
+
+
+@app.get("/api/admin/pipeline/runs/{run_id}")
+def api_admin_pipeline_get_run(
+    run_id: str,
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Tek bir koşunun özetini ve 14 adımın canlı durumunu döndürür."""
+    detail = get_pipeline_run_detail(run_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail=f"Koşu bulunamadı: {run_id}")
+    return detail
+
+
+@app.get("/api/admin/pipeline/quarantine")
+def api_admin_pipeline_list_quarantine(
+    status: Optional[str] = Query(default="OPEN"),
+    run_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Karantina kutusundaki kayıtları listeler."""
+    items = list_quarantine_items(status=status, run_id=run_id, limit=limit)
+    return {"count": len(items), "items": items}
+
+
+@app.post("/api/admin/pipeline/quarantine/{quarantine_id}/resolve")
+def api_admin_pipeline_resolve_quarantine(
+    quarantine_id: int,
+    req: QuarantineResolveRequest,
+    _token: str = Depends(verify_admin_token),
+) -> Dict[str, Any]:
+    """Karantinadaki bir kaydı manuel olarak onaylar (fund_prices + audit log) veya reddeder."""
+    try:
+        return resolve_quarantine_item(
+            quarantine_id,
+            req.action,
+            reviewed_by=req.reviewed_by,
+            review_note=req.review_note,
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

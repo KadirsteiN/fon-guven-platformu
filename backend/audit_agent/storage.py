@@ -231,15 +231,28 @@ def save_audit_finding(
         conn.commit()
 
 
+def _safe_json_loads(raw: Any, default: Any) -> Any:
+    if raw is None:
+        return default
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        parsed = json.loads(raw) if raw else default
+        return parsed if parsed is not None else default
+    except Exception:
+        return default
+
+
 def _hydrate_run_row(row: Any) -> Dict[str, Any]:
     d = dict(row)
     for col in ("canary_summary_json", "summary_json", "checkpoint_json"):
-        raw = d.pop(col, "{}")
-        key = col.replace("_json", "")
-        try:
-            d[key] = json.loads(raw) if raw else {}
-        except Exception:
-            d[key] = {}
+        if col in d:
+            raw = d.pop(col, "{}")
+            key = col.replace("_json", "")
+            d[key] = _safe_json_loads(raw, {})
+    d.setdefault("canary_summary", {})
+    d.setdefault("summary", {})
+    d.setdefault("checkpoint", {})
     return d
 
 
@@ -251,10 +264,7 @@ def _hydrate_finding_row(row: Any) -> Dict[str, Any]:
         ("raw_evidence_json", "raw_evidence", {}),
     ):
         raw = d.pop(col, None)
-        try:
-            d[key] = json.loads(raw) if raw else default
-        except Exception:
-            d[key] = default
+        d[key] = _safe_json_loads(raw, default)
     return d
 
 
@@ -283,11 +293,13 @@ def load_checkpoint(
 
 def list_audit_runs(
     *,
-    limit: int = 50,
+    limit: int = 25,
     window: Optional[str] = None,
     status: Optional[str] = None,
     db_path: Optional[Path] = None,
 ) -> List[Dict[str, Any]]:
+    """Hafif denetim turu özeti döndürür (dev checkpoint/raw_evidence gömülmez)."""
+    safe_limit = max(1, min(int(limit or 25), 100))
     clauses: List[str] = []
     params: List[Any] = []
     if window:
@@ -298,19 +310,68 @@ def list_audit_runs(
         params.append(status.strip().upper())
 
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-    params.append(int(limit))
+    params.append(safe_limit)
 
+    try:
+        with closing(get_connection(db_path)) as conn:
+            tbl = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='audit_runs';"
+            ).fetchone()
+            if not tbl:
+                return []
+            rows = conn.execute(
+                f"""
+                SELECT report_id, window_label, target_date, status,
+                       total_funds, processed_funds, ok_count, issue_count,
+                       critical_count, high_count, medium_count, low_count, info_count,
+                       canary_summary_json, summary_json, started_at, finished_at, created_at
+                FROM audit_runs
+                {where_sql}
+                ORDER BY started_at DESC
+                LIMIT ?;
+                """,
+                tuple(params),
+            ).fetchall()
+        return [_hydrate_run_row(r) for r in rows]
+    except Exception:
+        return []
+
+
+def get_audit_reports_health(db_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Audit ve pipeline tablolarının varlığını ve satır sayılarını döndürür."""
+    target_tables = (
+        "audit_runs",
+        "audit_findings",
+        "pipeline_runs",
+        "pipeline_step_logs",
+        "fund_prices_staging",
+        "fund_prices_quarantine",
+        "price_revision_logs",
+        "fund_prices",
+    )
+    table_status: Dict[str, Dict[str, Any]] = {}
     with closing(get_connection(db_path)) as conn:
-        rows = conn.execute(
-            f"""
-            SELECT * FROM audit_runs
-            {where_sql}
-            ORDER BY started_at DESC
-            LIMIT ?;
-            """,
-            tuple(params),
-        ).fetchall()
-    return [_hydrate_run_row(r) for r in rows]
+        for tname in target_tables:
+            exists = bool(
+                conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?;",
+                    (tname,),
+                ).fetchone()
+            )
+            row_count = 0
+            if exists:
+                try:
+                    row_count = int(conn.execute(f"SELECT COUNT(*) AS c FROM {tname};").fetchone()["c"] or 0)
+                except Exception:
+                    row_count = -1
+            table_status[tname] = {"exists": exists, "row_count": row_count}
+
+    return {
+        "status": "ok" if all(v["exists"] for v in table_status.values()) else "degraded",
+        "db_engine": "sqlite",
+        "tables": table_status,
+        "checked_at": _utc_now_iso(),
+    }
 
 
 def get_audit_report(
